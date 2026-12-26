@@ -33,5 +33,33 @@ function lz() {
   h += path('M20 34 L380 34', 'thin'); for (let i = 0; i < 24; i++) h += line(24 + i * 15, 34, 17 + i * 15, 41, 'thin'); for (let i = 0; i < 26; i++) { const t = (i + 0.5) / 26, y = 96 + t * 110, x = 170 + (y - 14) * 0.21; h += dot(x + Math.sin(i * 9.1) * 7, y + Math.cos(i * 5.7) * 4, 1.6, 'lit'); }
   return h + line(170, 14, 170 + 252 * 0.21, 266, 'you') + text(178, 22, 'you', 'gold') + text(388, 38, '1,480 m', 'dim') + text(388, 54, 'of rock', 'dim') + line(275, 84, 318, 84, 'lead') + text(323, 88, 'veto') + line(244, 150, 318, 150, 'lead') + text(323, 154, 'liquid xenon') + line(246, 210, 318, 210, 'lead') + text(323, 214, 'light sensors', 'blue');
 }
-const ALL = { hawc: [hawc, 'A tank of water in cross-section: a muon crosses it and a cone of light reaches four sensors on the floor'], icecube: [icecube, 'Strings of sensors in ice; those near the muon’s path see the most light'], cms: [cms, 'CMS end on: the muon’s path bends one way inside the magnet and the other way outside it'], lz: [lz, 'A tank of liquid xenon between two rows of light sensors, inside a second tank, under rock'] };
-export function drawing(kind) { const s = document.createElementNS(NS, 'svg'), [f, label] = ALL[kind]; s.setAttribute('viewBox', '0 0 440 272'); s.setAttribute('class', 'draw'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', label); s.innerHTML = f(); return s; }
+/** A track, a kink, and what carries on. */
+const muon = () => line(120, 18, 205, 128, 'you') + text(106, 34, 'you', 'gold', 'end') + dot(205, 128, 4, 'full') + line(205, 128, 330, 176) + text(338, 181, 'electron') + line(205, 128, 178, 244, 'dash') + line(205, 128, 268, 240, 'dash') + text(223, 262, 'two neutrinos', 'dim', 'middle') + text(218, 122, 'decay', 'dim');
+/** One proton in, a shower out. */
+function cosmic() {
+  let h = line(200, 4, 200, 74) + text(210, 20, 'cosmic ray') + dot(200, 74, 4.5, 'full') + text(212, 72, 'hits the air', 'dim'); const A = [[150, 128, [[112, 236]]], [186, 142, [[168, 236]]], [222, 136, [[236, 236]]], [262, 122, [[306, 236]]]];
+  A.forEach(([a, b, m], i) => { h += line(200, 74, a, b, 'dash'); for (const [c, e] of m) h += line(a, b, c, e, i === 2 ? 'you' : 'kin'); }); h += text(272, 118, 'pions', 'dim') + text(300, 186, 'muons') + text(224, 216, 'you', 'gold', 'end');
+  return h + line(60, 246, 350, 246, 'thin') + text(358, 250, 'ground', 'dim');
+}
+/** The same life on two clocks, to one scale. */
+function time({ us, lab }) {
+  const W = 330, k = W / lab, X = 40; const bar = (y, v, name, c, gold) => text(X, y - 14, name, gold ? 'gold' : '') + line(X, y, X + v * k, y, c) + line(X, y - 6, X, y + 6) + line(X + v * k, y - 6, X + v * k, y + 6) + text(X + v * k + 9, y + 5, `${v.toFixed(2)} µs`);
+  return bar(100, us, 'your clock', 'you', 1) + bar(180, lab, 'Earth’s clock', '') + line(X + us * k, 108, X + us * k, 172, 'thin');
+}
+/** One planet, seen from two places. */
+function length({ g }) {
+  const r = 78, b = r / g, Y = 150, e = (x, h) => `<ellipse class="thin" cx="${x}" cy="${Y}" rx="${r + 12}" ry="${f(h * 1.154)}"/><ellipse cx="${x}" cy="${Y}" rx="${r}" ry="${f(h)}"/>`;
+  return e(105, r) + e(325, b) + text(105, 262, 'to Earth', '', 'middle') + text(325, 262, 'to you', 'gold', 'middle') + line(105, 20, 105, 54, 'you') + line(325, 20, 325, Y - b * 1.154 - 6, 'you') + text(325, Y + b * 1.154 + 22, `${g.toFixed(1)}× thinner`, 'blue', 'middle');
+}
+/** Rays through a pyramid to a detector, and what it counts along each. */
+function tomography() {
+  const D = [200, 176], n = 21, V = [232, 104, 27, 9]; let h = path('M58 180H342L200 14Z'), bars = '';
+  for (let i = 0; i < n; i++) {
+    const a = ((i / (n - 1)) * 2 - 1) * 0.95, sx = Math.sin(a), cy = Math.cos(a), out = 162 / (cy + (166 / 142) * Math.abs(sx)); let gap = 0; for (let s = 0; s < out; s++) if (((D[0] + sx * s - V[0]) / V[2]) ** 2 + ((D[1] - cy * s - V[1]) / V[3]) ** 2 < 1) gap++;
+    const N = Math.exp(-(out - gap * 2.4) / 62), X = 90 + i * 11, hot = gap > 4; h += line(D[0] + sx * (out + 24), D[1] - cy * (out + 24), ...D, hot ? 'hot' : 'ray'); bars += `<rect class="${hot ? 'gold' : 'full'}" x="${X - 3.5}" y="${f(258 - N * 150)}" width="7" height="${f(N * 150)}"/>`;
+  }
+  h += `<ellipse class="void" cx="${V[0]}" cy="${V[1]}" rx="${V[2]}" ry="${V[3]}"/>` + path(`M${D[0] - 9} 180a9 9 0 0 1 18 0`, 'full');
+  return h + bars + line(318, 70, 262, 100, 'lead') + text(322, 72, 'hidden space') + text(350, 184, 'detector below', 'dim') + text(322, 240, 'muons counted') + text(322, 256, 'by direction', 'dim');
+}
+const ALL = { tomography: [tomography, 'Muons cross a pyramid to a detector beneath it; more arrive along the directions that pass through a hidden space'], muon: [muon, 'A muon’s track ends in a kink where it becomes an electron and two unseen neutrinos'], cosmic: [cosmic, 'A cosmic ray hits the air and makes pions, which become muons that reach the ground'], time: [time, 'One life measured on two clocks: short on yours, longer on Earth’s'], length: [length, 'Earth as a circle seen from Earth, and flattened along your path as seen by you'],  hawc: [hawc, 'A tank of water in cross-section: a muon crosses it and a cone of light reaches four sensors on the floor'], icecube: [icecube, 'Strings of sensors in ice; those near the muon’s path see the most light'], cms: [cms, 'CMS end on: the muon’s path bends one way inside the magnet and the other way outside it'], lz: [lz, 'A tank of liquid xenon between two rows of light sensors, inside a second tank, under rock'] };
+export function drawing(kind, life) { const s = document.createElementNS(NS, 'svg'), [f, label] = ALL[kind]; s.setAttribute('viewBox', '0 0 440 272'); s.setAttribute('class', 'draw'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', label); s.innerHTML = f(life); return s; }

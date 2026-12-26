@@ -7,7 +7,7 @@ import { AMBER, CORAL, CREAM, PAPER, S, TEAL, VIOLET, INK } from '../core/atmos.
 
 const Y = new THREE.Vector3(0, 1, 0);
 /** A soft round dot. */
-const glow = () => { const n = 32, a = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n) - 15.5, Math.floor(i / n) - 15.5) / 15.5, v = 255 * Math.max(0, 1 - r) ** 2.5; a.set([255, 236, 205, v], i * 4); } const t = new THREE.DataTexture(a, n, n); t.needsUpdate = true; return t; };
+const glow = () => { const n = 32, a = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n) - 15.5, Math.floor(i / n) - 15.5) / 15.5, v = 255 * Math.max(0, 1 - r) ** 2.5; a.set([255, 236, 205, v], i * 4); } const t = new THREE.DataTexture(a, n, n); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
 const vnoise = (x, y) => { const h = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }; const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
 const ridge = (x, y) => { let a = 1, s = 0, f = 0.0022; for (let i = 0; i < 5; i++) { s += a * (1 - Math.abs(vnoise(x * f + 9, y * f + 4) * 2 - 1)); a *= 0.5; f *= 2.1; } return s / 1.94; };
 /** Height of the land. Flat where the tanks stand; mountains further out. */
@@ -91,7 +91,7 @@ export class CMS extends Det {
     this.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); this.flash.scale.setScalar(5); this.root.add(this.flash);
   }
   fire(g) { super.fire(g); this.hp.value.set(g.lead.pos.x, g.lead.pos.y); }
-  tick(dt, g, z) { this.h.value = this.on; const q = g.time * 0.5, n = Math.floor(q), t = (q - n) * 2, near = smooth(-340, -200, z); this.front.value = t * 20; this.fade.value = 0.9 * near * (1 - smooth(1.1, 1.9, t)); this.lines.rotation.z = n * 2.4; this.flash.material.opacity = near * Math.exp(-t * 7); }
+  tick(dt, g, z) { this.h.value = this.on; const q = g.time * 0.5, n = Math.floor(q), t = (q - n) * 2, near = smooth(-340, -200, z); this.front.value = t * 20; this.fade.value = 0.9 * near * (1 - smooth(1.1, 1.9, t)); this.lines.rotation.z = n * 2.4; this.flash.material.opacity = near * Math.exp(-t * 7) * (1 - smooth(-60, -20, z)); }
 }
 
 export class LZ extends Det {

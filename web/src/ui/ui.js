@@ -3,10 +3,10 @@
 import './style.css';
 import * as THREE from 'three';
 import { S, altitudeKm, depthM, railFrac, strataAt } from '../core/atmos.js';
-import { Chain, SPEED, beta, betaDigits, gammaOf, survival } from '../core/physics.js';
+import { Chain, SPEED, beta, betaDigits, gammaOf, percent, survival } from '../core/physics.js';
 import { TASKS, TIERS, mean } from '../core/meta.js';
 import { FACTS, INVENTED, readTime, tell } from '../core/facts.js';
-import { EXPERIMENTS } from '../core/experiments.js';
+import { COURSE, EXPERIMENTS, LESSONS } from '../core/experiments.js';
 import { drawing } from './drawings.js';
 import { sat } from '../core/math.js';
 import { lifetimes } from './plot.js';
@@ -34,7 +34,7 @@ export class UI {
   back() { const k = this.stack.pop(); PAGES.forEach((p) => { this.e[p].hidden = p !== k; }); }
   #clear() { this.t = {}; for (const k of ['card', 'say', 'hint', 'notes', 'epi', 'fact']) { this.e[k].innerHTML = ''; } this.e.card.className = ''; this.e.say.className = ''; this.e.photo.hidden = true; this.wordsL.forEach((w) => w.e.remove()); this.wordsL = []; }
 
-  title(meta) { this.#clear(); this.#show('title'); const t = meta.view(meta.d.tier); $('#b-origin').innerHTML = t.name; this.how(); this.sparks(meta.d.sparks); }
+  title(meta) { this.#clear(); this.#show('title'); const t = meta.view(meta.d.tier); $('#b-origin').innerHTML = t.name; $('#b-origin').hidden = !meta.open; this.how(); this.sparks(meta.d.sparks); }
   how(touch = matchMedia('(pointer:coarse)').matches) { $('#how').textContent = touch ? 'hold ← → · tap to zap' : '← → · space to zap'; this.isTouch = touch; }
   birth(t) { this.#clear(); this.#show('hud'); this.e.hud.style.visibility = 'hidden'; this.#note('say', t.name, t.energy, 'org', 2.1); }
   #note(k, h, p, cls, sec) { const e = this.e[k]; if (k === 'say' && !/det|org/.test(cls)) this.e.card.innerHTML = ''; e.className = cls || ''; e.innerHTML = ''; if (h) e.append(el(k === 'card' ? 'h2' : 'b', '', h)); if (p) e.append(el('p', '', p)); this.#after(k, sec, () => { e.classList.add('out'); this.#after(k, 0.6, () => { e.innerHTML = ''; e.className = ''; }); }); }
@@ -58,16 +58,16 @@ export class UI {
   /** A word pinned to a place in the world. */
   word(text, x, y, s, cls = '', d = null) { const e = el('span', cls, text); this.words.append(e); this.wordsL.push({ e, x, y, s, t: 0 }); if (this.wordsL.length > 5) this.wordsL.shift().e.remove(); }
   #words(g, dt) { const near = g.viewS + 13; this.wordsL = this.wordsL.filter((w) => { w.t += dt; if (w.t > 1.15) { w.e.remove(); return false; } w.s = Math.max(w.s, near); const k = w.t / 1.15; v3.set(w.x, w.y + k * 1.6, g.viewS - w.s).project(g.cam); const X = Math.min(Math.max((v3.x * 0.5 + 0.5) * g.w, 90), g.w - 90), Y = Math.min(Math.max((0.5 - v3.y * 0.5) * g.cssH, g.cssH * 0.43), g.cssH - 150), p = 1 + 0.5 * Math.exp(-w.t * 9) * Math.cos(w.t * 22); w.e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) scale(${p.toFixed(3)})`; w.e.style.opacity = sat((1 - k) * 3) * sat(w.t * 20); return true; }); }
-  #delta(d) { return Math.abs(d).toFixed(this.digits); }
+  #delta(d) { return `${Math.abs(d * 100).toFixed(this.digits - 2)}%`; }
   /** A change of v/c and what caused it. One cause at a time: its changes add
    *  up, and stray ions never get credited to something bigger. */
   sped(d, why, bad) { const up = !bad, v = this.ev; if (!d && up) return; if (v && v.why === why && v.up === up) { v.d += d; v.t = 1.4; } else if (!v || why !== 'ions') this.ev = { d, why, up, t: 1.4 }; }
   /** v/c, always on screen while you exist, over a trace of the last few seconds. */
   #speed(g, dt) {
     const st = g.state, on = st === 'fall' || (st === 'birth' && g.beat >= 2) || st === 'decay' || (st === 'discover' && g.t < 5.2) || st === 'counted', e = this.e.speed; if (e.hidden === on) e.hidden = !on; if (!on) return;
-    const L = (this.last ??= {}), f = g.fall, b = f.beta, D = this.digits, p = 10 ** D, txt = (Math.floor(b * p) / p).toFixed(D); if (L.b !== txt) { L.b = txt; this.sb.textContent = txt; }
+    const L = (this.last ??= {}), f = g.fall, b = f.beta, D = this.digits, txt = percent(b, D); if (L.b !== txt) { L.b = txt; this.sb.textContent = txt; }
     const v = this.ev; if (v) { v.t -= dt; if (v.t <= 0) this.ev = null; } const strata = depthM(g.viewS) > 0 ? strataAt(g.viewS) : ''; if (g.playing && L.st !== strata) { L.st = strata; this.rockT = strata ? 2.5 : 0; } this.rockT = (this.rockT || 0) - dt; const rock = !this.ev && g.playing && this.rockT > 0, cls = this.ev ? (this.ev.up ? 'up' : 'dn') : rock ? 'dn soft' : ''; if (L.sc !== cls) { L.sc = cls; e.className = cls; }
-    const note = this.ev ? `${this.ev.why}<em>${this.ev.up ? '+' : '−'}${this.#delta(this.ev.d)}</em>` : rock ? strata : ''; if (L.sn !== note) { L.sn = note; this.sd.innerHTML = note; }
+    const note = this.ev ? `${this.ev.why}<em>${this.ev.up ? '+' : '−'}${this.#delta(this.ev.d)}</em>` : rock ? strata : '<small>of light speed</small>'; if (L.sn !== note) { L.sn = note; this.sd.innerHTML = note; }
     this.traceT -= g.playing ? dt : 0; if (this.traceT > 0 && this.trace.length) return; this.traceT = 1 / HZ; if (g.playing || !this.trace.length) this.trace.push(b); if (this.trace.length > SEC * HZ) this.trace.shift();
     const lo = beta(gammaOf(SPEED.FLOOR, f.bonus)), hi = beta(gammaOf(SPEED.CAP * 0.62, f.bonus)), y = (q) => (24 - 22 * sat((q - lo) / (hi - lo))).toFixed(1), n = this.trace.length, x = (i) => (150 - (n - 1 - i) * (150 / (SEC * HZ - 1))).toFixed(1), y0 = y(beta(gammaOf(f.birth, f.bonus)));
     this.sp.setAttribute('d', this.trace.map((q, i) => `${i ? 'L' : 'M'}${x(i)} ${y(q)}`).join('')); this.sc.setAttribute('cx', 150); this.sc.setAttribute('cy', y(b)); this.sl.setAttribute('y1', y0); this.sl.setAttribute('y2', y0);
@@ -95,8 +95,8 @@ export class UI {
     const left = el('div'), right = el('div');
     left.append(el('h2', '', r.lz ? 'LZ' : r.met ?? 'poof.'), el('p', 'lede', `Moving clocks run slow. ${r.lz || r.met ? 'The fall took' : 'Your longest life was'} ${r.trip.us.toFixed(1)} µs to you, ${r.trip.lab.toFixed(1)} µs on Earth.`));
     const dl = el('dl'), row = (k, v) => dl.append(el('dt', '', k), el('dd', '', v));
-    row('depth', `${km(r.s)}${r.record && r.prev ? ' <em>best</em>' : ''}`); row('lived', r.log.map((q) => q.us.toFixed(1)).join(' · ') + ' µs'); row('top speed', `${(Math.floor(beta(r.peak) * 10 ** this.digits) / 10 ** this.digits).toFixed(this.digits)} c`); if (r.deepest) row('detector', r.deepest.label); row('chain', r.chain); row('to-do', `${r.tasks.count}/${r.tasks.total}${r.tasks.perfect ? ' <em>A++</em>' : ''}`); row('sparks', `+${r.sparks} ✦`); left.append(dl);
-    const rw = el('p', 'row'); rw.append(this.#btn('again', 'again', 'go'), this.#btn('shop', 'origins', 'ln'), this.#btn('physics', 'physics', 'ln'), this.#btn('home', 'title', 'ln')); left.append(rw);
+    row('depth', `${km(r.s)}${r.record && r.prev ? ' <em>best</em>' : ''}`); row('lived', r.log.map((q) => q.us.toFixed(1)).join(' · ') + ' µs'); row('top speed', `${percent(beta(r.peak), this.digits)}% of light speed`); if (r.deepest) row('detector', r.deepest.label); row('chain', r.chain); row('to-do', `${r.tasks.count}/${r.tasks.total}${r.tasks.perfect ? ' <em>A++</em>' : ''}`); row('sparks', `+${r.sparks} ✦`); left.append(dl);
+    const rw = el('p', 'row'); rw.append(this.#btn('again', 'again', 'go'), ...(r.shop ? [this.#btn('shop', 'origins', 'ln')] : []), this.#btn('physics', 'physics', 'ln'), this.#btn('home', 'title', 'ln')); left.append(rw);
     right.append(lifetimes(r.lives, r.log.map((q) => q.us), mean(r.lives))); if (r.photos.length) { const p = el('div', 'pics'); r.photos.slice(-3).forEach((q) => { const f = el('figure'); f.append(q.c, el('figcaption', '', q.caption)); p.append(f); }); right.append(p); } e.append(left, right); e.scrollTop = 0;
   }
   #btn(a, t, c) { const b = el('button', c, t); b.dataset.act = a; return b; }
@@ -108,18 +108,18 @@ export class UI {
   /** Everything you have been told so far, to read at your own pace. */
   physics(g) {
     this.#open('physics');
-    const e = this.e.physics, ul = el('ul'); e.innerHTML = ''; Object.keys(FACTS).filter((k) => k in g.meta.d.facts).forEach((k) => ul.append(el('li', '', tell(k, g.frameOfMind)))); ul.append(el('li', 'inv', INVENTED)); const r = el('p', 'row'); r.append(this.#btn('back', 'back', 'go')); Object.keys(EXPERIMENTS).filter((k) => g.meta.d.met[k]).forEach((k) => { const b = this.#btn('detector', EXPERIMENTS[k].name, 'ln'); b.dataset.k = k; r.append(b); }); e.append(el('h2', '', 'physics'), ul, r); e.scrollTop = 0;
+    const e = this.e.physics, ul = el('ul'); e.innerHTML = ''; Object.keys(FACTS).filter((k) => k in g.meta.d.facts).forEach((k) => ul.append(el('li', '', tell(k, g.frameOfMind)))); ul.append(el('li', 'inv', INVENTED)); const r = el('p', 'row'); r.append(this.#btn('back', 'back', 'go')); const all = { ...LESSONS, ...EXPERIMENTS }; [...COURSE.slice(0, g.meta.d.lesson), ...Object.keys(EXPERIMENTS).filter((k) => g.meta.d.met[k])].forEach((k) => { const b = this.#btn('detector', all[k].name, 'ln'); b.dataset.k = k; r.append(b); }); e.append(el('h2', '', 'physics'), ul, r); e.scrollTop = 0;
   }
   /** A detector: what it is for, what it saw of you, what it has found. */
-  explain(kind, g, won) {
-    const x = EXPERIMENTS[kind], e = this.e.exp, left = el('div'), r = el('p', 'row'); if (won) { this.#clear(); this.#show('exp'); } else this.#open('exp'); e.innerHTML = '';
-    left.append(el('h2', '', x.name), el('p', 'sub', x.where), ...x.text.map((t) => el('p', '', t))); if (won && kind !== 'lz') left.append(el('p', 'inv', 'That was your first time here. Next time you’ll fly straight through.'));
-    if (won) r.append(this.#btn('again', 'again', 'go'), this.#btn('run', 'this run', 'ln'), this.#btn('home', 'title', 'ln'), el('em', '', `+${won} ✦`)); else r.append(this.#btn('back', 'back', 'go')); left.append(r); e.append(left, drawing(kind)); e.scrollTop = 0;
+  explain(kind, g, end, won) {
+    const lesson = COURSE.indexOf(kind), x = lesson < 0 ? EXPERIMENTS[kind] : LESSONS[kind], life = g.life(), e = this.e.exp, left = el('div'), r = el('p', 'row'); e.classList.toggle('lesson', lesson >= 0); if (end) { this.#clear(); this.#show('exp'); } else this.#open('exp'); e.innerHTML = '';
+    left.append(el('h2', '', x.name), el('p', 'sub', x.where ?? `${lesson + 1} of ${COURSE.length}`), ...x.text.map((t) => el('p', '', typeof t === 'function' ? t(life) : t))); if (won && kind !== 'lz') left.append(el('p', 'inv', 'That was your first time here. Next time you’ll fly straight through.'));
+    if (end) r.append(this.#btn('again', 'again', 'go'), this.#btn('run', 'this run', 'ln'), this.#btn('home', 'title', 'ln'), won ? el('em', '', `+${won} ✦`) : ''); else r.append(this.#btn('back', 'back', 'go')); left.append(r); e.append(left, drawing(kind, life)); e.scrollTop = 0;
   }
   settings(d) { this.confirm(false); this.opts(d); this.#open('settings'); }
   confirm(on) { const a = this.e.ask; a.innerHTML = ''; if (!on) return void a.append(this.#btn('reset', 'start from scratch', 'ln')); a.append(el('span', '', 'Erase your sparks, origins, detectors and log?'), this.#btn('erase', 'erase', 'ln warn'), this.#btn('keep', 'keep', 'ln')); }
   deny(i) { const li = this.e.shop.querySelectorAll('li')[i]; if (li) { li.classList.remove('no'); void li.offsetWidth; li.classList.add('no'); } }
   shopClosed() { delete this.e.shop.dataset.open; }
-  pause(on, g) { this.stack = []; for (const k of ['physics', 'exp', 'settings']) this.e[k].hidden = true; this.e.pause.hidden = !on; $('#ui').classList.toggle('held', on); if (!on) return; const l = this.e.list; l.innerHTML = ''; TASKS.filter((t) => t.id !== 'detected').forEach((t) => { l.append(el('li', g.tasks.done.has(t.id) ? 'done' : '', t.text)); }); this.opts(g.meta.d); }
+  pause(on, g) { this.stack = []; for (const k of ['physics', 'exp', 'settings']) this.e[k].hidden = true; this.e.pause.hidden = !on; $('#ui').classList.toggle('held', on); if (!on) return; const G = g.fall.gamma; $('#gam').innerHTML = `<b>gamma ${G.toFixed(2)}</b><br>Seen from Earth, your time is ${G.toFixed(1)}× stretched.<br>Seen by you, Earth is ${G.toFixed(1)}× squashed.`; const l = this.e.list; l.innerHTML = ''; TASKS.filter((t) => t.id !== 'detected').forEach((t) => { l.append(el('li', g.tasks.done.has(t.id) ? 'done' : '', t.text)); }); this.opts(g.meta.d); }
   opts(d) { $('#b-mute').textContent = d.muted ? 'sound off' : 'sound on'; $('#b-calm').textContent = d.calm ? 'motion: calm' : 'motion: full'; for (const k of ['music', 'sound']) { const r = $('#v-' + k); r.value = d[k] * 100; r.style.setProperty('--v', `${d[k] * 100}%`); } }
 }

@@ -18,7 +18,7 @@ const wide = { viewport: { width: 1280, height: 720 } }, phone = { viewport: { w
 /** A person: only the real UI, on the real clock. */
 async function person(name, view, touch) {
   const { page, bad, shot } = await open('?scale=0.3', view); await page.waitForTimeout(500);
-  const t0 = Date.now(); await (touch ? page.tap('#b-origin') : page.click('#b-origin')); await page.waitForSelector('#shop:not([hidden])').catch(async (e) => {
+  await page.evaluate(() => localStorage.setItem('two-microseconds-v2', JSON.stringify({ lesson: 5 }))); await page.reload(); await page.waitForSelector('#title:not([hidden])'); const t0 = Date.now(); await (touch ? page.tap('#b-origin') : page.click('#b-origin')); await page.waitForSelector('#shop:not([hidden])').catch(async (e) => {
     const s = await page.evaluate(() => new Promise((ok) => { let n = 0, t = performance.now(); const f = () => { n++; if (performance.now() - t > 2000) ok({ fps: n / 2, open: [...document.querySelectorAll('.scr:not([hidden])')].map((x) => x.id), focus: document.activeElement.id }); else requestAnimationFrame(f); }; f(); })); await shot(`${name}-stuck`); throw new Error(`origins never opened after ${Date.now() - t0} ms: ${JSON.stringify(s)} ${bad.join(' | ')} ${e.message}`); }); await page.click('#shop [data-act=home]'); await page.waitForSelector('#title:not([hidden])');
   await (touch ? page.tap('#b-fall') : page.click('#b-fall')); await page.waitForSelector('#hud:not([hidden])'); await page.waitForTimeout(400);
   if (touch) await page.touchscreen.tap(300, 500); else await page.keyboard.press('Enter'); // skip the birth
@@ -34,14 +34,14 @@ async function person(name, view, touch) {
 /** The director: a fixed clock, a fixed sky, every beat. */
 async function director(name, view) {
   const { page, bad, shot } = await open('?test&scale=0.75', view); const run = (f, a) => page.evaluate(f, a);
-  await run(() => { const { game: g, input, step, tick, audio, meta } = window.__game; g.seedFn = () => 42; g.fusionU = () => 0.9; Object.assign(meta.d.met, { hawc: 1, icecube: 1, cms: 1 }); audio.start(); window.go = (n) => { for (let i = 0; i < n; i++) { step(1 / 60); if (g.snap) g.render(); } tick(1 / 60); }; window.keep = () => g.pack.forEach((p) => { p.clock.life = 99; });
+  await run(() => { const { game: g, input, step, tick, audio, meta } = window.__game; g.seedFn = () => 42; g.fusionU = () => 0.9; Object.assign(meta.d.met, { hawc: 1, icecube: 1, cms: 1 }); meta.d.lesson = 5; audio.start(); window.go = (n) => { for (let i = 0; i < n; i++) { step(1 / 60); if (g.snap) g.render(); } tick(1 / 60); }; window.keep = () => g.pack.forEach((p) => { p.clock.life = 99; });
     window.to = (s) => { g.slow = null; g.dir.to('chase'); g.fall.s = g.viewS = s; g.world.live.forEach((t) => { t.end = true; }); g.world.list.forEach((e) => { if (e.s < s - 5) e.up = true; }); }; input.bot = () => 0; go(60); });
   await page.waitForTimeout(1200); await shot(`${name}-01-title`);
   await run(() => { __game.act.start(); go(80); }); await shot(`${name}-02-birth`); await run(() => { go(200); keep(); go(30); }); assert.equal(await run(() => __game.game.state), 'fall'); await shot(`${name}-03-thermosphere`);
   const beats = [['04-mesosphere', 1500, 60], ['05-stratosphere', 3300, 60], ['06-clouds', 5120, 60], ['07-ground', 6480, 60], ['08-hawc', 6815, 130], ['09-icecube', 7150, 120], ['10-cms', 7380, 90], ['11-deep', 8600, 60]];
   for (const [n, s, k] of beats) { await run(([s, k]) => { to(s); keep(); go(k); }, [s, k]); await page.waitForTimeout(350); await shot(`${name}-${n}`); }
   // Every kind of thing can be met, touched, zapped and thrown away.
-  const speed = () => run(() => { const e = document.querySelector('#speed'), r = e.getBoundingClientRect(); return !e.hidden && r.right <= innerWidth && r.bottom < innerHeight * 0.4 && /^0\.\d{4,5}$/.test(document.querySelector('#sp-b').textContent); });
+  const speed = () => run(() => { const e = document.querySelector('#speed'), r = e.getBoundingClientRect(); return !e.hidden && r.right <= innerWidth && r.bottom < innerHeight * 0.4 && /^\d\d\.\d{2,3}$/.test(document.querySelector('#sp-b').textContent); });
   assert.ok(await speed(), 'v/c must be on screen');
   const kinds = await run(() => { const { game: g, step } = __game, seen = new Set(); to(200); for (const e of g.world.list) { if (seen.has(e.k)) continue; seen.add(e.k); const t = g.world.spawn({ ...e, s: g.s + 14, aim: 0, x: g.x }, g); if (t.zapped) t.zapped(g); g.zap(); step(1 / 60, 40); keep(); } return [...seen]; }); assert.ok(kinds.length >= 25, `only ${kinds}`);
   // Hand-off, then the end.
@@ -55,6 +55,9 @@ async function director(name, view) {
   // The first time in each detector ends the run and explains it; the second doesn't.
   await run(() => { __game.meta.d.met = {}; __game.meta.d.tier = 0; });
   for (const [k, s] of [['hawc', 6815], ['icecube', 7190], ['cms', 7440]]) { await run((s) => { __game.act.start(); go(200); keep(); to(s); go(90); }, s); assert.equal(await run(() => __game.game.state), 'counted', k); if (k === 'hawc') await shot(`${name}-21-counted`); await run(() => go(200)); assert.equal(await run(() => __game.game.state), 'receipt'); assert.ok(await page.isVisible('#exp svg')); await page.waitForTimeout(2600); await shot(`${name}-22-${k}`); }
+  // Five falls, five lessons, then the plain receipt.
+  await run(() => { __game.meta.d.lesson = 0; }); for (let i = 0; i < 6; i++) { await run(() => { __game.act.start(); go(200); const g = __game.game; g.pack.forEach((p) => { p.clock.life = 0.4 + Math.random(); }); for (let n = 0; n < 3000 && g.state !== 'receipt'; n++) __game.step(1 / 60); go(1); }); assert.equal(await page.isVisible('#exp.lesson svg'), i < 5, `lesson ${i}`); if (i < 5) { await page.waitForTimeout(2400); await shot(`${name}-24-lesson${i + 1}`); } }
+  await run(() => { __game.act.start(); go(200); keep(); to(7440); __game.meta.d.met = {}; go(290); });
   await page.click('#exp [data-act=run]'); await page.waitForSelector('#receipt:not([hidden])'); await page.waitForTimeout(1100); await shot(`${name}-23-counted-receipt`); await run(() => { __game.act.start(); go(200); keep(); to(6815); go(90); }); assert.equal(await run(() => __game.game.state), 'fall');
   assert.deepEqual(bad, []); await page.close();
 }

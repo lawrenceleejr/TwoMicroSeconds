@@ -8,11 +8,11 @@ import { Muon, Trail } from './actors/muon.js';
 import { Motes, Particles, SHAPE } from './actors/particles.js';
 import { Bolts } from './actors/bolt.js';
 import { World } from './world/world.js';
-import { Chain, Clock, Fall, shownGamma, SHOWER, SHOWER_MAX, chainPay } from './core/physics.js';
+import { Chain, Clock, Fall, shownGamma, LEARNING, SHOWER, SHOWER_MAX, chainPay } from './core/physics.js';
 import { DETECTORS, LAYERS, S, X_LIMIT, depthM, layerAt, underground, altitudeKm, AMBER, CORAL, CREAM, TEAL } from './core/atmos.js';
 import { TIERS, Tasks } from './core/meta.js';
 import { ABOUT, Lessons } from './core/facts.js';
-import { EXPERIMENTS } from './core/experiments.js';
+import { COURSE, EXPERIMENTS } from './core/experiments.js';
 import { clamp, damp, ease, inv, lerp, sat, smooth, Spring } from './core/math.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -51,7 +51,7 @@ export class Game {
   /** Restart is instant: same hands, new dice. */
   begin() {
     if (this.playing) this.pack.forEach((p) => this.#log(p)); // walking away still counts
-    this.audio.start(); this.#blank(); const tier = this.meta.d.tier; this.prevBest = this.meta.d.best; this.seed = this.seedFn(); this.state = 'birth'; this.t = 0; this.viewS = -150; this.scale.snap(1); this.fall = new Fall({ tier, bonus: TIERS[tier].gamma, immortal: true }); this.pace = clamp(Math.sqrt(this.fall.rate / 61), 1, 1.9); this.world.load(this.seed, this.pace, this); this.fall.s = 0;
+    this.audio.start(); this.#blank(); const tier = this.meta.d.tier; this.prevBest = this.meta.d.best; this.seed = this.seedFn(); this.state = 'birth'; this.t = 0; this.viewS = -150; this.scale.snap(1); const easy = LEARNING[this.meta.d.lesson]; this.shower = easy?.shower ?? SHOWER; this.fall = new Fall({ tier, bonus: TIERS[tier].gamma, immortal: true, push: easy?.push ?? 1, start: easy?.start ?? 0 }); this.pace = clamp(Math.sqrt(this.fall.rate / 61), 1, 1.9); this.world.load(this.seed, this.pace, this); if (easy) this.world.list = this.world.list.filter((e) => e.k !== 'sibling'); this.fall.s = 0;
     this.pack = []; this.lead = this.pool[0].m; this.lead.pos.set(0, 0, 0); this.birth.k = 0; this.birth.pos.set(-34, 46, -170); this.beat = 0; this.dir.to('birth', 0.5, ease.outCubic); this.ui.birth(this.meta.view(tier)); this.audio.mode('fall'); this.audio.play('streak'); this.first = !this.meta.d.seenIntro; this.meta.d.runs++; this.lessons = new Lessons(this.meta.d.facts, this.meta.d.runs, this.first ? 9.5 : 2.5);
   }
   #join(p, clock, x = 0, y = 0, z = 0) { p.live = true; p.clock = clock; p.m.group.visible = p.t.mesh.visible = true; p.t.clear(); p.m.scale.snap(0.001).kick(9); p.dx.snap(x); p.dy.snap(y); p.z.snap(z); p.m.pos.set(x, y, z); p.m.mood = 'calm'; p.in = 0; return p; }
@@ -64,11 +64,11 @@ export class Game {
       const q = ease.outCubic((k - hit) / (1 - hit)), p = this.pool[0]; b.pos.lerpVectors(at, V(), q); p.m.pos.copy(b.pos); p.m.pos.y += Math.sin(q * Math.PI) * 1.2;
       if (this.beat < 2 && k > turn) { this.beat = 2; const s = this.viewS - p.m.pos.z; p.m.u.uBody.value.set('#fff3dc'); p.m.u.uRim.value.set(RIMS[0]); p.m.u.uHit.value = 1; p.m.pop(1.2); p.m.startle(1.2); this.audio.play('pop'); this.audio.play('sibling');
         this.fx.burst(26, p.m.pos.x, p.m.pos.y, s, { speed: 15, colors: ['#b9a5ff', '#fff6df'], size: 0.3, life: 0.8, fwd: 60 }); this.fx.emit({ x: p.m.pos.x, y: p.m.pos.y, s, vx: 40, vy: 24, vs: 120, color: '#8fd8ff', shape: SHAPE.STREAK, size: 0.4, life: 1, drag: 0, glow: 2 });
-        p.clock = new Clock(); this.pack = [p]; for (let i = 1; i <= SHOWER; i++) { const c = this.#join(this.pool[i], new Clock(), p.m.pos.x, p.m.pos.y, p.m.pos.z); c.dx.kick(SLOTS[i - 1][0] * 9); c.dy.kick(6 + i * 3); this.pack.push(c); } this.dir.to('chase', 1.15, ease.inOut, 1.2); }
+        p.clock = new Clock(); this.pack = [p]; for (let i = 1; i <= this.shower; i++) { const c = this.#join(this.pool[i], new Clock(), p.m.pos.x, p.m.pos.y, p.m.pos.z); c.dx.kick(SLOTS[i - 1][0] * 9); c.dy.kick(6 + i * 3); this.pack.push(c); } this.dir.to('chase', 1.15, ease.inOut, 1.2); }
     }
     if (k >= 1) this.#fallNow();
   }
-  #fallNow() { if (this.beat < 2) { this.beat = 1; this.t = 2.5 * 0.77; this.fx.live.forEach((p) => { p.life = 0; }); const p = this.pool[0]; this.#join(p, new Clock()); this.lead = p.m; p.m.u.uBody.value.set('#fff3dc'); p.m.u.uRim.value.set(RIMS[0]); this.pack = [p]; for (let i = 1; i <= SHOWER; i++) this.pack.push(this.#join(this.pool[i], new Clock())); this.beat = 2; this.dir.to('chase', 0.35); }
+  #fallNow() { if (this.beat < 2) { this.beat = 1; this.t = 2.5 * 0.77; this.fx.live.forEach((p) => { p.life = 0; }); const p = this.pool[0]; this.#join(p, new Clock()); this.lead = p.m; p.m.u.uBody.value.set('#fff3dc'); p.m.u.uRim.value.set(RIMS[0]); this.pack = [p]; for (let i = 1; i <= this.shower; i++) this.pack.push(this.#join(this.pool[i], new Clock())); this.beat = 2; this.dir.to('chase', 0.35); }
     this.state = 'fall'; this.youT = this.meta.d.runs < 6 ? 5 : 3; this.viewS = 0; this.fall.s = 0; this.lead.pos.set(0, 0, 0); this.x = 0; this.ui.play(this); if (this.first) this.ui.intro(); }
   skip() { if (this.state === 'birth' && this.t > 0.25) this.#fallNow(); else if (this.state === 'discover' && this.t > 7) this.t = this.dur; else if (this.state === 'counted' && this.t > 1.4) this.t = 9; }
 
@@ -159,7 +159,7 @@ export class Game {
   #counted(q) {
     this.#finish(q.kind); this.state = 'counted'; this.met = q; this.after = this.fall.rate; this.orbitDir = this.x > 0 ? -1 : 1; this.orbitT = 3.6; this.orbitBack = 2.2; this.dir.to('orbit', 0.6, ease.inOut); this.flashW = 0.35; this.wantPhoto = { caption: q.label, in: 2.1 }; this.audio.play('counted');
   }
-  #counting(dt, raw) { this.t += raw; this.after = damp(this.after, 0, 4.5, raw); this.viewS += this.after * raw * 0.35; if (this.t > 3.7 && this.state === 'counted') { this.state = 'receipt'; this.ui.explain(this.met.kind, this, 3); } }
+  #counting(dt, raw) { this.t += raw; this.after = damp(this.after, 0, 4.5, raw); this.viewS += this.after * raw * 0.35; if (this.t > 3.7 && this.state === 'counted') { this.state = 'receipt'; this.summary(); this.ui.explain(this.met.kind, this, true, 3); } }
   /** Everyone still alive is logged; what they would have lived is unbiased. */
   #finish(how) { const L = this.lead, c = this.pack.find((p) => p.m === L).clock; this.trip = { us: c.age, lab: c.lab }; this.pack.forEach((p) => { this.#log(p); p.m.mood = 'joy'; }); this.t = 0; this.ended = how; this.homeS = this.viewS; this.#endChain(this.chain.break()); this.meta.d.seenIntro = true; this.meta.save(); this.audio.mode('home'); this.ui.hush(); }
   #ghosts(p, y) { // the products: an electron and two neutrinos carry on
@@ -176,7 +176,9 @@ export class Game {
     }
     this.state = 'decay'; this.t = 0; this.after = this.fall.rate; this.#endChain(this.chain.break()); this.ended = 'decay'; this.lead = p.m; this.dir.to('decay', 0.9, ease.outCubic); this.ui.hush();
   }
-  #decayed(dt) { this.t += dt; this.after = damp(this.after, 0, 5.5, dt); this.viewS += this.after * dt; this.graveX.z = 0; if (this.t > 1.9 && this.state === 'decay') { this.state = 'receipt'; this.meta.d.seenIntro = true; this.meta.save(); this.ui.receipt(this.summary()); } }
+  #decayed(dt) { this.t += dt; this.after = damp(this.after, 0, 5.5, dt); this.viewS += this.after * dt; this.graveX.z = 0; if (this.t > 1.9 && this.state === 'decay') { this.state = 'receipt'; const n = this.meta.d.lesson, sum = this.summary(); this.meta.d.seenIntro = true; if (n < COURSE.length) this.meta.d.lesson++; this.meta.save(); if (n < COURSE.length) this.ui.explain(COURSE[n], this, true); else this.ui.receipt(sum); } }
+  /** The life worth talking about: your longest, on both clocks. */
+  life() { const b = this.log?.length ? this.log.reduce((a, q) => (q.us > a.us ? q : a)) : { us: 2.2, lab: 2.2 * this.fall.gamma }; return { ...b, g: b.lab / b.us }; }
   quit() { if (this.playing || this.state === 'birth') { this.pack.forEach((p) => this.playing && this.#log(p)); this.toTitle(); } else this.toTitle(); }
   #discover() {
     this.#finish('lz'); this.state = 'discover'; this.omg = this.meta.isMax; if (this.omg && !this.meta.d.discovered) { this.meta.d.discovered = true; this.meta.save(); } this.orbitDir = 1; this.orbitT = 3.6; this.orbitBack = 1.7; this.dir.to('orbit', 0.7, ease.inOut); this.flashW = 0.5; this.beat = 0; this.wantPhoto = { caption: 'LZ', in: 2.2 };
@@ -186,12 +188,12 @@ export class Game {
     const t = (this.t += dt); if (t > 5.2 && this.beat < 1) { this.beat = 1; this.dir.to('rise', 2.6, ease.inOut); this.ui.epilogue(this.omg, this.summary()); }
     if (t > 5.2) { this.rise = ease.inOut(sat((t - 5.2) / (this.dur - 9))); const q = this.rise; this.viewS = lerp(this.homeS, -120, q < 0.35 ? lerp(0, 0.42, q / 0.35) : lerp(0.42, 1, (q - 0.35) / 0.65)); }
     this.pack.forEach((p) => { if (t < 5.2) return; p.m.pos.z = this.viewS - this.homeS + (p.m === this.lead ? 0 : p.z.x); p.m.group.visible = p.m.pos.z > -400; p.t.mesh.visible = false; });
-    if (t > this.dur && this.state === 'discover') { this.state = 'receipt'; if (this.news) this.ui.explain('lz', this, 20); else this.ui.receipt(this.summary()); }
+    if (t > this.dur && this.state === 'discover') { this.state = 'receipt'; if (this.news) this.summary(), this.ui.explain('lz', this, true, 20); else this.ui.receipt(this.summary()); }
   }
   summary() {
     const f = this.fall, us = this.log.reduce((a, b) => a + b.us, 0), best = this.log.reduce((a, b) => (b.us > a.us ? b : a), { us: 0, lab: 0 }), d = ended(this.ended, f.s), prev = this.prevBest, record = f.s > prev;
     if (record) { this.meta.d.best = Math.max(this.meta.d.best, f.s); this.meta.save(); }
-    return { log: this.log, total: us, best, peak: f.peak, bonus: f.bonus, s: f.s, deepest: this.deepest, tasks: this.tasks, sparks: this.runSparks, bank: this.meta.d.sparks, chain: this.chain.best, photos: this.photos, trip: this.trip ?? best, lz: this.ended === 'lz', met: this.met && EXPERIMENTS[this.met.kind].name, lives: this.meta.d.lives, prev, record, d };
+    return { log: this.log, total: us, best, peak: f.peak, bonus: f.bonus, s: f.s, deepest: this.deepest, tasks: this.tasks, sparks: this.runSparks, bank: this.meta.d.sparks, chain: this.chain.best, photos: this.photos, trip: this.trip ?? best, lz: this.ended === 'lz', met: this.met && EXPERIMENTS[this.met.kind].name, shop: this.meta.open, lives: this.meta.d.lives, prev, record, d };
   }
 
   // ------------------------------------------------------------ one frame ----

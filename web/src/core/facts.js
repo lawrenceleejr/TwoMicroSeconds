@@ -1,13 +1,14 @@
 // What the game teaches. One sentence each, said when the thing it explains
 // is happening. Real physics only; what the game made up is listed as such.
-const n = (v, d = 1) => v.toFixed(d), speed = (b) => (Math.floor(b * 1e4) / 1e4).toFixed(b > 0.99 ? 4 : 2);
+import { percent } from './physics.js';
+const n = (v, d = 1) => v.toFixed(d), speed = (b) => percent(b, b > 0.99 ? 4 : 2);
 
 /** Told in order whenever nothing else is going on: the argument of the game. */
 export const CORE = ['born', 'life', 'short', 'earth', 'reach', 'hand'];
 export const FACTS = {
   born: 'A cosmic ray hit the air and made you: a muon, like an electron but 207 times heavier.',
   life: 'Muons live 2.2 µs on average. Exactly when one decays is random.',
-  short: ({ beta, gamma }) => `At ${speed(beta)} c, the sky is ${n(gamma)}× shorter for you.`,
+  short: ({ beta, gamma }) => `At ${speed(beta)}% of light speed, the sky is ${n(gamma)}× shorter for you.`,
   earth: ({ gamma }) => `From Earth, the sky is full height but your clock runs ${n(gamma)}× slow.`,
   reach: 'Even at light speed, 2.2 µs covers only 660 m. Relativity is how muons reach the ground.',
   hand: 'About one muon passes through your hand every second.',

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Spring, damp, rng } from '../src/core/math.js';
-import { Chain, Clock, Fall, SECONDS_PER_US, TAU_US, beta, betaDigits, chainPay, drawLifetime, fallRate, gammaOf, shownGamma, survival } from '../src/core/physics.js';
+import { Chain, Clock, Fall, SECONDS_PER_US, TAU_US, beta, betaDigits, chainPay, drawLifetime, fallRate, gammaOf, percent, shownGamma, survival } from '../src/core/physics.js';
 import { compose } from '../src/world/score.js';
 import { ABOUT, CORE, FACTS, Lessons, tell } from '../src/core/facts.js';
 import { Meta, TIERS, Tasks, TASKS } from '../src/core/meta.js';
@@ -84,6 +84,9 @@ test('starting from scratch erases progress and keeps preferences', () => {
   const box = {}, store = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }, m = new Meta(store); Object.assign(m.d, { sparks: 9, owned: 3, met: { hawc: 1 }, facts: { born: 1 }, lives: [1], muted: true, music: 0.3 }); m.reset();
   const d = new Meta(store).d; assert.deepEqual([d.sparks, d.owned, d.met, d.facts, d.lives, d.muted, d.music], [0, 0, {}, {}, [], true, 0.3]);
 });
+test('speed is a percentage of light speed and never rounds up to it', () => {
+  assert.equal(percent(0.936, 4), '93.60'); assert.equal(percent(0.99999, 4), '99.99'); assert.equal(percent(beta(2), 4), '86.60');
+});
 test('chains grow, expire, pay out, and cap', () => {
   const c = new Chain();
   for (let i = 0; i < 30; i++) c.add();
@@ -111,7 +114,7 @@ test('hazards come in every layer, and the ions always show a safe way past', ()
   }
 });
 
-test('speed reads as a fraction of c, never reaches it, and shows every hit', () => {
+test('speed never reaches it, and shows every hit', () => {
   for (const [tier, t] of TIERS.entries()) {
     const f = new Fall({ tier, bonus: t.gamma }), d = betaDigits(f.gamma), b0 = f.beta; assert.ok(Math.abs(b0 - beta(f.gamma)) < 1e-12);
     f.slow(70); const b1 = f.beta; assert.ok((b0 - b1) * 10 ** d >= 0.9, `tier ${tier}: a hit must move the last digit`); f.boost(90); assert.ok(f.beta > b1);
@@ -128,7 +131,7 @@ test('the physics is short, quotes true numbers, and is told one thing at a time
   const f = new Fall({}), ctx = { beta: f.beta, gamma: shownGamma(f.gamma) };
   for (const id of Object.keys(FACTS)) { const t = tell(id, ctx); assert.ok(t.length <= 92 && /[.]$/.test(t), `${id}: ${t.length}`); }
   for (const id of [...CORE, ...Object.values(ABOUT)]) assert.ok(FACTS[id], id);
-  const [, b, g] = tell('short', ctx).match(/At ([\d.]+) c, the sky is ([\d.]+)×/); assert.ok(Math.abs(1 / Math.sqrt(1 - b * b) - g) < 0.2, 'β and γ must agree');
+  const [, b, g] = tell('short', ctx).match(/At ([\d.]+)% of light speed, the sky is ([\d.]+)×/); assert.ok(Math.abs(1 / Math.sqrt(1 - (b / 100) ** 2) - g) < 0.2, 'β and γ must agree');
   assert.ok(Math.abs(299792458 * TAU_US * 1e-6 - 660) < 1);
   const L = new Lessons({}, 1, 2), said = []; let busy = 0; L.cue('nonsense'); assert.equal(L.q, null);
   for (let t = 0; t < 90; t += 1 / 60) { if (Math.abs(t - 20) < 0.01) L.cue('aurora'); busy -= 1 / 60; const s = L.step(1 / 60, ctx); if (s) { assert.ok(busy <= 0, 'two at once'); busy = s.sec; said.push(s.id); } }

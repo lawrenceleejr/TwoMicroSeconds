@@ -77,6 +77,10 @@ hold both promises.
 two at once and not repeated for a few runs. Boosts are invented, and the
 physics page says so.
 
+**Lessons.** The first five runs end on a lesson page with a drawing that uses
+the life you just lived. The first four are deliberately short: one companion, no
+strays, weaker pushes. No lifetime is altered.
+
 **Detectors.** The first visit to each ends the run on a page with a labelled
 drawing and three short paragraphs. It gives a new player four clear goals.
 

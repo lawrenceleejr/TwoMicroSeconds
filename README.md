@@ -30,7 +30,8 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
   Pick up strays on the way down.
 - **▲ teal speeds you up. ▼ red slows you down.** The marks sit on things as you
   get near them. Your speed flashes the same two colours.
-- **Your speed** is always at the top of the screen as a fraction of *c*, over a trace of the
+- **Your speed** is always at the top of the screen as a percentage of the
+  speed of light, over a trace of the
   last few seconds, with whatever just changed it.
 - **Slower:** airplanes, junk, tumbling rocket stages, meteors, comet dust, volcanic ash,
   hail, dense ore, lead walls (find the gap), and rock itself.
@@ -43,6 +44,11 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
   you fly through.
 - **Sparks** buy harder births. Rock slows you, so speed is what gets you deep.
 - **R** starts again at once.
+
+Your first five runs each end with a lesson: what a muon is, cosmic rays, time
+dilation, length contraction, muon tomography. The first four are tuned to end
+before the first detector (one companion, weaker pushes), and origins open once
+they're done. Pausing shows your gamma factor.
 
 As you fall, the game explains the physics one sentence at a time, when it
 happens. *physics* on the pause and end screens keeps everything you've been

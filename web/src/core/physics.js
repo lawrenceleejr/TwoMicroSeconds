@@ -24,14 +24,16 @@ export const shownGamma = (g) => Math.min(g, CONTRACT_CAP / CONTRACT);
 export const beta = (g) => Math.sqrt(Math.max(1 - 1 / (g * g), 0));
 /** Decimals needed to see a change in β: three nines need more than one. */
 export const betaDigits = (g) => Math.ceil(-Math.log10(1 - beta(g))) + 2;
+/** v/c as a percentage, rounded down so it never claims to reach light speed. */
+export const percent = (b, digits) => (Math.floor(b * 10 ** digits + 1e-9) / 10 ** (digits - 2)).toFixed(digits - 2);
 /** One proper lifetime, drawn from Exp(mean 2.2 µs). */
 export const drawLifetime = (u) => clamp(-TAU_US * Math.log(1 - u), 0.02, 40);
 export const survival = (us) => Math.exp(-us / TAU_US);
 
 export class Fall {
-  constructor({ tier = 0, bonus = 0, u = Math.random(), immortal = false } = {}) {
-    this.bonus = bonus;
-    this.birth = birthSpeed(tier);
+  constructor({ tier = 0, bonus = 0, push = 1, start = 0, u = Math.random(), immortal = false } = {}) {
+    this.bonus = bonus; this.push = push;
+    this.birth = birthSpeed(tier) + start;
     this.speed = this.birth;
     this.life = drawLifetime(u);
     this.immortal = immortal;
@@ -41,7 +43,7 @@ export class Fall {
     this.rate = fallRate(this.speed, this.gamma);
   }
   /** The closer you are to the cap, the less another push is worth. */
-  boost(px) { this.speed = Math.min(this.speed + px * BOOST * (1 - this.speed / SPEED.CAP), SPEED.CAP); }
+  boost(px) { this.speed = Math.min(this.speed + px * BOOST * this.push * (1 - this.speed / SPEED.CAP), SPEED.CAP); }
   /** v/c this instant, without waiting for the next step. */
   get beta() { return beta(gammaOf(this.speed, this.bonus)); }
   slow(px) { this.speed = Math.max(this.speed - px, SPEED.FLOOR); }
@@ -65,6 +67,10 @@ export class Fall {
  *  sibling carries its own independently drawn clock. When the lead decays you
  *  are the next one. Nothing about any single lifetime is bent. */
 export const SHOWER = 3, SHOWER_MAX = 6;
+/** The first runs each end in a lesson, and should end before the first
+ *  detector: fewer companions, no strays, less speed, weaker pushes. Lifetimes are never
+ *  touched. After these, the full game. */
+export const LEARNING = [0.22, 0.24, 0.26, 0.28].map((push) => ({ shower: 1, push, start: -32 }));
 
 /** Chain: touching the sky again before the window closes. It scales what the
  *  sky gives you, and past PHASE you go straight through debris. */
