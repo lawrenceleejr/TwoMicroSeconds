@@ -12,6 +12,7 @@ import { Chain, Clock, Fall, shownGamma, LEARNING, SHOWER, SHOWER_MAX, chainPay 
 import { DETECTORS, LAYERS, S, X_LIMIT, depthM, layerAt, underground, altitudeKm, AMBER, CORAL, CREAM, TEAL } from './core/atmos.js';
 import { TIERS, Tasks } from './core/meta.js';
 import { ABOUT, Lessons } from './core/facts.js';
+import { STEP } from './audio/song.js';
 import { COURSE, EXPERIMENTS } from './core/experiments.js';
 import { clamp, damp, ease, inv, lerp, sat, smooth, Spring } from './core/math.js';
 
@@ -52,7 +53,7 @@ export class Game {
   begin() {
     if (this.playing) this.pack.forEach((p) => this.#log(p)); // walking away still counts
     this.audio.start(); this.#blank(); const tier = this.meta.d.tier; this.prevBest = this.meta.d.best; this.seed = this.seedFn(); this.state = 'birth'; this.t = 0; this.viewS = -150; this.scale.snap(1); const easy = LEARNING[this.meta.d.lesson]; this.shower = easy?.shower ?? SHOWER; this.fall = new Fall({ tier, bonus: TIERS[tier].gamma, immortal: true, push: easy?.push ?? 1, start: easy?.start ?? 0 }); this.pace = clamp(Math.sqrt(this.fall.rate / 61), 1, 1.9); this.world.load(this.seed, this.pace, this); if (easy) this.world.list = this.world.list.filter((e) => e.k !== 'sibling'); this.fall.s = 0;
-    this.pack = []; this.lead = this.pool[0].m; this.lead.pos.set(0, 0, 0); this.birth.k = 0; this.birth.pos.set(-34, 46, -170); this.beat = 0; this.dir.to('birth', 0.5, ease.outCubic); this.ui.birth(this.meta.view(tier)); this.audio.mode('fall'); this.audio.play('streak'); this.first = !this.meta.d.seenIntro; this.meta.d.runs++; this.lessons = new Lessons(this.meta.d.facts, this.meta.d.runs, this.first ? 9.5 : 2.5);
+    this.pack = []; this.lead = this.pool[0].m; this.lead.pos.set(0, 0, 0); this.birth.k = 0; this.birth.pos.set(-34, 46, -170); this.beat = 0; this.dir.to('birth', 0.5, ease.outCubic); this.ui.birth(this.meta.view(tier)); this.audio.mode('fall'); this.lift = 0; this.pulse = 0; this.audio.rewind(); this.audio.play('streak'); this.first = !this.meta.d.seenIntro; this.meta.d.runs++; this.lessons = new Lessons(this.meta.d.facts, this.meta.d.runs, this.first ? 9.5 : 2.5);
   }
   #join(p, clock, x = 0, y = 0, z = 0) { p.live = true; p.clock = clock; p.m.group.visible = p.t.mesh.visible = true; p.t.clear(); p.m.scale.snap(0.001).kick(9); p.dx.snap(x); p.dy.snap(y); p.z.snap(z); p.m.pos.set(x, y, z); p.m.mood = 'calm'; p.in = 0; return p; }
   #birth(dt) {
@@ -83,18 +84,18 @@ export class Game {
   #gain(px, why) { const a = this.fall.beta; this.fall.boost(px); const d = this.fall.beta - a; this.ui.sped(d, why); return d; }
   #lose(px, why) { const a = this.fall.beta; this.fall.slow(px); const d = this.fall.beta - a; this.ui.sped(d, why, true); return d; }
   reward(px, name, t, { spark = 0, glitch = 0, hit = 0, chain = 1 } = {}) {
-    const d = this.#gain(px * this.chain.mult, name); this.lessons.cue(ABOUT[name] ?? 'gain'); this.#chain(chain); this.#rush(t.x, t.y, t.s); this.audio.play('note', { i: this.chain.n - 1, pan: this.#pan(t.x) }); if (hit) this.audio.play('thump'); this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(26 + px * 0.35, 1.5 + hit * 5, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
+    const d = this.#gain(px * this.chain.mult, name); this.lessons.cue(ABOUT[name] ?? 'gain'); this.#chain(chain); this.#rush(t.x, t.y, t.s); this.audio.play('note', { i: hit ? 5 : this.chain.n - 1, pan: this.#pan(t.x) }); if (hit) { this.audio.play('thump'); this.lift++; this.audio.advance(this.lift); } this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(26 + px * 0.35, 1.5 + hit * 5, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
     this.lead.pop(0.5 + hit); this.lead.mood = 'joy'; this.joy = 0.7; this.glitch = Math.max(this.glitch, glitch); if (glitch) this.audio.play('glitch'); if (spark) this.ui.sparks(this.meta.d.sparks, spark); this.ui.word(name, t.x, t.y + 2.2, t.s, 'teal', d); this.heat = 1;
   }
   /** What the numbers are right now, for sentences that quote them. */
   get frameOfMind() { return { beta: this.fall.beta, gamma: shownGamma(this.fall.gamma) }; }
   #rush(x, y, s) { const r = this.fall.rate; this.fx.burst(12, x, y, s, { speed: 9, colors: [TEAL, '#d8fff4'], shape: SHAPE.STREAK, size: 0.15, life: 0.55, fwd: r * 1.5, glow: 2 }); this.fx.emit({ x, y, s, vs: r, color: TEAL, shape: SHAPE.RING, size: 1.2, grow: 17, life: 0.4, glow: 1.4, drag: 0 }); }
-  collectIon(x, s, i) {
-    this.#gain(5 * this.chain.mult, 'ions'); this.ionN = (this.ionN || 0) + 1; if (this.chain.n) this.chain.t = Math.max(this.chain.t, 0.9); this.audio.play('ion', { i, pan: this.#pan(x) }); this.lead.sx.kick(1.1); this.heat = Math.max(this.heat || 0, 0.5);
+  collectIon(x, s, i, tune) {
+    this.#gain(5 * this.chain.mult, 'ions'); this.ionN = (this.ionN || 0) + 1; if (this.chain.n) this.chain.t = Math.max(this.chain.t, 0.9); this.audio.play('ion', { i: tune ? tune[i] : [0, 2, 1, 3][i % 4], k: tune ? i / tune.length : 0, pan: this.#pan(x) }); this.lead.sx.kick(1.1); this.heat = Math.max(this.heat || 0, 0.5);
     this.fx.burst(4, x, 0, s, { speed: 9, colors: [TEAL, '#eafff6'], size: 0.2, life: 0.4, fwd: this.fall.rate * 0.95 }); this.fx.emit({ x, y: 0, s, vs: this.fall.rate * 0.97, color: TEAL, shape: SHAPE.RING, size: 0.8, grow: 9, life: 0.28, glow: 1.2 });
   }
   /** Every ion on a string, none missed. */
-  threaded(x, s) { this.#chain(1); const d = this.#gain(18 * this.chain.mult, 'ions'); this.audio.play('note', { i: this.chain.n - 1, pan: this.#pan(x) }); this.lead.pop(0.5); this.ui.word('ions', x, 1.8, s, 'teal', d); this.dir.punch(18, 1.5); }
+  threaded(x, s, tune) { this.#chain(1); const d = this.#gain(18 * this.chain.mult, 'ions'); if (!tune) this.audio.play('note', { i: this.chain.n - 1, pan: this.#pan(x) }); this.lead.pop(0.5); this.ui.word('ions', x, 1.8, s, 'teal', d); this.dir.punch(18, 1.5); }
   magnet(x, pull) { this.pull = { x, k: pull }; }
   surfStart(kind) { this.rode0 = this.fall.beta; this.lessons.cue(kind); this.audio.play('launch'); this.dir.punch(24, 2); this.#chain(1); }
   ride(dt, gain, name) { this.#gain(gain * dt * this.chain.mult, name); this.rideT += dt; this.riding = 0.15; this.heat = Math.max(this.heat || 0, 0.7); if (this.rideT > 0.8) { this.rideT = 0; this.#chain(1); } if (this.chain.n) this.chain.t = Math.max(this.chain.t, Chain.WINDOW * 0.9); }
@@ -199,7 +200,8 @@ export class Game {
   // ------------------------------------------------------------ one frame ----
   /** Advance by `raw` seconds. No wall clock in here, so tests can drive it. */
   update(raw) {
-    this.time += raw; const st = this.state; this.speedF = clamp(inv(48, 340, this.fall.rate), 0, 1) * (st === 'title' ? 0 : 1); let k = 1; if (this.slow) { this.slow.t -= raw; k = this.slow.k; if (this.slow.t <= 0) { const q = this.slow; this.slow = null; q.then?.(); k = this.slow ? this.slow.k : 1; } }
+    this.time += raw; const st = this.state; this.pulse = (this.pulse || 0) + raw / STEP; const ph = this.audio.phase(); // one beat, kept by the game and pulled gently onto the band
+    if (ph !== null) { const e = ((((ph - this.pulse + 2) % 4) + 4) % 4) - 2; this.pulse += clamp(e * 0.12, -0.02, 0.02); } this.speedF = clamp(inv(48, 340, this.fall.rate), 0, 1) * (st === 'title' ? 0 : 1); let k = 1; if (this.slow) { this.slow.t -= raw; k = this.slow.k; if (this.slow.t <= 0) { const q = this.slow; this.slow = null; q.then?.(); k = this.slow ? this.slow.k : 1; } }
     if (st === 'decay') k = lerp(0.3, 0.75, sat(this.t / 2)); this.hitstop -= raw; const ts = this.scale.step(raw, k) * (this.hitstop > 0 ? 0.05 : 1), dt = raw * clamp(ts, 0.01, 1); this.dt = dt; U.uTime.value = this.time;
     if (st === 'title') { this.viewS += this.fall.rate * dt * 0.25; if (this.viewS > 60) this.viewS = -60; } else if (st === 'birth') this.#birth(raw); else if (st === 'fall') this.#fall(dt, raw); else if (st === 'decay' || (st === 'receipt' && this.ended === 'decay')) this.#decayed(dt); else if (this.met) this.#counting(dt, raw); else if (st === 'discover') this.#epilogue(raw);
     this.#actors(dt, raw); if (this.state !== 'discover' || this.t < 5.2) this.world.update(dt, this); else { this.world.live.forEach((t) => t.root.position.setZ(t.z(this))); this.world.land.update(raw, this); this.world.rocks.update(this.viewS); this.world.dets.forEach((d) => d.update(raw, this)); }
@@ -207,7 +209,7 @@ export class Game {
     this.heat = damp(this.heat || 0, 0, 2.4, raw); this.glitch = damp(this.glitch, 0, 5, raw); this.danger = damp(this.danger, 0, 2.2, raw); this.flashW = damp(this.flashW || 0, 0, 5, raw);
     this.fx.update(dt, this.viewS); this.dir.update(raw, this, this.aspect); this.bolts.update(raw, this.cam); this.sky.update(this.viewS, this.cam, this.h || 720, raw);
     const un = this.under, L = layerAt(this.viewS); this.moteC ??= MOTE[0].clone(); this.moteC.lerp(un > 0.5 ? MOTE[this.viewS > S.ICE && this.viewS < S.ROCK ? 2 : 3] : L < 2 ? MOTE[0] : MOTE[1], 1 - Math.exp(-raw * 2)); this.motes.update(this.viewS, st === 'title' || this.state === 'receipt' ? 2 : st === 'discover' ? 10 : this.fall.rate * (dt / raw), 0.35 + 0.55 * this.speedF, this.moteC, this.cam.position.x * 0.8);
-    this.#grade(raw); const near = sat(1 - this.pack.length / 3); this.audio.update({ speed: st === 'fall' ? this.speedF : 0, under: un, ride: this.riding > 0 && this.playing ? 0.5 + 0.5 * this.speedF : 0, quiet: this.slow && this.playing ? 0.7 : st === 'decay' ? 0.75 : 0, worry: this.playing ? near : 0, layer: L, chain: this.chain.n, still: this.playing || st === 'birth' ? 0 : 1, drag: this.dragIn > 0 ? 1 : 0 });
+    this.#grade(raw); const near = sat(1 - this.pack.length / 3); this.audio.update({ cue: this.playing && !this.slow ? this.world.cue(this) : null, speed: st === 'fall' ? this.speedF : 0, under: un, ride: this.riding > 0 && this.playing ? 0.5 + 0.5 * this.speedF : 0, quiet: this.slow && this.playing ? 0.7 : st === 'decay' ? 0.75 : 0, worry: this.playing ? near : 0, layer: L, chain: this.chain.n, still: this.playing || st === 'birth' ? 0 : 1, drag: this.dragIn > 0 ? 1 : 0 });
     this.ui.frame(this, raw); if (this.wantPhoto) { this.wantPhoto.in -= raw; if (this.wantPhoto.in <= 0) this.snap = this.wantPhoto, this.wantPhoto = null; }
   }
   #actors(dt, raw) {

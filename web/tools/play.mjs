@@ -43,7 +43,7 @@ async function director(name, view) {
   // Every kind of thing can be met, touched, zapped and thrown away.
   const speed = () => run(() => { const e = document.querySelector('#speed'), r = e.getBoundingClientRect(); return !e.hidden && r.right <= innerWidth && r.bottom < innerHeight * 0.4 && /^\d\d\.\d{2,3}$/.test(document.querySelector('#sp-b').textContent); });
   assert.ok(await speed(), 'v/c must be on screen');
-  const kinds = await run(() => { const { game: g, step } = __game, seen = new Set(); to(200); for (const e of g.world.list) { if (seen.has(e.k)) continue; seen.add(e.k); const t = g.world.spawn({ ...e, s: g.s + 14, aim: 0, x: g.x }, g); if (t.zapped) t.zapped(g); g.zap(); step(1 / 60, 40); keep(); } return [...seen]; }); assert.ok(kinds.length >= 25, `only ${kinds}`);
+  const kinds = await run(() => { const { game: g, step } = __game, seen = new Set(); to(200); for (const e of g.world.list) { if (seen.has(e.k)) continue; seen.add(e.k); const t = g.world.spawn({ ...e, ph: null, s: g.s + 14, aim: 0, x: g.x }, g); if (t.zapped) t.zapped(g); g.zap(); step(1 / 60, 40); keep(); } return [...seen]; }); assert.ok(kinds.length >= 25, `only ${kinds}`);
   // Hand-off, then the end.
   await run(() => { to(3000); keep(); go(20); __game.game.pack.find((p) => p.m === __game.game.lead).clock.life = 0; go(25); }); await shot(`${name}-12-handoff`);
   await run(() => { const g = __game.game; for (let i = 0; i < 6 && g.state === 'fall'; i++) { g.pack.forEach((p) => { p.clock.life = 1 + Math.random(); p.clock.age = p.clock.life; }); step2(); } function step2() { __game.step(1 / 60, 3); } go(20); }); assert.equal(await run(() => __game.game.state), 'decay'); assert.ok(await speed(), 'v/c must stay through the decay'); await shot(`${name}-13-decay`);
@@ -58,7 +58,7 @@ async function director(name, view) {
   // Five falls, five lessons, then the plain receipt.
   await run(() => { __game.meta.d.lesson = 0; }); for (let i = 0; i < 6; i++) { await run(() => { __game.act.start(); go(200); const g = __game.game; g.pack.forEach((p) => { p.clock.life = 0.4 + Math.random(); }); for (let n = 0; n < 3000 && g.state !== 'receipt'; n++) __game.step(1 / 60); go(1); }); assert.equal(await page.isVisible('#exp.lesson svg'), i < 5, `lesson ${i}`); if (i < 5) { await page.waitForTimeout(2400); await shot(`${name}-24-lesson${i + 1}`); } }
   await run(() => { __game.act.start(); go(200); keep(); to(7440); __game.meta.d.met = {}; go(290); });
-  await page.click('#exp [data-act=run]'); await page.waitForSelector('#receipt:not([hidden])'); await page.waitForTimeout(1100); await shot(`${name}-23-counted-receipt`); await run(() => { __game.act.start(); go(200); keep(); to(6815); go(90); }); assert.equal(await run(() => __game.game.state), 'fall');
+  await page.click('#exp [data-act=run]'); await page.waitForSelector('#receipt:not([hidden])'); await page.waitForTimeout(1100); await shot(`${name}-23-counted-receipt`); await run(() => { __game.meta.d.met = { hawc: 1 }; __game.act.start(); go(200); keep(); to(6815); go(90); }); assert.equal(await run(() => __game.game.state), 'fall');
   assert.deepEqual(bad, []); await page.close();
 }
 

@@ -105,12 +105,19 @@ test('a score is reproducible, ordered, reachable, and holds everything the list
   }
 });
 
+test('every thud has a tune in dots leading up to it, on the beat', () => {
+  for (let seed = 1; seed < 40; seed++) {
+    const a = compose(seed), cues = a.filter((e) => e.cue); assert.ok(cues.length > 20);
+    for (const c of cues) { const d = a.find((e) => e.k === 'ions' && e.ph === c.ph); assert.ok(d?.tune, c.k); assert.equal(d.tune.length, d.n); assert.ok(d.at.every((k, i) => Number.isInteger(k) && k < 0 && (!i || k > d.at[i - 1])), 'sixteenths before the downbeat'); assert.ok(Math.abs(d.x + d.dx - c.x) < 0.01, 'the dots lead to it'); }
+  }
+});
+
 test('hazards come in every layer, and the ions always show a safe way past', () => {
   const bad = { junk: 1.9, ore: 2.2, booster: 3.2, dust: 5.4, ash: 5.4, hail: 5.4, airplane: 8.2 };
   for (let seed = 1; seed < 80; seed++) {
     const a = compose(seed, 1 + (seed % 10) / 11), haz = a.filter((e) => bad[e.k] || e.k === 'meteor' || e.k === 'lead');
     for (const [lo, hi] of [[0, S.MESO], [S.MESO, S.STRATO], [S.STRATO, S.TROPO], [S.TROPO, S.GROUND], [S.DEEP, S.LZ]]) assert.ok(haz.some((e) => e.s >= lo && e.s < hi), `seed ${seed}: nothing in the way at ${lo}`);
-    for (const e of a.filter((q) => q.k === 'ions')) for (let i = 0; i < e.n; i++) { const t = i / Math.max(1, e.n - 1), s = e.s + i * e.gap, x = e.x + e.dx * t + Math.sin(t * Math.PI) * (e.curve || 0); for (const h of haz) if (bad[h.k] && s > h.s - 1 && s < h.s + (h.len || 1)) assert.ok(Math.abs(x - h.x) > bad[h.k] + 0.55, `seed ${seed}: ions lead into ${h.k}`); }
+    for (const e of a.filter((q) => q.k === 'ions')) for (let i = 0; i < e.n; i++) { const t = i / Math.max(1, e.n - 1), s = e.s + (e.at[i] - e.at[0]) * e.gap, x = e.x + e.dx * t + Math.sin(t * Math.PI) * (e.curve || 0); for (const h of haz) if (bad[h.k] && s > h.s - 1 && s < h.s + (h.len || 1)) assert.ok(Math.abs(x - h.x) > bad[h.k] + 0.55, `seed ${seed}: ions lead into ${h.k}`); }
   }
 });
 

@@ -5,33 +5,46 @@
 import { clamp, rng } from '../core/math.js';
 import { S } from '../core/atmos.js';
 
-const GAP = 13;
+const GAP = 13; // about a sixteenth note at the speed you are born with
+/** Run-ups. Each is a rhythm (sixteenths before the downbeat) and a tune
+ *  (degrees of the scale) that wants to resolve on the thing it leads to. */
+export const PICKUPS = [
+  { at: [-8, -6, -4, -3, -2, -1], tune: [0, 1, 2, 1, 3, 4] }, { at: [-9, -8, -6, -5, -3, -2], tune: [0, 2, 1, 3, 2, 4] }, { at: [-8, -7, -6, -4, -3, -2], tune: [0, 1, 2, 2, 3, 4] },
+  { at: [-10, -8, -6, -4, -2, -1], tune: [2, 1, 0, 2, 3, 4] }, { at: [-8, -6, -5, -4, -2, -1], tune: [1, 0, 1, 2, 3, 4] },
+];
+const run = (a, n) => Array.from({ length: n }, (_, i) => a + i);
 export function compose(seed, pace = 1) {
-  const r = rng(seed), out = []; let s = 170, x = 0;
+  const r = rng(seed), out = [], G = GAP * pace; let s = 170, x = 0;
   const put = (k, at, px, o = {}) => out.push({ k, s: at, x: clamp(px, -15, 15), seed: r(), side: r.sign(), ...o });
   const step = (max = 8) => clamp(x + r.range(-max, max) - x * 0.25, -13, 13);
-  /** Ions from here to a new lane, ending just short of what comes next. */
-  const lead = (nx, n = 5 + r.int(4)) => { put('ions', s, x, { n, dx: nx - x, gap: GAP * pace }); s += n * GAP * pace; x = nx; };
+  /** Dots at the given sixteenths around a beat `ph`. While you fall, the world
+   *  slides `ph` so that it reaches you on that beat; everything that belongs
+   *  to the phrase carries `ph` and moves with it. */
+  const dots = (ph, at, px, o = {}) => put('ions', ph.s + at[0] * G, px, { n: at.length, dx: 0, gap: G, at, ph, ...o });
+  const beat = (before) => { const ph = { s: s + before * G, lo: s, off: 0 }; s = ph.s; return ph; };
+  const lead = (nx, n) => { const ph = beat(n); dots(ph, run(-n, n), x, { dx: nx - x }); x = nx; return ph; };
   const phrase = {
-    hit: (k, o) => { if (r() < 0.7) lead(step()); else { s += 62 * pace; x = step(); } s += 10; put(k, s, x, o); s += (o?.after ?? 34) * pace; },
-    dodge: (k) => { const n = 9, side = r.sign(), gap = GAP * pace; put('ions', s, x, { n, dx: 0, gap, curve: 6.4 * side }); put(k, s + (n * gap) / 2, x); if (r() < 0.45) put(k, s + (n * gap) / 2 + 6, x - side * r.range(5, 9)); s += n * gap + 16; },
-    // Something to go around: it sits in your lane, the ions show the way past.
-    zone: (k, len) => { const zx = x, nx = x + (x > 0 ? -10 : 10); lead(nx, 4); s += 8; put(k, s, zx, { len }); put('ions', s, nx, { n: Math.max(4, Math.round(len / (GAP * pace))), dx: 0, gap: GAP * pace }); s += len + 26 * pace; },
-    cross: (k) => { const n = 9, side = r.sign(), gap = GAP * pace; put('ions', s, x, { n, dx: 0, gap, curve: 7 * side }); put(k, s + (n * gap) / 2, x, { side: -side }); s += n * gap + 16; },
+    /** The one that matters: a tune in dots, and a thud on the downbeat. */
+    hit: (k, o) => { const u = r.pick(PICKUPS), ph = beat(-u.at[0]), nx = step(); dots(ph, u.at, x, { dx: nx - x, tune: u.tune }); x = nx; put(k, s, x, { ...o, ph, cue: true }); s += (o?.after ?? 34) * pace; },
+    dodge: (k) => { const side = r.sign(), ph = beat(4); dots(ph, run(-4, 9), x, { curve: 6.4 * side }); put(k, s, x, { ph }); if (r() < 0.45) put(k, s + 6, x - side * r.range(5, 9), { ph, d: 6 }); s += 5 * G + 16; },
+    // Something to go around: it sits in your lane, the dots show the way past.
+    zone: (k, len) => { const zx = x, nx = x + (x > 0 ? -10 : 10), ph = lead(nx, 5); put(k, s + 6, zx, { len, ph, d: 6 }); dots(ph, run(0, Math.max(4, Math.round(len / G))), nx); s += len + 32 * pace; },
+    cross: (k) => { const side = r.sign(), ph = beat(4); dots(ph, run(-4, 9), x, { curve: 7 * side }); put(k, s, x, { side: -side, ph }); s += 5 * G + 16; },
     // As wide as half the sky. It comes in from the far side of the safe lane.
-    wide: (k) => { const zx = x, side = x > 0 ? -1 : 1, nx = x + 12 * side; lead(nx, 5); s += 10; put('ions', s, nx, { n: 5, dx: 0, gap: GAP * pace }); s += 2.5 * GAP * pace; put(k, s, zx, { side }); s += 2.5 * GAP * pace + 34 * pace; },
-    gate: (k) => { lead(step(11), 6); s += 16; put(k, s, x); s += 44 * pace; },
-    rail: (k, len, o) => { const nx = step(6); lead(nx, 5); s += 14; put(k, s, nx, { len, ...o }); s += len + 22 * pace; },
+    wide: (k) => { const zx = x, side = x > 0 ? -1 : 1, nx = x + 12 * side, ph = beat(8); dots(ph, run(-8, 5), x, { dx: nx - x }); dots(ph, run(-2, 5), nx); put(k, s, zx, { side, ph }); x = nx; s += 2.5 * G + 34 * pace; },
+    gate: (k) => { const nx = step(11), ph = beat(8); dots(ph, PICKUPS[0].at, x, { dx: nx - x, tune: PICKUPS[0].tune }); x = nx; put(k, s, x, { ph, cue: true }); s += 44 * pace; },
+    rail: (k, len, o) => { const ph = lead(step(6), 6); put(k, s, x, { len, ph, ...o }); s += len + 22 * pace; },
     fall: (k, n) => { for (let i = 0; i < n; i++) { put(k, s, 0, { aim: i ? r.range(-7, 7) : r.range(-2, 2) }); s += 58 * pace; } s += 60 * pace; },
     star: () => { put('star', s, 0); s += 90 * pace; },
   };
   // Every one or two gifts, something in the way. `bad` is dealt like a deck.
   const layer = (end, must, more, bad) => {
     const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = r.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-    const first = new Set(), key = (p) => p[1] ?? p[0]; let deck = shuffle([...must]), i = 0, owe = 1 + r.int(2), foul = shuffle([...bad]), j = 0; deck = [...deck.filter((p) => !first.has(key(p)) && first.add(key(p))), ...deck.filter((p, q, a) => a.findIndex((o) => key(o) === key(p)) !== q)]; let stray = s >= S.GROUND ? Infinity : s + 900 * pace; // no one waits for you in the rock
+    const first = new Set(), key = (p) => p[1] ?? p[0]; let deck = shuffle([...must]), i = 0, owe = 1, foul = shuffle([...bad]), j = 0; deck = [...deck.filter((p) => !first.has(key(p)) && first.add(key(p))), ...deck.filter((p, q, a) => a.findIndex((o) => key(o) === key(p)) !== q)]; let stray = s >= S.GROUND ? Infinity : s + 900 * pace; // no one waits for you in the rock
+    const bare = () => !j && end - s < 520 * pace; // never a layer with nothing in the way
     while (s < end) {
       if (s > stray) { put('sibling', s, clamp(x + r.sign() * r.range(5, 8), -14, 14)); s += 30 * pace; stray = s + r.range(1900, 2700) * pace; }
-      if (owe-- <= 0 && (i >= deck.length || end - s > (deck.length - i) * 215 * pace)) { owe = 1 + r.int(2); const [fn, ...a] = foul[j++ % foul.length]; phrase[fn](...a); continue; }
+      if (bare() || owe-- <= 0 && (i >= deck.length || end - s > (deck.length - i) * 215 * pace)) { owe = 1 + r.int(2); const [fn, ...a] = foul[j++ % foul.length]; phrase[fn](...a); continue; }
       const [fn, ...a] = i < deck.length ? deck[i++] : r.pick(r() < 0.45 ? must.filter((p) => p[0] !== 'wide') : more); phrase[fn](...a);
     }
   };
@@ -49,7 +62,7 @@ export function compose(seed, pace = 1) {
   for (let c = S.TROPO + 60; c < S.GROUND - 160; c += r.range(26, 62)) { const d = r.sign(), size = r.range(0.9, 2.6); out.push({ k: 'cloud', s: c, x: d * (24 + size * 11 + r() * 60), y: r.range(-22, 8), seed: r(), side: d, size }); }
   // underground
   const clear = (a, b) => (q) => q > a && q < b;
-  s = S.GROUND + 55; x *= 0.4; lead(step(5), 5); put('tomb', s + 8, x); s = S.ICE + 40; lead(step(5), 6);
+  s = S.GROUND + 55; x *= 0.4; phrase.hit('tomb'); s = S.ICE + 40; lead(step(5), 6);
   s = S.ROCK - 60; lead(0, 4); s = S.CMS + 80; lead(step(5), 6);
   s = S.DEEP;
   layer(S.LZ - 330, [['hit', 'oil', { after: 50 }], ['rail', 'tunnel', 200], ['hit', 'tomb', { after: 50 }]], [['hit', 'oil', { after: 50 }], ['hit', 'tomb', { after: 50 }], ['rail', 'tunnel', 200]], [['dodge', 'ore'], ['gate', 'lead']]);

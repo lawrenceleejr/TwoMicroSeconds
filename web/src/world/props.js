@@ -22,6 +22,8 @@ export class Thing {
     this.make(g); this.pop.x = 0.0; this.pop.target = 1;
     const { push, tagY } = this.constructor; this.tags = (this.signs ?? (push ? [{ x: 0, y: tagY, push }] : [])).map((q) => ({ ...q, m: badge(q.push) })); this.tags.forEach((q) => { q.m.visible = !g.playing; g.world.root.add(q.m); });
   }
+  /** Go where the beat says. */
+  follow(ph, d) { this.s = ph.s + ph.off + d; }
   make() {} idle() {} touch() {} zapped() {}
   mat(m) { this.own.push(m); return m; }
   z(g) { return g.s - this.s; }
@@ -56,19 +58,22 @@ export class Thing {
 // ------------------------------------------------------------- pickups ----
 export class Ions extends Thing {
   make() {
-    const { n = 8, dx = 0, gap = 13, curve = 0 } = this.spec; this.n = n; this.len = n * gap; this.pts = []; this.next = 0;
-    for (let i = 0; i < n; i++) { const t = i / Math.max(1, n - 1); this.pts.push({ s: i * gap, x: dx * t + Math.sin(t * Math.PI) * curve, got: 0 }); }
+    const { n = 8, dx = 0, gap = 13, curve = 0 } = this.spec; this.n = n; const at = (this.at = this.spec.at ?? Array.from({ length: n }, (_, i) => i)); this.len = (at[n - 1] - at[0]) * gap; this.live = n; this.pts = []; this.next = 0;
+    for (let i = 0; i < n; i++) { const t = i / Math.max(1, n - 1); this.pts.push({ s: (at[i] - at[0]) * gap, x: dx * t + Math.sin(t * Math.PI) * curve, got: 0 }); }
     this.m = once('ionM', () => light({ uniforms: { c: { value: lin(TEAL) } }, fdecl: 'uniform vec3 c;', fragment: 'float r=length(vUv-.5)*2.; float q=exp(-r*r*16.); a=q*2.2+pow(max(0.,1.-r),3.)*.9+smoothstep(.07,.0,abs(r-.52))*.5; col=mix(c,vec3(1.,.98,.9),q);' }));
     this.im = many(once('ionG', () => new THREE.PlaneGeometry(2.1, 2.1)), this.m, this.pts.map((p) => ({ p: [p.x, 0, -p.s] }))); this.root.add(this.im); this.o = new THREE.Object3D();
+  }
+  follow(ph) {
+    if (ph.done) return; const o = this.at[0], g = ph.gap; this.s = ph.s + ph.off + o * g; this.live = this.n; this.pts.forEach((p, i) => { p.s = (this.at[i] - o) * g; if (i >= this.next) p.cut = this.at[i] * g + ph.s < ph.lo - 14; if (p.cut) this.live--; }); this.len = this.pts[this.n - 1].s;
   }
   idle(dt, g) {
     for (let i = this.next; i < this.n; i++) {
       const p = this.pts[i], z = this.z(g) - p.s; if (z < -g.fall.rate * dt - 1.5) break;
-      this.next = i + 1; const hit = g.playing && Math.abs(this.x + p.x - g.lead.pos.x) < 2.3;
-      if (hit) { p.got = 1; this.hits = (this.hits || 0) + 1; g.collectIon(this.x + p.x, this.s + p.s, i); if (this.hits === this.n) g.threaded(this.x + p.x, this.s + p.s); }
+      this.next = i + 1; const hit = !p.cut && g.playing && Math.abs(this.x + p.x - g.lead.pos.x) < 2.3;
+      if (hit) { p.got = 1; this.hits = (this.hits || 0) + 1; g.collectIon(this.x + p.x, this.s + p.s, i, this.spec.tune); if (this.hits === this.live && i === this.n - 1) g.threaded(this.x + p.x, this.s + p.s, this.spec.tune); }
       else p.got = 2;
     }
-    for (let i = 0; i < this.n; i++) { const p = this.pts[i]; this.o.position.set(p.x, Math.sin(this.t * 2.4 + i * 0.7) * 0.22, -p.s); this.o.scale.setScalar(p.got === 1 ? 0.0001 : 0.92 + 0.14 * Math.sin(this.t * 5 + i)); this.o.updateMatrix(); this.im.setMatrixAt(i, this.o.matrix); }
+    for (let i = 0; i < this.n; i++) { const p = this.pts[i]; this.o.position.set(p.x, Math.sin(this.t * 2.4 + i * 0.7) * 0.22, -p.s); this.o.scale.setScalar(p.got === 1 || p.cut ? 0.0001 : 0.92 + 0.14 * Math.sin(this.t * 5 + i)); this.o.updateMatrix(); this.im.setMatrixAt(i, this.o.matrix); }
     this.im.instanceMatrix.needsUpdate = true;
   }
 }
@@ -197,8 +202,8 @@ export class Noctilucent extends Thing {
     const p = new THREE.PlaneGeometry(54, 40, 40, 28); p.rotateX(-Math.PI / 2); this.g0 = p; this.p = new THREE.Mesh(p, this.m); this.p.position.y = -5.5; this.p.rotation.set(0.30, 0, this.spec.side * 0.14); this.root.add(this.p);
   }
   idle(dt) { if (this.zapT >= 0) { this.zapT += dt; this.m.uniforms.hit.value = this.zapT; } }
-  zapped(g) { if (this.zapT >= 0) return; this.used = true; this.zapT = 0; g.tasks.complete('noctilucent'); g.reward(48, 'noctilucent', this, {}); g.fx.burst(30, this.x, -2, this.s, { speed: 22, colors: ['#8fe6ff', '#d8fbff'], size: 0.3, life: 1.2, fwd: g.fall.rate * 0.9, spread: 1.3 }); }
-  touch() {} free() { this.g0.dispose(); super.free(); }
+  zapped(g) { if (this.zapT >= 0) return; this.used = true; this.zapT = 0; g.tasks.complete('noctilucent'); g.reward(48, 'noctilucent', this, { hit: 0.3 }); g.fx.burst(30, this.x, -2, this.s, { speed: 22, colors: ['#8fe6ff', '#d8fbff'], size: 0.3, life: 1.2, fwd: g.fall.rate * 0.9, spread: 1.3 }); }
+  touch(g) { this.zapped(g); } free() { this.g0.dispose(); super.free(); }
 }
 
 export class Jet extends Thing { // real: a gigantic jet, blue lightning that climbs from a storm to space
@@ -299,7 +304,7 @@ export class Storm extends Thing {
     this.root.quaternion.setFromUnitVectors(Y, U.uUp.value); if (Math.random() < dt * 1.4) this.flick = 0.6; this.flick = damp(this.flick, 0, 7, dt); this.m.uniforms.zap.value = this.flick * (0.6 + 0.4 * Math.random());
     if (this.rain > 0) { this.rain -= dt; for (let i = 0; i < 4; i++) g.fx.emit({ x: this.x + (Math.random() - 0.5) * 18, y: this.y - 2, s: this.s + (Math.random() - 0.5) * 10, vy: -34, vs: g.fall.rate * 0.4, color: '#a9c4ff', shape: SHAPE.STREAK, size: 0.12, life: 0.8, drag: 0.1, glow: 0.9 }); }
   }
-  touch(g) { if (!this.used) { this.used = true; g.whoosh(this); } }
+  touch(g) { this.zapped(g); }
   zapped(g) { if (this.rain > 0 || this.done) return; this.done = this.used = true; this.rain = 3; this.flick = 4; g.tasks.complete('rain'); g.sky.flash = 0.8; g.bolt(this.x, this.y - 1, this.s, 3); g.sfx('thunder'); g.reward(62, 'lightning', this, { hit: 0.7 }); }
 }
 
@@ -316,7 +321,7 @@ export class Birds extends Thing {
     this.L.forEach((l, i) => { const e = 1 - Math.exp(-this.sc * 1.6); this.o.position.set(l.p[0] + l.v[0] * e, l.p[1] + l.v[1] * e, l.p[2] + l.v[2] * e); this.o.rotation.set(0, -l.v[0] * 0.09, -l.v[0] * 0.03); this.o.updateMatrix(); this.im.setMatrixAt(i, this.o.matrix); }); this.im.instanceMatrix.needsUpdate = true;
   }
   touch(g) { this.zapped(g); }
-  zapped(g) { if (this.used) return; this.used = true; this.sc = 0.001; g.tasks.complete('birds'); g.sfx('birds'); g.reward(42, 'birds', this, { chain: 2 }); g.fx.burst(18, this.x, this.y, this.s, { speed: 12, colors: [CREAM, '#cbb9c9'], shape: SHAPE.CHIP, size: 0.22, life: 1.5, fwd: g.fall.rate * 0.97, drag: 1.2, glow: 0.8 }); }
+  zapped(g) { if (this.used) return; this.used = true; this.sc = 0.001; g.tasks.complete('birds'); g.sfx('birds'); g.reward(42, 'birds', this, { chain: 2, hit: 0.2 }); g.fx.burst(18, this.x, this.y, this.s, { speed: 12, colors: [CREAM, '#cbb9c9'], shape: SHAPE.CHIP, size: 0.22, life: 1.5, fwd: g.fall.rate * 0.97, drag: 1.2, glow: 0.8 }); }
 }
 
 const planeGeo = () => {

@@ -1,11 +1,12 @@
-// The orchestra and the desk. Music follows where you are (each layer of sky
-// has its own scoring) and how fast you are going (the rhythm section is your
-// speed). Effects are tuned to the music, layered, and never identical twice.
+// The orchestra and the desk. The music moves on only when you earn it: every
+// thud starts the next four bars and brings in another player. Miss, and the
+// same four bars come round again. Effects are tuned to the music, layered, and never identical twice.
 import { clamp, lerp } from '../core/math.js';
 import { hz, render, toRate } from './instruments.js';
 import { BAR, FALL, FIGURE, HOME, HOMETUNE, RANK, STEP, TUNE, degree } from './song.js';
 
 const TRIM = { music: 0.27, sound: 0.44 }; // headroom, so loud things can be loud
+const HISS = { rise: 0.3, fall: 0.4, wings: 0.6 }; // breath and air, well under the notes
 const R = Math.random, vary = (k) => 1 + (R() - 0.5) * k;
 export class Audio {
   constructor() { this.ctx = null; this.muted = false; this.vol = { music: 0.8, sound: 0.8 }; this.bank = {}; this.jobs = render(this.bank); this.st = { speed: 0, under: 0, mode: 'fall', layer: 0, chain: 0, worry: 0, still: 1 }; }
@@ -32,7 +33,16 @@ export class Audio {
     // Wind and ride: the same air through two mouths.
     const air = (f, q, to) => { const s = c.createBufferSource(); s.buffer = B.air; s.loop = true; const b = F('bandpass', f, q), g = G(0, to); s.connect(b).connect(g); s.start(); return { b, g }; }; this.w1 = air(260, 0.5, this.fx); this.w2 = air(1500, 0.9, this.fx);
     this.hum = G(0, this.wet); const hf = (this.humF = F('lowpass', 700, 2)); hf.connect(this.hum); this.humO = [50, 57, 62, 69].map((m, i) => { const o = c.createOscillator(), p = c.createStereoPanner(); o.type = i % 2 ? 'triangle' : 'sawtooth'; o.frequency.value = hz(m); o.detune.value = i * 4 - 6; p.pan.value = (i - 1.5) * 0.5; o.connect(G(0.3, p)); p.connect(hf); o.start(); return o; });
-    this.next = c.currentTime + 0.1; this.i = 0;
+    this.next = c.currentTime + 0.1; this.i = 0; this.sec = 0; this.lift = 0; this.hold = null;
+  }
+  /** Where we are in the beat, in sixteenths, or null with no clock running. */
+  phase() { const c = this.ctx; return !c || c.state !== 'running' || this.st.mode !== 'fall' ? null : this.i - (this.next - c.currentTime) / STEP; }
+  /** Top of the piece, one player. */
+  rewind() { this.sec = this.lift = this.i = 0; }
+  /** A thud: this instant is the downbeat of the next four bars. */
+  advance(lift) {
+    this.lift = lift; this.sec = ((this.sec || 0) + 1) % 4; this.i = 0; const c = this.ctx; if (!c) return; const now = c.currentTime + 0.004; if (this.next < now + 0.06) this.next = Math.max(this.next, now - 0.03);
+    const ch = FALL[this.sec * 4], k = 0.3 + 0.03 * Math.min(lift, 8); this.key('piano', ch[0], now, { v: k + 0.12, bus: this.b.keys }); ch.slice(1).forEach((m, j) => this.key('piano', m, now + 0.006 * j, { v: k, bus: this.b.keys, pan: (j - 1.5) * 0.25 })); this.schedule(c.currentTime + 0.02);
   }
   resume() { const c = this.ctx ?? this.early; if (c && c.state !== 'running') c.resume?.()?.catch?.(() => {}); }
   suspend() { (this.ctx ?? this.early)?.suspend?.()?.catch?.(() => {}); }
@@ -45,7 +55,7 @@ export class Audio {
 
   // ------------------------------------------------------------ playing ----
   #out(bus, pan) { if (!pan) return bus; const p = this.ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); p.connect(bus); return p; }
-  hit(name, t, { v = 0.5, rate = 1, bus = this.fx, pan = 0, lp = 0, hp = 0, d = 0 } = {}) { this.#play(this.bank[name], t, { v, rate, bus, pan, lp, hp, d }); }
+  hit(name, t, { v = 0.5, rate = 1, bus = this.fx, pan = 0, lp = 0, hp = 0, d = 0 } = {}) { this.#play(this.bank[name], t, { v: v * (HISS[name] ?? 1), rate, bus, pan, lp, hp, d }); }
   #play(buf, t, { v, rate = 1, bus, pan = 0, lp = 0, hp = 0, d = 0, rel = 0.12 }) {
     const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.setValueAtTime(v, t); if (d) { g.gain.setValueAtTime(v, t + d); g.gain.setTargetAtTime(0, t + d, rel); } let n = s;
     for (const [type, f] of [['lowpass', lp], ['highpass', hp]]) if (f) { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; n = n.connect(b); } n.connect(g).connect(this.#out(bus, pan)); s.start(t); if (d) s.stop(t + d + rel * 6);
@@ -68,24 +78,25 @@ export class Audio {
 
   // -------------------------------------------------------------- score ----
   /** Called every frame. */
-  update({ speed = 0, under = 0, ride = 0, quiet = 0, worry = 0, layer = 0, chain = 0, still = 0, drag = 0 }) {
+  update({ speed = 0, under = 0, ride = 0, quiet = 0, worry = 0, layer = 0, chain = 0, still = 0, drag = 0, cue = null }) {
     const c = this.ctx; if (!c) return; const s = this.st; Object.assign(s, { under, worry, layer, chain, still }); s.speed = lerp(s.speed, speed, 0.03); const z = this.#to.bind(this), home = s.mode === 'home';
-    z(this.lp.frequency, home ? 12000 : lerp(lerp(15000, 3800, under), 650, Math.max(quiet, drag * 0.75)), 0.09); z(this.roomLp.frequency, lerp(7500, 3000, under)); if (!home) z(this.b.drums.gain, still ? 0 : clamp(0.25 + s.speed * 1.1, 0, 0.95) * (1 - quiet), 0.25);
-    z(this.w1.g.gain, (0.05 + 0.34 * s.speed) * (1 - 0.8 * quiet) * (still ? 0.3 : 1)); z(this.w1.b.frequency, lerp(220, 700, s.speed) * (1 - 0.45 * under)); z(this.w2.g.gain, 0.16 * s.speed * s.speed * (1 - 0.8 * under) * (1 - quiet)); z(this.w2.b.frequency, 1200 + 2400 * s.speed); z(this.hum.gain, ride * 0.16, 0.09); z(this.humF.frequency, 420 + 1900 * ride, 0.25);
+    z(this.lp.frequency, home ? 12000 : lerp(lerp(15000, 3800, under), 650, Math.max(quiet, drag * 0.75)), 0.09); z(this.roomLp.frequency, lerp(7500, 3000, under)); if (!home) z(this.b.drums.gain, still || !this.lift ? 0 : clamp(0.35 + this.lift * 0.08, 0, 0.95) * (1 - quiet), 0.05);
+    z(this.w1.g.gain, (0.015 + 0.11 * s.speed) * (1 - 0.8 * quiet) * (still ? 0.3 : 1)); z(this.w1.b.frequency, lerp(220, 700, s.speed) * (1 - 0.45 * under)); z(this.w2.g.gain, 0.035 * s.speed * s.speed * (1 - 0.8 * under) * (1 - quiet)); z(this.w2.b.frequency, 1200 + 2400 * s.speed); z(this.hum.gain, ride * 0.16, 0.09); z(this.humF.frequency, 420 + 1900 * ride, 0.25);
     if (this.next < c.currentTime - 0.4) this.next = c.currentTime + 0.06; // the tab was asleep
-    this.schedule(c.currentTime + 0.24);
+    // Close to a thud the band waits for it, so the downbeat is yours or nobody's.
+    this.schedule(Math.min(c.currentTime + 0.24, cue === null ? Infinity : c.currentTime + cue - STEP * 0.4));
   }
   schedule(until) { while (this.next < until) { this.st.mode === 'home' ? this.#home(this.i, this.next) : this.#sixteenth(this.i, this.next); this.i++; this.next += this.st.mode === 'home' ? STEP * 1.22 : STEP; } }
   #sixteenth(i, t0) {
-    const s = this.st, q = i % 16, bar = Math.floor(i / 16) % 16, ch = FALL[bar], beat = q / 4, t = t0 + R() * 0.007 + (q % 2 ? 0.012 : 0), L = s.still ? 0 : s.layer, deep = L >= 5, I = s.still ? 0 : s.speed, B = this.b, second = Math.floor(i / 256) % 2;
+    const s = this.st, q = i % 16, bar = this.sec * 4 + (Math.floor(i / 16) % 4), ch = FALL[bar], beat = q / 4, t = t0 + R() * 0.007 + (q % 2 ? 0.012 : 0), up = s.still ? 0 : Math.min(this.lift, 8), deep = !s.still && s.layer >= 5, L = deep ? 5 : Math.min(4, up >> 1), I = up / 8, B = this.b, second = up > 5; if (s.still && i % 64 === 63) { this.sec = (this.sec + 1) % 4; this.i = -1; } // idling, it plays itself
     if (q === 0) {
       this.strings(deep ? ch.slice(1, 4).map((m) => m - 12) : ch.slice(1), t0, BAR, deep ? 0.055 : (0.026 + 0.007 * Math.min(L, 3)) * (1 + 0.6 * I), [1500, 1700, 2000, 2700, 2700, 900][L] * (1 + 0.5 * I)); this.osc(hz(ch[0]), t0, { v: 0.32, a: 0.05, d: 2.6, bus: B.bass }); this.osc(hz(ch[0] + 12), t0, { type: 'triangle', v: 0.09, a: 0.03, d: 1.8, bus: B.bass, lp: 420 });
       if (L < 2 || deep) this.key('glass', degree(5 + ((bar * 3) % 5)), t0 + STEP * 6, { v: 0.35, bus: B.glass, pan: R() - 0.5 });
     }
-    // Rhythm section: how fast you are.
+    // Rhythm section: one more part for every thud.
     if (!s.still) {
       if ((q === 6 || q === 10) && I > 0.12) this.osc(hz(ch[0] + (q === 10 ? 12 : 0)), t, { type: 'triangle', v: 0.17, d: 0.42, bus: B.bass, lp: 520 });
-      const dr = (n, v, o = {}) => this.hit(n, t, { v: v * vary(0.25), bus: B.drums, rate: vary(0.04), ...o }); if (q === 0 || q === 10 || (I > 0.45 && q === 8) || (I > 0.75 && q % 4 === 0)) dr(deep ? 'tom' : 'kick', q === 0 ? 0.62 : 0.46); if ((q === 4 || q === 12) && (L >= 2 || I > 0.3)) dr(deep ? 'rim' : 'brush', deep ? 0.22 : 0.36); if (I > 0.12 && !deep) dr('shaker', (q % 4 === 2 ? 0.17 : 0.075) * (0.5 + I), { pan: 0.3 }); if (I > 0.55 && [3, 7, 14].includes(q)) dr('rim', 0.09, { pan: -0.35 }); if (bar % 8 === 7 && q >= 12 && I > 0.25) dr('tom', 0.24 + (q - 12) * 0.07, { rate: 1.5 - (q - 12) * 0.13, pan: (q - 13.5) * 0.35 });
+      const dr = (n, v, o = {}) => this.hit(n, t, { v: v * vary(0.25), bus: B.drums, rate: vary(0.04), ...o }); if (q === 0 || q === 10 || (I > 0.45 && q === 8) || (I > 0.75 && q % 4 === 0)) dr(deep ? 'tom' : 'kick', q === 0 ? 0.62 : 0.46); if ((q === 4 || q === 12) && (L >= 2 || I > 0.3)) dr(deep ? 'rim' : 'brush', deep ? 0.22 : 0.36); if (I > 0.12 && !deep) dr('shaker', (q % 4 === 2 ? 0.17 : 0.075) * (0.5 + I), { pan: 0.3 }); if (I > 0.55 && [3, 7, 14].includes(q)) dr('rim', 0.09, { pan: -0.35 });
       if (s.worry > 0.3 && (q === 0 || q === 3)) this.hit('heart', t0, { v: s.worry * (q ? 0.42 : 0.62), bus: B.heart });
     }
     // Harp: the sky coming at you.
@@ -104,9 +115,9 @@ export class Audio {
     const c = this.ctx; if (!c || this.muted) return; const t = c.currentTime + 0.004, pan = o.pan || 0, i = clamp(o.i || 0, 0, 14), W = this.wet, r = () => vary(0.08);
     const chime = (ds, v, gap, inst = 'glass', root = 74) => ds.forEach((k, j) => this.key(inst, degree(k, root), t + j * gap, { v: v * (1 - j * 0.05), bus: W, pan: pan + Math.sin(j * 2.1) * 0.35 }));
     switch (n) {
-      case 'ion': this.key('glass', degree(i, 74), t, { v: 0.15 * vary(0.2), bus: W, pan }); this.key('harp', degree(i, 74), t, { v: 0.16, bus: this.fx, pan }); break;
+      case 'ion': { const k = o.k || 0; this.key('glass', degree(i, 74), t, { v: 0.15 + 0.1 * k, bus: W, pan }); this.key('harp', degree(i, 62), t, { v: 0.2 + 0.22 * k, bus: this.fx, pan }); break; } // a run-up grows as it climbs
       case 'note': this.key('piano', degree(i, 62), t, { v: 0.52, bus: W, pan }); this.key('glass', degree(i + 2, 74), t + 0.035, { v: 0.2, bus: W, pan: -pan }); this.hit('rise', t, { v: 0.16, rate: 1.5 * r(), pan }); break;
-      case 'thump': this.hit('kick', t, { v: 0.6, rate: 0.9 * r() }); this.hit('impact', t, { v: 0.2, rate: 1.35, d: 0.25 }); this.duck(0.7, t, 0.12); break;
+      case 'thump': this.hit('kick', t, { v: 0.6, rate: 0.9 * r() }); this.hit('impact', t, { v: 0.2, rate: 1.35, d: 0.25, lp: 1800 }); break;
       case 'zap': this.hit('spark', t, { v: 0.42, rate: r() * 1.05, pan, hp: 250 }); this.osc(1900, t, { type: 'triangle', v: 0.09, d: 0.13, to: 260, pan }); break;
       case 'miss': this.hit('spark', t, { v: 0.11, rate: 1.7, d: 0.05, hp: 900 }); break;
       // Slower: down, dark, heavy. The music chokes with you.
