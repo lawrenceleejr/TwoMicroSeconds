@@ -31,7 +31,7 @@ export class Thing {
   }
   /** Where the badge floats, and whether it has anything left to say. */
   sign(g, x = this.x, y = this.y, z = this.z(g)) {
-    const show = !this.used && z < -1 && z > -460 && (g.playing || g.state === 'birth') && !g.slow?.then, d = Math.hypot(z - 9, 5), k = Math.max(1.05, d * 0.017) * sat((460 + z) / 70);
+    const show = !this.used && z < -1 && z > -460 && (g.playing || g.state === 'birth') && !g.slow?.then, d = Math.hypot(z - 9, 5), k = Math.max(1.05, d * 0.021) * sat((460 + z) / 70);
     for (const q of this.tags) { q.m.visible = show; if (!show) continue; q.m.position.set(x + q.x, y + q.y + q.push * 0.28 * Math.sin(this.t * 6), z); q.m.quaternion.copy(g.cam.quaternion); q.m.scale.setScalar(k); }
   }
   update(dt, g) {
@@ -408,7 +408,7 @@ class Drag extends Thing {
   static push = -1;
   make(g) {
     this.r = 0; this.flat = false; this.len = this.spec.len || 110; this.w = 5.4; this.cost = 105; this.in = false; this.lost = 0; const c = this.constructor; this.signs = [{ x: 0, y: this.w * 0.62 + 2.6, push: -1 }];
-    this.shell = new THREE.Mesh(once('dragG', () => cyl(1, 1, 1, 48, true).rotateX(Math.PI / 2)), this.mat(light({ blending: THREE.NormalBlending, uniforms: { L: { value: this.len }, hot: { value: 0 } }, fdecl: 'uniform float L,hot;', fragment: 'float e=min(vUv.y,1.-vUv.y)*L; float q=fract(vUv.x*14.+(vUv.y*L)*.085+uTime*.35); float h=smoothstep(.0,.06,q)*smoothstep(.40,.34,q); float hoop=smoothstep(1.1,.5,e); col=vec3(1.,.13,.07)*(1.2+hot); a=(h*(.20+.22*hot)+hoop*.8)*smoothstep(3.,16.,dist);' })));
+    this.shell = new THREE.Mesh(once('dragG', () => cyl(1, 1, 1, 48, true).rotateX(Math.PI / 2)), this.mat(light({ blending: THREE.NormalBlending, uniforms: { L: { value: this.len }, hot: { value: 0 } }, fdecl: 'uniform float L,hot;', fragment: 'float e=min(vUv.y,1.-vUv.y)*L; float q=fract(vUv.x*14.+(vUv.y*L)*.085+uTime*.35); float h=smoothstep(.0,.06,q)*smoothstep(.40,.34,q); float hoop=smoothstep(1.1,.5,e); col=vec3(1.,.13,.07)*(1.2+hot); a=(h*(.24+.10*hot)*smoothstep(4.,46.,dist)+hoop*.8*smoothstep(3.,16.,dist));' })));
     this.shell.scale.set(this.w, this.w * 0.62, this.len); this.shell.position.z = -this.len / 2; this.root.add(this.shell, arrows(this.len, -1, () => 0, -1.5)); this.fill(g, c);
   }
   spots(g, n, s) { const r = g.world.r, L = []; for (let i = 0; i < n; i++) { const a = r() * TAU, q = Math.sqrt(r()) * 0.92; L.push({ p: [Math.cos(a) * q * this.w, Math.sin(a) * q * this.w * 0.6, -r() * this.len], r: [r() * 6, r() * 6, r() * 6], s: typeof s === 'number' ? s : r.range(...s) }); } return L; }
@@ -419,7 +419,7 @@ class Drag extends Thing {
 }
 export class Ash extends Drag {
   name = 'ash';
-  fill(g) { const m = once('ashM', () => ink({ color: '#33222c', near: 13, vertex: 'float dd=vn(position.xy*2.3+position.z*3.)*.22+vn(position.yz*5.+position.x*4.+7.)*.10; p+=n*dd;', fragment: 'if(sat(dot(n,v))*2.1<ign(gl_FragCoord.xy+3.)*.9) discard; float em=smoothstep(.70,.86,vn(vL.xy*5.+vL.z*4.+uTime*.25)); emit=vec3(1.7,.22,.06)*em+vec3(.9,.09,.05)*pow(1.-sat(dot(n,v)),2.)*.5;' })); const im = many(puffGeo(), m, puffs(g.world.r, 9, this.w * 0.62, 1.6, this.len * 0.44).map((l) => ({ ...l, p: [l.p[0], l.p[1] - 0.8, l.p[2] - this.len / 2], s: l.s.map((q) => q * 0.52) }))); this.root.add(im); }
+  fill(g) { const m = once('ashM', () => ink({ color: '#33222c', near: 13, vertex: 'float dd=vn(position.xy*2.3+position.z*3.)*.22+vn(position.yz*5.+position.x*4.+7.)*.10; p+=n*dd;', fragment: 'if(sat(dot(n,v))*2.1<ign(gl_FragCoord.xy+3.)*.9) discard; float em=smoothstep(.80,.92,vn(vL.xy*9.+vL.z*8.+uTime*.25)); emit=vec3(1.5,.16,.05)*em+vec3(.9,.09,.05)*pow(1.-sat(dot(n,v)),2.)*.5;' })); const im = many(puffGeo(), m, puffs(g.world.r, 17, this.w * 0.72, 2.2, this.len * 0.44).map((l) => ({ ...l, p: [l.p[0], l.p[1] - 0.8, l.p[2] - this.len / 2], s: l.s.map((q) => q * 0.36) }))); this.root.add(im); }
 }
 export class Dust extends Drag {
   name = 'dust';

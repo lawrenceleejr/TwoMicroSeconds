@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Spring, damp, rng } from '../src/core/math.js';
 import { Chain, Clock, Fall, SECONDS_PER_US, TAU_US, beta, betaDigits, chainPay, drawLifetime, fallRate, gammaOf, shownGamma, survival } from '../src/core/physics.js';
 import { compose } from '../src/world/score.js';
+import { ABOUT, CORE, FACTS, Lessons, tell } from '../src/core/facts.js';
 import { Meta, TIERS, Tasks, TASKS } from '../src/core/meta.js';
 import { S, altitudeKm, depthM, layerAt, railFrac } from '../src/core/atmos.js';
 
@@ -117,4 +118,16 @@ test('speed reads as a fraction of c, never reaches it, and shows every hit', ()
 test('every muon in a shower keeps its own clock, and logging them is unbiased', () => {
   let sum = 0; const n = 20000; for (let i = 0; i < n; i++) sum += new Clock((i + 0.5) / n).life; assert.ok(Math.abs(sum / n - TAU_US) < 0.02);
   const c = new Clock(0.5); for (let i = 0; i < 60 * 60; i++) c.step(1 / 60, 3); assert.equal(c.alive, false); assert.equal(c.age, c.life); assert.ok(Math.abs(c.lab / c.life - 3) < 0.05);
+});
+
+test('the physics is short, quotes true numbers, and is told one thing at a time', () => {
+  const f = new Fall({}), ctx = { beta: f.beta, gamma: shownGamma(f.gamma) };
+  for (const id of Object.keys(FACTS)) { const t = tell(id, ctx); assert.ok(t.length <= 92 && /[.]$/.test(t), `${id}: ${t.length}`); }
+  for (const id of [...CORE, ...Object.values(ABOUT)]) assert.ok(FACTS[id], id);
+  const [, b, g] = tell('short', ctx).match(/At ([\d.]+) c, the sky is ([\d.]+)×/); assert.ok(Math.abs(1 / Math.sqrt(1 - b * b) - g) < 0.2, 'β and γ must agree');
+  assert.ok(Math.abs(299792458 * TAU_US * 1e-6 - 660) < 1);
+  const L = new Lessons({}, 1, 2), said = []; let busy = 0; L.cue('nonsense'); assert.equal(L.q, null);
+  for (let t = 0; t < 90; t += 1 / 60) { if (Math.abs(t - 20) < 0.01) L.cue('aurora'); busy -= 1 / 60; const s = L.step(1 / 60, ctx); if (s) { assert.ok(busy <= 0, 'two at once'); busy = s.sec; said.push(s.id); } }
+  assert.equal(new Set(said).size, said.length); assert.ok(said.length >= CORE.length); assert.deepEqual(said.filter((k) => CORE.includes(k)), CORE);
+  assert.equal(new Lessons(L.seen, 2, 0).step(9, ctx), null); assert.ok(new Lessons(L.seen, 9, 0).step(9, ctx));
 });

@@ -26,14 +26,14 @@ const act = {
   shop: () => { if (game.state === 'title' || game.state === 'receipt') { audio.start(); audio.play('ui'); ui.shop(meta); } },
   tier: (i) => { const r = meta.choose(i); audio.play(r === 'buy' ? 'buy' : r === 'deny' ? 'deny' : 'ui'); if (r === 'deny') ui.deny(i); else { if (r === 'buy') { game.flashW = 0.3; } ui.shop(meta); } },
 };
-act.again = act.start;
+act.again = act.start; act.physics = () => { audio.play('ui'); ui.physics(game); }; act.back = () => { audio.play('ui'); ui.physicsBack(); };
 function setPause(v) { if (v && !(game.playing || game.state === 'birth')) return; game.paused = v; ui.pause(v, game); }
 document.getElementById('ui').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.act; if (a) act[a](+b.dataset.i); });
 const on = (id, f) => document.getElementById(id).addEventListener('click', f); on('b-fall', act.start); on('b-origin', act.shop); on('b-pause', () => setPause(!game.paused)); on('b-resume', () => setPause(false)); on('b-quit', act.home);
 const mute = () => { meta.d.muted = !meta.d.muted; meta.save(); audio.mute(meta.d.muted); ui.opts(meta.d); }; on('b-mute', mute); on('b-calm', () => { meta.d.calm = !meta.d.calm; game.dir.calm = meta.d.calm; meta.save(); ui.opts(meta.d); });
 const full = () => { try { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch { /* not allowed here */ } }; on('b-full', full); if (!document.fullscreenEnabled) document.getElementById('b-full').hidden = true;
 const idle = () => game.state === 'title' || (game.state === 'receipt');
-Object.assign(input.on, { zap: () => { if (idle()) { if (input.used !== 'touch' && input.used !== 'mouse') act.start(); } else if (!game.paused) game.zap(); }, go: () => { if (idle()) act.start(); else if (game.paused) setPause(false); else game.skip(); }, list: () => setPause(!game.paused), pause: () => { if (!document.getElementById('shop').hidden) act.home(); else setPause(!game.paused); }, again: () => { if (game.state !== 'title') act.start(); }, shop: act.shop, mute, full });
+Object.assign(input.on, { zap: () => { if (idle()) { if (input.used !== 'touch' && input.used !== 'mouse') act.start(); } else if (!game.paused) game.zap(); }, go: () => { if (idle()) act.start(); else if (game.paused) setPause(false); else game.skip(); }, list: () => setPause(!game.paused), pause: () => { if (!document.getElementById('physics').hidden) act.back(); else if (!document.getElementById('shop').hidden) act.home(); else setPause(!game.paused); }, again: () => { if (game.state !== 'title') act.start(); }, shop: act.shop, mute, full });
 canvas.addEventListener('pointerdown', () => audio.resume()); addEventListener('keydown', () => audio.resume());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { setPause(true); audio.ctx?.suspend?.(); } else audio.resume(); });
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(() => location.reload(), 400); });
