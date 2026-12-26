@@ -85,12 +85,13 @@ export class UI {
     const a = this.e.foeat, s = g.playing && r ? r.at : null; if (a.hidden !== (s === null)) a.hidden = s === null; if (s === null) return; const y0 = railFrac(g.viewS) * this.H, y1 = railFrac(s) * this.H, y = Math.abs(y1 - y0) < 15 ? y0 + 15 * (s >= g.viewS ? 1 : -1) : y1, d = height(g.viewS) - height(s), t = `them<i>${gap(Math.abs(d))} ${d >= 0 ? 'ahead' : 'behind'}</i>`; if (this.last.foe !== t) { this.last.foe = t; a.innerHTML = t; }
     a.style.top = `calc(${this.ruleTop ??= this.e.rule.getBoundingClientRect().top}px + ${y.toFixed(1)}px)`; a.style.setProperty('--dy', `${(y1 - y).toFixed(1)}px`);
   }
-  #rule() { const r = this.e.rule; r.innerHTML = ''; const H = r.clientHeight || 500; this.H = H; r.append(svg('line', { x1: 0, x2: 0, y1: 0, y2: H })); for (const [s, n] of MARKS) { const y = railFrac(s) * H; r.append(svg('line', { x1: 0, x2: 5, y1: y, y2: y }), svg('text', { x: 9, y: y + 3.5 }, n)); } }
+  #rule() { const r = this.e.rule; r.innerHTML = ''; const H = r.clientHeight || 500; this.H = H; r.append(svg('line', { x1: 0, x2: 0, y1: 0, y2: H })); for (const [s, n] of MARKS) { const y = railFrac(s) * H; r.append(svg('line', { x1: 0, x2: 5, y1: y, y2: y }), svg('text', { x: 9, y: y + 3.5 }, n)); } this.marks = [...r.querySelectorAll('text')].map((e) => ({ e, y: +e.getAttribute('y') - 3.5, off: false })); }
   frame(g, dt) {
     this.#tick(dt); this.#words(g, dt); this.#speed(g, dt); this.#you(g); this.#foe(g); if (!g.playing) return; const L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, lead = g.pack.find((p) => p.m === g.lead), us = lead ? lead.clock.age : 0;
     set('us', us.toFixed(2), (v) => { this.e.us.textContent = v; }); set('cx', cx(us).toFixed(1), () => { this.dot.setAttribute('cx', cx(us)); this.dot.setAttribute('cy', cy(us)); this.past.setAttribute('d', curve(Math.min(us, CMAX))); });
     const s = g.viewS, alt = s < S.GROUND ? altitudeKm(s) : 0, d = depthM(s); set('alt', s < S.GROUND ? `${alt < 12 ? alt.toFixed(1) : Math.round(alt)} km` : `−${whole(d)} m`, (v) => { this.e.alt.textContent = v; });
     this.e.alt.style.top = `calc(${this.e.rule.getBoundingClientRect ? (this.ruleTop ??= this.e.rule.getBoundingClientRect().top) : 0}px + ${(railFrac(s) * this.H).toFixed(1)}px)`;
+    for (const m of this.marks) { const off = Math.abs(m.y - railFrac(s) * this.H) < 13; if (m.off !== off) { m.off = off; m.e.style.opacity = off ? 0 : ''; } }
     const n = g.chain.n; set('n', n, (v) => { if (v > 1) { this.cb.textContent = v; this.cb.classList.remove('k'); void this.cb.offsetWidth; this.cb.classList.add('k'); this.e.chain.classList.add('on'); } else this.e.chain.classList.remove('on'); this.e.chain.classList.toggle('ph', g.chain.phased); }); if (n > 1) this.ci.style.transform = `scaleX(${sat(g.chain.t / Chain.WINDOW).toFixed(3)})`;
   }
   resized() { this.ruleTop = undefined; if (!this.e.hud.hidden) this.#rule(); }

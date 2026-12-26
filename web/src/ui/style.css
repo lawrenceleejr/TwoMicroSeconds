@@ -40,7 +40,7 @@ b{font-weight:700}
 #curve path{fill:none;stroke:var(--cream);stroke-width:.8;opacity:.42;vector-effect:non-scaling-stroke}#curve #cv-past{opacity:1;stroke-width:1.4}#cv-dot{fill:var(--you)}
 #pack{display:flex;gap:7px;margin-top:7px;height:9px}#pack s{width:8px;height:8px;border-radius:9px;background:var(--cream);transition:transform .5s var(--back),opacity .5s}#pack s.l{background:var(--you)}#pack s.x{transform:scale(0);opacity:0;width:0;margin:0 -3.5px}
 #rule{position:absolute;left:var(--l);top:max(20%,calc(var(--t) + 124px));height:62%;width:120px;overflow:visible}
-#rule line{stroke:var(--cream);stroke-width:1;opacity:.4}#rule text{fill:var(--cream);font:400 10px Mono;opacity:.62}
+#rule line{stroke:var(--cream);stroke-width:1;opacity:.4}#rule text{transition:opacity .25s;fill:var(--cream);font:400 10px Mono;opacity:.62}
 #alt{position:absolute;left:calc(var(--l) + 9px);font-size:12px;font-weight:700;white-space:nowrap;transform:translateY(-50%)}#alt::before{content:'';position:absolute;left:-12px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:9px;background:var(--you)}
 #tr{position:absolute;top:var(--t);right:var(--r);display:flex;gap:12px;align-items:center;font-size:13px}#sparks.up{animation:tick .5s var(--back)}@keyframes tick{40%{transform:scale(1.35);color:var(--amber)}}
 #b-pause{width:44px;height:44px;margin:-11px -12px 0 0;display:grid;place-items:center;font-size:12px;letter-spacing:.12em}
