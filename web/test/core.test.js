@@ -7,7 +7,7 @@ import { SONG, degree } from '../src/audio/song.js';
 import { ABOUT, CORE, FACTS, Lessons, tell } from '../src/core/facts.js';
 import { Meta, TIERS, Tasks, TASKS } from '../src/core/meta.js';
 import { LETTERS, cleanCode, newCode, readState, skyprint, verdict } from '../src/core/duel.js';
-import { S, altitudeKm, depthM, layerAt, railFrac } from '../src/core/atmos.js';
+import { DETECTORS, S, altitudeKm, burden, depthM, layerAt, railFrac } from '../src/core/atmos.js';
 
 test('springs settle, and one huge step lands where many small ones do', () => {
   for (const z of [0.3, 0.7, 1]) {
@@ -39,7 +39,7 @@ test('energy never slows your clock; it only shrinks the sky', () => {
 test('a fresh muon is out of its depth, the last origin is not', () => {
   const timeTo = (tier, s) => {
     const f = new Fall({ tier, bonus: TIERS[tier].gamma, immortal: true }); let t = 0;
-    while (f.s < s && t < 600) { f.step(1 / 60, depthM(f.s)); t += 1 / 60; } return t;
+    while (f.s < s && t < 600) { f.step(1 / 60, burden(f.s)); t += 1 / 60; } return t;
   };
   const p = (t) => Math.exp(-t / (TAU_US * SECONDS_PER_US));
   assert.ok(p(timeTo(0, S.GROUND)) < 0.05);
@@ -95,6 +95,12 @@ test('chains grow, expire, pay out, and cap', () => {
   assert.equal(c.mult, 2); assert.ok(c.phased); assert.equal(c.step(1), 0);
   assert.equal(c.step(Chain.WINDOW), 30); assert.equal(c.n, 0); assert.equal(c.best, 30);
   assert.deepEqual([3, 7, 14, 24].map(chainPay), [0, 1, 2, 3]);
+});
+
+test('the experiments are far apart, in the right order, at their true depths', () => {
+  assert.deepEqual(DETECTORS.map((d) => [d.kind, Math.round(depthM(d.s))]), [['hawc', 0], ['cms', 100], ['icecube', 1450], ['lz', 1480]]);
+  DETECTORS.forEach((d, i) => { if (i) assert.ok(d.s - DETECTORS[i - 1].s > 1000, d.kind); }); for (let s = S.GROUND, d = -1; s <= S.LZ; s += 5) { assert.ok(depthM(s) > d); d = depthM(s); }
+  for (let seed = 1; seed < 40; seed++) { const a = compose(seed); for (const [p, q] of [[S.GROUND, S.CMS], [S.CMS, S.ICECUBE], [S.ICECUBE, S.LZ]]) { const n = a.filter((e) => e.s > p && e.s < q && !['ions', 'sheet', 'fossil', 'cloud'].includes(e.k)); assert.ok(n.length >= 3, `seed ${seed}: only ${n.map((e) => e.k)} after ${p}`); } }
 });
 
 test('a score is reproducible, ordered, reachable, and holds everything the list asks for', () => {

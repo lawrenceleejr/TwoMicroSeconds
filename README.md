@@ -8,7 +8,7 @@ You are a muon, minted by a cosmic ray 100 km up. You live about **2.2 µs**.
 Nothing you do changes that: decay is a real exponential draw, and going faster
 doesn't slow your clock, it **shortens the sky**. You can't brake. You can only
 steer, and let auroras, solar wind and lightning throw you further than you had
-any right to go: through the ground, past HAWC, IceCube and CMS, and just
+any right to go: through the ground, past HAWC, CMS and IceCube, and just
 maybe down to LZ.
 
 There are two versions here. **`web/`** is the current game, rebuilt in

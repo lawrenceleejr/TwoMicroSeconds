@@ -47,9 +47,9 @@ export class Fall {
   /** v/c this instant, without waiting for the next step. */
   get beta() { return beta(gammaOf(this.speed, this.bonus)); }
   slow(px) { this.speed = Math.max(this.speed - px, SPEED.FLOOR); }
-  step(dt, depthMetres = 0) {
+  step(dt, burden = 0) {
     if (!this.alive) return;
-    if (depthMetres > 0) this.slow((18 + 34 * clamp(depthMetres / 260, 0, 1)) * dt);
+    if (burden > 0) this.slow((18 + 34 * burden) * dt);
     this.gamma = gammaOf(this.speed, this.bonus);
     this.peak = Math.max(this.peak, this.gamma);
     this.rate = fallRate(this.speed, this.gamma);

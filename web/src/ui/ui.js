@@ -2,7 +2,7 @@
 // caption. Marks earn their ink or they go: no boxes, no grids, no legends.
 import './style.css';
 import * as THREE from 'three';
-import { S, altitudeKm, depthM, railFrac, strataAt } from '../core/atmos.js';
+import { MARKS, S, altitudeKm, depthM, railFrac, strataAt } from '../core/atmos.js';
 import { Chain, SPEED, beta, betaDigits, gammaOf, percent, survival } from '../core/physics.js';
 import { TASKS, TIERS, mean } from '../core/meta.js';
 import { FACTS, INVENTED, readTime, tell } from '../core/facts.js';
@@ -17,6 +17,7 @@ const svg = (t, a, s) => { const e = document.createElementNS(NS, t); for (const
 const v3 = new THREE.Vector3(), CW = 150, CH = 34, CMAX = 7;
 const SEC = 9, HZ = 10;
 const PAGES = ['title', 'receipt', 'shop', 'pause', 'physics', 'exp', 'settings', 'race'];
+const whole = (v) => Math.round(v).toLocaleString('en');
 const height = (s) => (s < S.GROUND ? altitudeKm(s) : -depthM(s) / 1000), gap = (km) => (km < 0.995 ? `${Math.round(km * 1000)} m` : `${km < 10 ? km.toFixed(1) : Math.round(km)} km`);
 const cx = (us) => (Math.min(us, CMAX) / CMAX) * CW, cy = (us) => 3 + (1 - survival(us)) * (CH - 5);
 const curve = (to) => { let d = ''; for (let i = 0; i <= 40; i++) { const u = (to * i) / 40; d += `${i ? 'L' : 'M'}${cx(u).toFixed(1)} ${cy(u).toFixed(1)}`; } return d; };
@@ -84,11 +85,11 @@ export class UI {
     const a = this.e.foeat, s = g.playing && r ? r.at : null; if (a.hidden !== (s === null)) a.hidden = s === null; if (s === null) return; const y0 = railFrac(g.viewS) * this.H, y1 = railFrac(s) * this.H, y = Math.abs(y1 - y0) < 15 ? y0 + 15 * (s >= g.viewS ? 1 : -1) : y1, d = height(g.viewS) - height(s), t = `them<i>${gap(Math.abs(d))} ${d >= 0 ? 'ahead' : 'behind'}</i>`; if (this.last.foe !== t) { this.last.foe = t; a.innerHTML = t; }
     a.style.top = `calc(${this.ruleTop ??= this.e.rule.getBoundingClientRect().top}px + ${y.toFixed(1)}px)`; a.style.setProperty('--dy', `${(y1 - y).toFixed(1)}px`);
   }
-  #rule() { const r = this.e.rule; r.innerHTML = ''; const H = r.clientHeight || 500; this.H = H; r.append(svg('line', { x1: 0, x2: 0, y1: 0, y2: H })); for (const [s, n] of [[0, '100 km'], [S.MESO, '85'], [S.STRATO, '50'], [S.TROPO, '12'], [S.GROUND, 'ground'], [S.LZ, 'LZ']]) { const y = railFrac(s) * H; r.append(svg('line', { x1: 0, x2: 5, y1: y, y2: y }), svg('text', { x: 9, y: y + 3.5 }, n)); } }
+  #rule() { const r = this.e.rule; r.innerHTML = ''; const H = r.clientHeight || 500; this.H = H; r.append(svg('line', { x1: 0, x2: 0, y1: 0, y2: H })); for (const [s, n] of MARKS) { const y = railFrac(s) * H; r.append(svg('line', { x1: 0, x2: 5, y1: y, y2: y }), svg('text', { x: 9, y: y + 3.5 }, n)); } }
   frame(g, dt) {
     this.#tick(dt); this.#words(g, dt); this.#speed(g, dt); this.#you(g); this.#foe(g); if (!g.playing) return; const L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, lead = g.pack.find((p) => p.m === g.lead), us = lead ? lead.clock.age : 0;
     set('us', us.toFixed(2), (v) => { this.e.us.textContent = v; }); set('cx', cx(us).toFixed(1), () => { this.dot.setAttribute('cx', cx(us)); this.dot.setAttribute('cy', cy(us)); this.past.setAttribute('d', curve(Math.min(us, CMAX))); });
-    const s = g.viewS, alt = s < S.GROUND ? altitudeKm(s) : 0, d = depthM(s); set('alt', s < S.GROUND ? `${alt < 12 ? alt.toFixed(1) : Math.round(alt)} km` : `−${Math.round(d)} m`, (v) => { this.e.alt.textContent = v; });
+    const s = g.viewS, alt = s < S.GROUND ? altitudeKm(s) : 0, d = depthM(s); set('alt', s < S.GROUND ? `${alt < 12 ? alt.toFixed(1) : Math.round(alt)} km` : `−${whole(d)} m`, (v) => { this.e.alt.textContent = v; });
     this.e.alt.style.top = `calc(${this.e.rule.getBoundingClientRect ? (this.ruleTop ??= this.e.rule.getBoundingClientRect().top) : 0}px + ${(railFrac(s) * this.H).toFixed(1)}px)`;
     const n = g.chain.n; set('n', n, (v) => { if (v > 1) { this.cb.textContent = v; this.cb.classList.remove('k'); void this.cb.offsetWidth; this.cb.classList.add('k'); this.e.chain.classList.add('on'); } else this.e.chain.classList.remove('on'); this.e.chain.classList.toggle('ph', g.chain.phased); }); if (n > 1) this.ci.style.transform = `scaleX(${sat(g.chain.t / Chain.WINDOW).toFixed(3)})`;
   }
@@ -101,7 +102,7 @@ export class UI {
     const step = omg ? 4.6 : 4; L.forEach(([t, c], i) => this.#after('ep' + i, 0.3 + i * step, () => { const e = this.e.epi; e.innerHTML = ''; const p = el('p', c || '', t); e.append(p); this.#after('epo', step - 0.55, () => p.classList.add('out')); }));
   }
   receipt(r) {
-    this.#clear(); this.#show('receipt'); const e = this.e.receipt, km = (s) => (s < S.GROUND ? `${altitudeKm(s).toFixed(1)} km up` : `${Math.round(depthM(s))} m down`), n = r.log.length; e.innerHTML = '';
+    this.#clear(); this.#show('receipt'); const e = this.e.receipt, km = (s) => (s < S.GROUND ? `${altitudeKm(s).toFixed(1)} km up` : `${whole(depthM(s))} m down`), n = r.log.length; e.innerHTML = '';
     const left = el('div'), right = el('div');
     left.append(el('h2', '', r.lz ? 'LZ' : r.met ?? 'poof.'), el('p', 'lede', `Moving clocks run slow. ${r.lz || r.met ? 'The fall took' : 'Your longest life was'} ${r.trip.us.toFixed(1)} µs to you, ${r.trip.lab.toFixed(1)} µs on Earth.`));
     const dl = el('dl'), row = (k, v) => dl.append(el('dt', '', k), el('dd', '', v));
@@ -135,7 +136,7 @@ export class UI {
     else if (r.phase === 'joining') { H(r.code, 'code'); P('looking for them', 'wait'); if (r.note) P(r.note, 'note'); row.append(this.#btn('home', 'back', 'ln')); }
     else if (r.phase === 'ready') { H('you’re both here'); P('Same sky, same lifetimes. Whoever gets deeper wins. If you both reach LZ, whoever got there first.'); if (r.me) P('waiting for them', 'wait'); else { if (r.them) P('they’re ready', 'note'); row.append(this.#btn('again', 'fall', 'go')); } row.append(this.#btn('home', 'leave', 'ln')); }
     else {
-      const w = r.result, a = r.state, b = r.rival, where = (q) => (q.e === 2 ? `LZ, ${q.t.toFixed(1)} µs` : q.s < S.GROUND ? `${altitudeKm(q.s).toFixed(1)} km up` : `${Math.round(depthM(q.s))} m down`); H(r.gone ? 'they left' : w === null ? (a.e === 2 ? 'LZ' : 'poof.') : w > 0 ? 'you won' : w < 0 ? 'they won' : 'a tie');
+      const w = r.result, a = r.state, b = r.rival, where = (q) => (q.e === 2 ? `LZ, ${q.t.toFixed(1)} µs` : q.s < S.GROUND ? `${altitudeKm(q.s).toFixed(1)} km up` : `${whole(depthM(q.s))} m down`); H(r.gone ? 'they left' : w === null ? (a.e === 2 ? 'LZ' : 'poof.') : w > 0 ? 'you won' : w < 0 ? 'they won' : 'a tie');
       const dl = el('dl'); dl.append(el('dt', 'y', 'you'), el('dd', '', where(a)), el('dt', 't', 'them'), el('dd', '', where(b))); dl.lastChild.id = 'live'; left.append(dl); if (w === null) P('they’re still falling', 'wait'); else if (r.shut && !r.gone) P('they left', 'note'); else if (r.me) P('waiting for them', 'wait'); else if (r.them) P('they want another go', 'note');
       if (!r.shut && w !== null && !r.me) row.append(this.#btn('again', 'again', 'go')); row.append(this.#btn('home', w === null ? 'leave' : 'title', 'ln')); this.where = where; e.append(left); left.append(row); if (w !== null) e.append(falls(r.path.concat([[a.t, a.s]]), b.path, innerWidth < 760)); return;
     }

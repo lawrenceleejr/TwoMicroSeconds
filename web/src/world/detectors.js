@@ -50,7 +50,7 @@ export class Rocks {
     this.m.vertexShader = this.m.vertexShader.replace('p = (im*vec4(p,1.)).xyz;', 'vR=im[3].x*.37+im[3].z*.11; float z0=im[3].z; im[3].z=mod(z0+sc,260.)-250.; p*=1.-ice*.35; p.y*=1.+ice*1.6; im[3].xy*=1.+ice*.45; p=(im*vec4(p,1.)).xyz;');
     this.mesh = many(lump(1, 1, 0.3, 5, true), this.m, L);
   }
-  update(s) { this.mesh.visible = s > S.GROUND - 2; this.sc.value = s % 260; this.ice.value = smooth(S.ICE - 10, S.ICE + 25, s) * (1 - smooth(S.ROCK - 25, S.ROCK + 10, s)); const c = this.col.value; if (s < S.ICE) c.set('#7d5a4c'); else if (s < S.ROCK) c.set('#4f8fae'); else if (s < 8300) c.set('#6b4656'); else if (s < 9700) c.set('#4c3a63'); else c.set('#3b3668'); if (s > S.LZ - 330) this.mesh.visible = false; }
+  update(s) { this.mesh.visible = s > S.GROUND - 2; this.sc.value = s % 260; this.ice.value = smooth(S.ICE - 10, S.ICE + 25, s) * (1 - smooth(S.DEEP - 25, S.DEEP + 10, s)); const c = this.col.value; if (s < S.ROCK) c.set('#7d5a4c'); else if (s < S.ICE) c.set('#6b4656'); else if (s < S.DEEP) c.set('#4f8fae'); else if (s < S.DEEP + 700) c.set('#4c3a63'); else c.set('#3b3668'); if (s > S.LZ - 330) this.mesh.visible = false; }
 }
 
 class Det { constructor(s) { this.s = s; this.root = new THREE.Group(); this.root.visible = false; this.on = -1; this.build(); } update(dt, g) { const z = g.viewS - this.s; this.root.visible = z > -(this.ahead || 420) && z < (this.behind || 90); if (this.on >= 0) this.on += dt; if (!this.root.visible) return; this.root.position.z = z; this.tick(dt, g, z); } fire(g) { this.on = 0; } tick() {} }

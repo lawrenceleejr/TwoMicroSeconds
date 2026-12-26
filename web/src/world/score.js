@@ -66,13 +66,15 @@ export function compose(seed, pace = 1) {
   // Scenery: clouds you never touch, for parallax.
   for (let c = S.TROPO + 60; c < S.GROUND - 160; c += r.range(26, 62)) { const d = r.sign(), size = r.range(0.9, 2.6); out.push({ k: 'cloud', s: c, x: d * (24 + size * 11 + r() * 60), y: r.range(-22, 8), seed: r(), side: d, size }); }
   // underground
-  const clear = (a, b) => (q) => q > a && q < b;
-  s = S.GROUND + 55; x *= 0.4; phrase.hit('tomb'); s = Math.max(s, S.ICE + 40); lead(step(5), 6);
-  s = S.ROCK - 60; lead(0, 4); s = S.CMS + 80; lead(step(5), 6);
-  s = S.DEEP;
-  layer(S.LZ - 330, [['hit', 'cave', { after: 50 }], ['rail', 'tunnel', 200], ['hit', 'cave', { after: 50 }]], [['hit', 'cave', { after: 50 }], ['hit', 'cave', { after: 50 }], ['rail', 'tunnel', 200]], [['dodge', 'ore'], ['gate', 'lead'], ['dodge', 'oil']]);
+  const clear = (a, b) => (q) => q > a && q < b, CAVE = ['hit', 'cave', { after: 50 }], TUNNEL = ['rail', 'tunnel', 200];
+  s = S.GROUND + 55; x *= 0.4; phrase.hit('tomb'); s = Math.max(s, S.ROCK + 20);
+  layer(S.CMS - 340, [CAVE, TUNNEL], [CAVE, CAVE], [['dodge', 'ore'], ['dodge', 'oil']]); s = Math.max(s, S.CMS - 150); lead(0, 5);
+  s = S.CMS + 80; layer(S.ICE - 200, [CAVE], [CAVE], [['gate', 'lead'], ['dodge', 'ore']]); s = Math.max(s, S.ICE + 40);
+  layer(S.ICECUBE - 340, [['rail', 'radio', 210], CAVE], [CAVE, ['rail', 'radio', 210]], [['zone', 'dust', 110]]); s = Math.max(s, S.ICECUBE - 160); lead(0, 6);
+  s = S.ICECUBE + 80; lead(step(5), 6); s = Math.max(s, S.DEEP + 20);
+  layer(S.LZ - 330, [CAVE, TUNNEL, CAVE], [CAVE, CAVE, TUNNEL], [['dodge', 'ore'], ['gate', 'lead'], ['dodge', 'oil']]);
   s = Math.max(s, S.LZ - 290); { const n = Math.min(12, Math.floor((S.LZ - 14 - s) / G)); if (n > 3) lead(0, n); }
-  for (let c = S.ROCK + 330; c < S.LZ - 340; c += r.range(150, 260)) { const d = r.sign(); out.push({ k: 'fossil', s: c, x: d * r.range(15, 21), y: r.range(-3, 5), seed: r(), side: d, kind: r.int(2) }); }
-  for (let c = S.GROUND + 26; c < S.LZ - 320; c += r.range(70, 130)) if (!clear(S.CMS - 60, S.CMS + 60)(c)) out.push({ k: 'sheet', s: c, x: 0, seed: r(), side: 1, color: c > S.ICE && c < S.ROCK ? '#6fd6ff' : c < 8600 ? '#ffb27a' : '#8b7dff' });
-  return out.filter((e) => e.k === 'cloud' || Math.abs(e.s - S.CMS) > 48).sort((a, b) => a.s - b.s);
+  for (let c = S.ROCK + 100; c < S.LZ - 340; c += r.range(150, 260)) { const d = r.sign(); if (!clear(S.ICE - 40, S.DEEP + 40)(c) && !clear(S.CMS - 120, S.CMS + 120)(c)) out.push({ k: 'fossil', s: c, x: d * r.range(15, 21), y: r.range(-3, 5), seed: r(), side: d, kind: r.int(2) }); }
+  for (let c = S.GROUND + 26; c < S.LZ - 320; c += r.range(70, 130)) if (!clear(S.CMS - 60, S.CMS + 60)(c)) out.push({ k: 'sheet', s: c, x: 0, seed: r(), side: 1, color: c > S.ICE && c < S.DEEP ? '#6fd6ff' : c < S.ICE ? '#ffb27a' : '#8b7dff' });
+  return out.filter((e) => e.k === 'cloud' || Math.abs(e.s - S.CMS) > 48 && Math.abs(e.s - S.ICECUBE) > 30).sort((a, b) => a.s - b.s);
 }

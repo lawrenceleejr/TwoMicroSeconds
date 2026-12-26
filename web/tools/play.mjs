@@ -38,7 +38,7 @@ async function director(name, view) {
     window.to = (s) => { g.slow = null; g.dir.to('chase'); g.fall.s = g.viewS = s; g.world.live.forEach((t) => { t.end = true; }); g.world.list.forEach((e) => { if (e.s < s - 5) e.up = true; }); }; input.bot = () => 0; go(60); });
   await page.waitForTimeout(1200); await shot(`${name}-01-title`);
   await run(() => { __game.act.start(); go(80); }); await shot(`${name}-02-birth`); await run(() => { go(200); keep(); go(30); }); assert.equal(await run(() => __game.game.state), 'fall'); await shot(`${name}-03-thermosphere`);
-  const beats = [['04-mesosphere', 1500, 60], ['05-stratosphere', 3300, 60], ['06-clouds', 5120, 60], ['07-ground', 6480, 60], ['08-hawc', 6815, 130], ['09-icecube', 7150, 120], ['10-cms', 7380, 90], ['11-deep', 8600, 60]];
+  const beats = [['04-mesosphere', 1500, 60], ['05-stratosphere', 3300, 60], ['06-clouds', 5120, 60], ['07-ground', 6480, 60], ['08-hawc', 6815, 130], ['09-cms', 7965, 90], ['10-icecube', 9360, 120], ['11-deep', 10200, 60]];
   for (const [n, s, k] of beats) { await run(([s, k]) => { to(s); keep(); go(k); }, [s, k]); await page.waitForTimeout(350); await shot(`${name}-${n}`); }
   // Every kind of thing can be met, touched, zapped and thrown away.
   const speed = () => run(() => { const e = document.querySelector('#speed'), r = e.getBoundingClientRect(); return !e.hidden && r.right <= innerWidth && r.bottom < innerHeight * 0.4 && /^\d\d\.\d{2,3}$/.test(document.querySelector('#sp-b').textContent); });
@@ -50,14 +50,14 @@ async function director(name, view) {
   await run(() => go(300)); assert.equal(await run(() => __game.game.state), 'receipt'); await page.waitForTimeout(1200); await shot(`${name}-14-receipt`);
   await run(() => { __game.meta.d.sparks = 1600; for (let i = 1; i < 7; i++) __game.meta.choose(i); __game.act.shop(); go(2); }); await page.waitForTimeout(1200); await shot(`${name}-15-origins`);
   // The finale, as the particle it was always about.
-  await run(() => { __game.act.start(); go(200); keep(); to(10780); keep(); go(110); }); assert.equal(await run(() => __game.game.state), 'discover'); await shot(`${name}-16-lz`);
+  await run(() => { __game.act.start(); go(200); keep(); to(11125); keep(); go(110); }); assert.equal(await run(() => __game.game.state), 'discover'); await shot(`${name}-16-lz`);
   for (const [n, k] of [['17-rise', 480], ['18-sky', 480], ['19-space', 420]]) { await run((k) => go(k), k); await page.waitForTimeout(500); await shot(`${name}-${n}`); } await run(() => go(700)); assert.equal(await run(() => __game.game.state), 'receipt'); assert.ok(await run(() => __game.meta.d.discovered)); await page.waitForTimeout(1000); await shot(`${name}-20-counted`);
   // The first time in each detector ends the run and explains it; the second doesn't.
   await run(() => { __game.meta.d.met = {}; __game.meta.d.tier = 0; });
-  for (const [k, s] of [['hawc', 6815], ['icecube', 7190], ['cms', 7440]]) { await run((s) => { __game.act.start(); go(200); keep(); to(s); go(90); }, s); assert.equal(await run(() => __game.game.state), 'counted', k); if (k === 'hawc') await shot(`${name}-21-counted`); await run(() => go(200)); assert.equal(await run(() => __game.game.state), 'receipt'); assert.ok(await page.isVisible('#exp svg')); await page.waitForTimeout(2600); await shot(`${name}-22-${k}`); }
+  for (const [k, s] of [['hawc', 6815], ['cms', 8025], ['icecube', 9400]]) { await run((s) => { __game.act.start(); go(200); keep(); to(s); go(90); }, s); assert.equal(await run(() => __game.game.state), 'counted', k); if (k === 'hawc') await shot(`${name}-21-counted`); await run(() => go(200)); assert.equal(await run(() => __game.game.state), 'receipt'); assert.ok(await page.isVisible('#exp svg')); await page.waitForTimeout(2600); await shot(`${name}-22-${k}`); }
   // Five falls, five lessons, then the plain receipt.
   await run(() => { __game.meta.d.lesson = 0; }); for (let i = 0; i < 6; i++) { await run(() => { __game.act.start(); go(200); const g = __game.game; g.pack.forEach((p) => { p.clock.life = 0.4 + Math.random(); }); for (let n = 0; n < 3000 && g.state !== 'receipt'; n++) __game.step(1 / 60); go(1); }); assert.equal(await page.isVisible('#exp.lesson svg'), i < 5, `lesson ${i}`); if (i < 5) { await page.waitForTimeout(2400); await shot(`${name}-24-lesson${i + 1}`); } }
-  await run(() => { __game.act.start(); go(200); keep(); to(7440); __game.meta.d.met = {}; go(290); });
+  await run(() => { __game.act.start(); go(200); keep(); to(8025); __game.meta.d.met = {}; go(290); });
   await page.click('#exp [data-act=run]'); await page.waitForSelector('#receipt:not([hidden])'); await page.waitForTimeout(1100); await shot(`${name}-23-counted-receipt`); await run(() => { __game.meta.d.met = { hawc: 1 }; __game.act.start(); go(200); keep(); to(6815); go(90); }); assert.equal(await run(() => __game.game.state), 'fall');
   assert.deepEqual(bad, []); await page.close();
 }

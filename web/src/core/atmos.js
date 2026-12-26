@@ -5,14 +5,16 @@ import { clamp, inv, lerp, smooth, DEG } from './math.js';
 
 export const S = {
   MESO: 1200, STRATO: 2850, TROPO: 4800, CLOUDS: 5480, GROUND: 6900,
-  ICE: 7060, ICECUBE: 7210, ROCK: 7360, CMS: 7465, DEEP: 7650, LZ: 10855, END: 10960,
+  // Below ground the track is stretched, so each experiment gets its own act.
+  // `depthM` keeps the numbers honest.
+  ROCK: 7120, CMS: 8050, ICE: 8480, ICECUBE: 9420, DEEP: 9620, LZ: 11200, END: 11305,
 };
 export const X_LIMIT = 19;
 
 export const DETECTORS = [
   { kind: 'hawc', s: S.GROUND, label: 'HAWC', sub: 'surface array' },
-  { kind: 'icecube', s: S.ICECUBE, label: 'IceCube', sub: 'in the glacial ice' },
   { kind: 'cms', s: S.CMS, label: 'CMS', sub: 'LHC Point 5' },
+  { kind: 'icecube', s: S.ICECUBE, label: 'IceCube', sub: 'in the glacial ice' },
   { kind: 'lz', s: S.LZ, label: 'LZ', sub: 'dark matter, deep underground' },
 ];
 
@@ -35,15 +37,24 @@ export function altitudeKm(s) {
   }
   return 0;
 }
-export const depthM = (s) => (s <= S.GROUND ? 0 : (s - S.GROUND) / 5.65);
+/** Metres underground: true at every experiment, stretched in between. */
+const DEPTHS = [[S.GROUND, 0], [S.ROCK, 25], [S.CMS, 100], [S.ICE, 400], [S.ICECUBE, 1450], [S.LZ, 1480]];
+export function depthM(s) {
+  if (s <= S.GROUND) return 0;
+  for (let i = 0; i < DEPTHS.length - 1; i++) { const [s0, d0] = DEPTHS[i], [s1, d1] = DEPTHS[i + 1]; if (s <= s1) return lerp(d0, d1, (s - s0) / (s1 - s0)); }
+  return 1480;
+}
+/** How much rock is leaning on you, 0 to 1. Goes by the game's distance. */
+export const burden = (s) => clamp((s - S.GROUND) / 1469, 0, 1);
+/** The marks on every depth scale. */
+export const MARKS = [[0, '100 km'], [S.MESO, '85'], [S.STRATO, '50'], [S.TROPO, '12'], [S.GROUND, 'ground'], [S.CMS, '−100 m'], [S.ICECUBE, '−1,450'], [S.LZ, 'LZ −1,480']];
 export function layerAt(s) {
   let i = 0;
   while (i < LAYERS.length - 1 && s >= LAYERS[i + 1].s) i++;
   return i;
 }
 export function strataAt(s) {
-  const d = depthM(s);
-  return d < 28 ? 'soil' : d < 81 ? 'ice' : 'rock';
+  return s < S.ROCK ? 'soil' : s > S.ICE && s < S.DEEP ? 'ice' : 'rock';
 }
 
 /** How steeply the track dives below the local horizontal. Steep in space,
@@ -54,9 +65,9 @@ export function diveAngle(s) {
 }
 export const underground = (s) => inv(S.GROUND - 1, S.GROUND + 14, s);
 
-/** Fraction along the whole trip, compressed underground, for the depth rule. */
+/** Fraction along the whole trip, for the depth rule. */
 export function railFrac(s) {
-  return s < S.GROUND ? (s / S.GROUND) * 0.66 : 0.66 + clamp((s - S.GROUND) / (S.LZ - S.GROUND), 0, 1) ** 0.62 * 0.34;
+  return clamp(s / S.LZ, 0, 1);
 }
 
 // Riso night: a handful of print inks on warm paper.
