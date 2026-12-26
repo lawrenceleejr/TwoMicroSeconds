@@ -8,7 +8,8 @@ import { clamp } from './math.js';
 
 export const TAU_US = 2.2;            // mean proper lifetime
 export const SECONDS_PER_US = 12;     // game seconds per proper microsecond
-export const SPEED = { BIRTH: 430, TIER: 26, FLOOR: 230, CAP: 1250, REF: 470 };
+export const SPEED = { BIRTH: 430, TIER: 26, FLOOR: 330, CAP: 1250, REF: 470 };
+const BOOST = 0.25;
 const GAMMA_K = 2.2, CONTRACT = 0.5, CONTRACT_CAP = 7, UNITS_PER_PX = 0.1;
 
 export const birthSpeed = (tier) => SPEED.BIRTH + SPEED.TIER * tier;
@@ -37,11 +38,12 @@ export class Fall {
     this.peak = this.gamma;
     this.rate = fallRate(this.speed, this.gamma);
   }
-  boost(px) { this.speed = Math.min(this.speed + px, SPEED.CAP); }
+  /** The closer you are to the cap, the less another push is worth. */
+  boost(px) { this.speed = Math.min(this.speed + px * BOOST * (1 - this.speed / SPEED.CAP), SPEED.CAP); }
   slow(px) { this.speed = Math.max(this.speed - px, SPEED.FLOOR); }
   step(dt, depthMetres = 0) {
     if (!this.alive) return;
-    if (depthMetres > 0) this.slow((6 + 26 * clamp(depthMetres / 260, 0, 1)) * dt);
+    if (depthMetres > 0) this.slow((18 + 34 * clamp(depthMetres / 260, 0, 1)) * dt);
     this.gamma = gammaOf(this.speed, this.bonus);
     this.peak = Math.max(this.peak, this.gamma);
     this.rate = fallRate(this.speed, this.gamma);
@@ -63,7 +65,7 @@ export const SHOWER = 3, SHOWER_MAX = 6;
 /** Chain: touching the sky again before the window closes. It scales what the
  *  sky gives you, and past PHASE you go straight through debris. */
 export class Chain {
-  static WINDOW = 3.2; static PHASE = 12;
+  static WINDOW = 2.6; static PHASE = 12;
   constructor() { this.n = 0; this.t = 0; this.best = 0; }
   add(k = 1) { this.n += k; this.t = Chain.WINDOW; this.best = Math.max(this.best, this.n); return this.n; }
   get mult() { return 1 + Math.min(this.n, 24) / 24; }

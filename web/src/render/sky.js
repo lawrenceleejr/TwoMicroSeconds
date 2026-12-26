@@ -9,11 +9,11 @@ import { damp, inv, lerp, smooth, rng } from '../core/math.js';
 
 const KEYS = [ // s, zenith, mid, horizon, key light, ambient, shade
   [-400, '#07050f', '#1d1440', '#ff9a6b', '#ffb48a', '#3a2f66', '#0c0818'],
-  [900, '#0a0718', '#2a1d58', '#ff9468', '#ffae84', '#44387a', '#0f0a20'],
-  [2850, '#17113a', '#4d3a86', '#ff9f76', '#ffb189', '#5a4a8e', '#1a1238'],
-  [4600, '#33265f', '#8d5585', '#ffb387', '#ffba90', '#78619a', '#2c2050'],
-  [5600, '#4b3a74', '#b8667a', '#ffc592', '#ffc79a', '#8c6f9a', '#3a2a55'],
-  [6900, '#4a4480', '#c4747c', '#ffd9a4', '#ffd0a0', '#94799c', '#3d2f58'],
+  [1400, '#070a22', '#1f2a72', '#ff8f7a', '#ffae90', '#3c4288', '#0f0a20'],
+  [3000, '#0e1440', '#3a3f92', '#ff9a86', '#ffb396', '#4c4c96', '#1a1238'],
+  [4600, '#1b1a4c', '#6a3f86', '#ff9c72', '#ffb488', '#5d4c8c', '#2c2050'],
+  [5700, '#241c50', '#7d3f78', '#ff9a62', '#ffb47e', '#5e4a84', '#3a2a55'],
+  [6900, '#251f58', '#8a4274', '#ffa864', '#ffb878', '#5b4a82', '#3d2f58'],
 ].map(([s, ...c]) => [s, ...c.map(lin)]);
 const ROCK = [ // s, near tint, deep tint, fog density
   [S.GROUND, '#3a2430', '#1b0f1c', 0.010], [S.ICE - 30, '#352230', '#170d1a', 0.010],
@@ -62,17 +62,17 @@ export class Sky {
           sky+=vec3(1.,.93,.8)*smoothstep(.99935,.9997,sd)*9.*smoothstep(-.004,.004,rel);
           vec3 col=sky;
           // --- planet ---
-          float b=du*(R+h), disc=b*b-h*(2.*R+h);
+          az=.25+.75*pow(sat(dot(normalize(vec2(dx,dh)+1e-5),normalize(vec2(uSun.x,dot(uSun,uFwd))))*.5+.5),3.); float b=du*(R+h), disc=b*b-h*(2.*R+h);
           float px=.0016;
           if(rel<0.&&disc>0.){
             float t=-b-sqrt(disc); vec2 q=vec2(dx,dh)*t+vec2(0.,uScroll);
             float fp=t*px*(1.+.6/max(-du,.12));
             float L=land(q,fp), m=smoothstep(-.015,.03,L);
-            float toward=sat(.25+dh*t/620.);
-            vec3 sea=mix(vec3(.022,.018,.075),vec3(.10,.05,.16),toward);
+            float toward=smoothstep(-.05,1.15,dh*t/mix(520.,330.,uAir))*(.62+.38*az)+.30*uAir;
+            vec3 sea=mix(vec3(.010,.010,.052),vec3(.085,.040,.15),toward);
             float gl=pow(sat(1.-abs(dx*t)/(60.+dh*t*.36)),2.)*smoothstep(60.,420.,dh*t);
             sea+=mix(CORAL,AMBER,.5)*gl*(.22+.5*vn(q*vec2(.5,2.)))*.7;
-            vec3 dirt=mix(vec3(.075,.045,.12),vec3(.30,.13,.17),toward)*(.8+1.1*sat(L*2.));
+            vec3 dirt=mix(vec3(.034,.022,.075),vec3(.26,.11,.16),toward)*(.8+1.1*sat(L*2.));
             float slope=land(q+vec2(0.,fp*2.+.6),fp)-L; dirt+=uKey*sat(-slope*9.)*.32*toward;
             vec3 p=mix(sea,dirt,m); p+=CORAL*.10*exp(-abs(L)*90.)*toward;
             // a few towns, still awake
@@ -80,24 +80,25 @@ export class Sky {
             float cd=length(fract(cq)-.2-.6*h22(ci+4.));
             p+=AMBER*1.5*town*m*smoothstep(.12+fp*.05,.0,cd)*smoothstep(9.,2.,fp*3.)*(1.-toward*.7);
             float hz=1.-exp(-t/mix(560.,95.,uAir)); hz=max(hz,exp(rel/.05)*.8);
-            col=mix(p,mix(uMid*.75,uHor,.18+.62*az)*(.55+.45*uAir),sat(hz));
+            col=mix(p,mix(uMid*.62,uHor,(.06+.80*az)*exp(rel/mix(.13,.10,uAir)))*(.72+.28*uAir),sat(hz));
             col+=glow*.35*exp(rel/.10);
           }
           // --- cloud deck: a floor from above, a ceiling from below ---
           float dt=(DECK-h)/du; float curve=uAlt>DECK+2.?1.:0.;
-          if(dt>0.&&(rel<0.||h<DECK)){
+          if(dt>0.&&(rel<0.||h<DECK)&&h>3.){
             if(curve>.5){ float hc=h-DECK, dc=b*b-hc*(2.*R+h+DECK); if(dc>0.) dt=-b-sqrt(dc); }
             vec2 q=vec2(dx,dh)*dt+vec2(0.,uScroll); float fp=dt*px*(1.+.6/max(abs(du),.12));
             float c=cloud(q,fp), th=mix(.60,.40,smoothstep(40.,12.,h)); float a=smoothstep(th,th+.20,c);
             float c2=cloud(q+vec2(0.,2.6+fp*1.5),fp); float lit=sat(.42+(c-c2)*4.2);
             float below=step(h,DECK);
-            vec3 top=mix(uMid*.62+vec3(.02,.01,.06),uKey*1.02,lit*lit), bot=mix(uMid*.55,uHor*.95,lit*.8);
+            float dusk=smoothstep(.02,1.05,dh*dt/mix(460.,300.,uAir))*(.45+.55*az)+.14*uAir;
+            vec3 top=mix(mix(vec3(.020,.017,.075),uMid*.60,dusk),mix(vec3(.10,.075,.25),uKey*1.05,dusk*dusk*.85+dusk*.15),lit*lit), bot=mix(uMid*.50,uHor*.9,lit*.75);
             vec3 cc=mix(top,bot,below);
             float hz=1.-exp(-dt/mix(620.,120.,uAir));
-            cc=mix(cc,mix(uMid,uHor,.30+.6*az),hz*.9);
-            col=mix(col,cc,a*(1.-hz*.45)*.96*smoothstep(0.,.03,abs(du)));
+            cc=mix(cc,mix(uMid*.66,uHor,(.08+.80*az)*exp(-abs(rel)/.12)),hz*.9);
+            col=mix(col,cc,a*(1.-hz*.45)*.96*smoothstep(0.,.03,abs(du))*smoothstep(3.,5.5,h));
           }
-          col=mix(col,mix(uHor,PAPER,.35)*.92,uWhite);
+          col=mix(col,mix(uMid*.8,uHor,.30)*.8,uWhite);
           // --- rock ---
           if(uUnder>.001){
             float ahead=sat(dot(d,vec3(0.,0.,-1.)));
@@ -128,7 +129,7 @@ export class Sky {
     g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('a', new THREE.BufferAttribute(a, 3));
     this.starU = { ...U, uFade: { value: 1 }, uH: { value: 700 }, uDip: { value: 0 }, uStretch: { value: 0 } };
     const m = new THREE.Points(g, new THREE.ShaderMaterial({
-      transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: this.starU,
+      transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, uniforms: this.starU,
       vertexShader: /* glsl */`${COMMON} attribute vec3 a; uniform float uFade,uH,uDip; varying vec4 vC; varying float vS;
         void main(){ vec3 d=normalize(position); float rel=asin(dot(d,uUp))-uDip;
           float tw=.72+.28*sin(uTime*(1.+a.z*2.6)+a.y); float f=uFade*smoothstep(.04,.42,rel)*tw;
@@ -154,8 +155,8 @@ export class Sky {
     const k = { v: 0 }; ramp(ROCK, s, [u.uRockA.value, u.uRockB.value, k]);
     const white = Math.exp(-(((s - S.CLOUDS) / 46) ** 2)) * 0.9;
     u.uWhite.value = white;
-    U.uFogK.value = lerp(lerp(0.00004, 0.00042, smooth(3000, 6600, s)) + white * 0.05, k.v, under);
-    U.uFog.value.copy(u.uMid.value).lerp(u.uHor.value, 0.35 + 0.5 * white).lerp(u.uRockB.value, under);
+    U.uFogK.value = lerp(lerp(0.00004, 0.00034, smooth(3000, 6600, s)) + white * 0.05, k.v, under);
+    U.uFog.value.copy(u.uMid.value).multiplyScalar(0.6).lerp(u.uHor.value, 0.10 + 0.32 * white).lerp(u.uRockB.value, under);
     if (under > 0) U.uAmb.value.lerp(u.uRockA.value, under * 0.8);
     u.uAlt.value = altitudeKm(s); u.uAir.value = smooth(100, 6500, s) ** 1.3; u.uScroll.value = s * 0.035;
     this.flash = damp(this.flash, 0, 7, dt); u.uFlash.value = this.flash;

@@ -1,6 +1,7 @@
 // Tiny model kit: assemble primitives into one vertex-coloured geometry so
 // every prop is a single draw call.
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ink, lin } from '../render/glsl.js';
 
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -26,14 +27,15 @@ export const ball = (r = 1, d = 3) => new THREE.IcosahedronGeometry(r, d);
 export const torus = (R, r, a = 8, b = 40, arc = Math.PI * 2) => new THREE.TorusGeometry(R, r, a, b, arc);
 /** Lumpy sphere: clouds, rocks. */
 export function lump(r, d, amt, seed = 1, sharp = false) {
-  const g = new THREE.IcosahedronGeometry(1, d), p = g.attributes.position, v = new THREE.Vector3();
+  let g = new THREE.IcosahedronGeometry(1, d); if (!sharp) { g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = mergeVertices(g); }
+  const p = g.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i).normalize();
     const n = Math.sin(v.x * 3.1 + seed) * Math.sin(v.y * 3.7 + seed * 2.1) * Math.sin(v.z * 3.3 + seed * 0.7) + 0.5 * Math.sin(v.x * 7.3 + seed * 3) * Math.sin(v.y * 6.1 - seed) * Math.sin(v.z * 6.9 + seed);
     v.multiplyScalar(r * (1 + amt * n)); if (sharp) v.multiplyScalar(1 + amt * 0.5 * Math.round(2 * Math.sin(v.x * 9 + v.y * 5)));
     p.setXYZ(i, v.x, v.y, v.z);
   }
-  g.computeVertexNormals(); return g;
+  g.computeVertexNormals(); if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(p.count * 2), 2)); return g;
 }
 const cache = new Map();
 /** Build-once store for geometries and shared materials. */

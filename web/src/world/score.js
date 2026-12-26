@@ -21,9 +21,9 @@ export function compose(seed, pace = 1) {
   };
   const layer = (end, must, more) => {
     const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = r.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-    let deck = shuffle([...must]), i = 0, stray = s + 260 * pace;
+    let deck = shuffle([...must]), i = 0, stray = s >= S.GROUND ? Infinity : s + 900 * pace; // no one waits for you in the rock
     while (s < end) {
-      if (s > stray) { put('sibling', s, clamp(x + r.sign() * r.range(5, 8), -14, 14)); s += 30 * pace; stray = s + r.range(560, 800) * pace; }
+      if (s > stray) { put('sibling', s, clamp(x + r.sign() * r.range(5, 8), -14, 14)); s += 30 * pace; stray = s + r.range(1900, 2700) * pace; }
       const [fn, ...a] = i < deck.length ? deck[i++] : (r() < 0.45 ? r.pick(must) : r.pick(more)); phrase[fn](...a);
     }
   };

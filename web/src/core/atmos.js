@@ -50,7 +50,7 @@ export function strataAt(s) {
  *  where the planet's limb falls away; shallower near the ground, so the
  *  horizon never leaves the top of the frame. */
 export function diveAngle(s) {
-  return lerp(47, 33, smooth(900, 6300, s)) * DEG;
+  return lerp(41, 21, smooth(600, 6400, s)) * DEG;
 }
 export const underground = (s) => inv(S.GROUND - 1, S.GROUND + 14, s);
 

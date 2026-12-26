@@ -56,7 +56,7 @@ vec3 inkLight(vec3 base, vec3 n, vec3 v, vec3 wp, float gloss){
   day += uKey*gloss*pow(sat(dot(reflect(-v,n),uSun)),40.)*2.;
   // Below ground the only light is the one you carry.
   vec3 L = uLampPos-wp; float d2 = dot(L,L); L/=sqrt(d2+1e-4);
-  float lam = sat(dot(n,L)*.75+.25), att = uLamp*170./(d2+34.);
+  float lam = sat(dot(n,L)*.75+.25), att = uLamp*330./(d2+90.);
   float band = smoothstep(.02,.3,lam*att - dotp*.10);
   vec3 lamp = mix(vec3(1.,.62,.30),vec3(1.,.86,.62),sat(att*.5));
   vec3 night = base*(uAmb*.5 + lamp*att*mix(lam,band,.4)) + lamp*fr*att*.16 + lamp*gloss*pow(lam,20.)*att;
@@ -110,7 +110,7 @@ export function ink({ color = '#ffffff', emissive = '#000000', glow = 0, gloss =
 /** Additive light: glows, curtains, beams. `fragment` writes `col` and `a`. */
 export function light({ vertex = '', vdecl = '', fragment = '', fdecl = '', uniforms = {}, side = THREE.DoubleSide, far = 1000, depthTest = true, blending = THREE.AdditiveBlending } = {}) {
   return new THREE.ShaderMaterial({
-    side, transparent: true, depthWrite: false, depthTest, blending,
+    side, transparent: true, depthWrite: false, depthTest, blending, premultipliedAlpha: true,
     uniforms: { ...U, uFar: { value: far }, uA: { value: 1 }, ...uniforms },
     vertexShader: /* glsl */`${COMMON} varying vec2 vUv; varying vec3 vW, vN, vL; ${vdecl}
       void main(){ vec3 p=position, n=normal; vUv=uv; vL=position; ${vertex}

@@ -24,7 +24,7 @@ export class Game {
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(50, 1, 0.3, 6000); this.sky = new Sky(); this.post = new Post(renderer); this.world = new World();
     this.fx = new Particles(1100); this.motes = new Motes(420); this.bolts = new Bolts(6); this.dir = shotList(new Director(this.cam)); this.dir.calm = meta.d.calm;
     this.scene.add(this.sky.mesh, this.sky.stars, this.world.root, this.fx.mesh, this.motes.mesh, this.bolts.group);
-    this.pool = RIMS.map((rim, i) => { const m = new Muon({ radius: i ? 0.5 : 0.62, rim, seed: i * 1.7 }); const t = new Trail({ width: i ? 0.3 : 0.46, b: rim, n: i ? 40 : 72 }); this.scene.add(m.group, t.mesh); return { m, t, i, z: new Spring(0, 1.1, 0.8), dx: new Spring(0, 1.3, 0.6), dy: new Spring(0, 1.2, 0.6) }; });
+    this.pool = RIMS.map((rim, i) => { const m = new Muon({ radius: i ? 0.5 : 0.62, rim, seed: i * 1.7 }); const t = new Trail({ width: i ? 0.17 : 0.30, b: rim, n: i ? 40 : 72 }); this.scene.add(m.group, t.mesh); return { m, t, i, z: new Spring(0, 1.1, 0.8), dx: new Spring(0, 1.3, 0.6), dy: new Spring(0, 1.2, 0.6) }; });
     this.time = 0; this.aspect = 1; this.birth = { k: 0, pos: V() }; this.graveX = V(); this.rise = 0; this.orbitT = 2.3; this.orbitDir = 1; this.scale = new Spring(1, 2.2, 1); this.hitstop = 0; this.photos = [];
     this.fusionU = Math.random; this.seedFn = () => (Math.random() * 1e9) | 0; this.toTitle(true);
   }
@@ -76,12 +76,14 @@ export class Game {
     this.lead.pop(0.5 + hit); this.lead.mood = 'joy'; this.joy = 0.7; this.glitch = Math.max(this.glitch, glitch); if (glitch) this.audio.play('glitch'); if (spark) this.ui.sparks(this.meta.d.sparks, spark); this.ui.word(name, t.x, t.y + 2.2, t.s, spark ? 'gold' : ''); this.heat = 1;
   }
   collectIon(x, s, i) {
-    this.fall.boost(5 * this.chain.mult); this.ionN = (this.ionN || 0) + 1; if (this.ionN % 4 === 0) this.#chain(1); else if (this.chain.n) this.chain.t = Math.max(this.chain.t, 2.2); this.audio.play('ion', { i, pan: this.#pan(x) }); this.lead.sx.kick(1.1); this.heat = Math.max(this.heat || 0, 0.5);
+    this.fall.boost(5 * this.chain.mult); this.ionN = (this.ionN || 0) + 1; if (this.chain.n) this.chain.t = Math.max(this.chain.t, 0.9); this.audio.play('ion', { i, pan: this.#pan(x) }); this.lead.sx.kick(1.1); this.heat = Math.max(this.heat || 0, 0.5);
     this.fx.burst(4, x, 0, s, { speed: 9, colors: [TEAL, '#eafff6'], size: 0.2, life: 0.4, fwd: this.fall.rate * 0.95 }); this.fx.emit({ x, y: 0, s, vs: this.fall.rate * 0.97, color: TEAL, shape: SHAPE.RING, size: 0.8, grow: 9, life: 0.28, glow: 1.2 });
   }
+  /** Every ion on a string, none missed. */
+  threaded(x, s) { this.#chain(1); this.fall.boost(18 * this.chain.mult); this.audio.play('note', { i: this.chain.n - 1, pan: this.#pan(x) }); this.lead.pop(0.5); this.ui.word('clean', x, 1.8, s, 'teal'); this.dir.punch(18, 1.5); }
   magnet(x, pull) { this.pull = { x, k: pull }; }
   surfStart(kind) { this.audio.play('launch'); this.dir.punch(24, 2); this.#chain(1); }
-  ride(dt, gain) { this.fall.boost(gain * dt * this.chain.mult); this.rideT += dt; this.riding = 0.15; this.heat = Math.max(this.heat || 0, 0.7); if (this.rideT > 0.55) { this.rideT = 0; this.#chain(1); } this.chain.t = Math.max(this.chain.t, Chain.WINDOW * 0.9); }
+  ride(dt, gain) { this.fall.boost(gain * dt * this.chain.mult); this.rideT += dt; this.riding = 0.15; this.heat = Math.max(this.heat || 0, 0.7); if (this.rideT > 0.8) { this.rideT = 0; this.#chain(1); } if (this.chain.n) this.chain.t = Math.max(this.chain.t, Chain.WINDOW * 0.9); }
   launch(name) { this.audio.play('launch'); this.dir.punch(38, 3); this.lead.pop(0.9); this.ui.word(name, this.lead.pos.x, 2.4, this.viewS + 6); }
   hazard(px, name, t, colors) {
     this.fx.burst(24, t.x, t.y, t.s, { speed: 20, colors, shape: SHAPE.CHIP, size: 0.4, life: 1.1, fwd: this.fall.rate, glow: 0.9 });
@@ -119,7 +121,7 @@ export class Game {
     // Layers and instruments.
     const k = layerAt(f.s); if (k !== this.shown) { this.shown = k; if (k !== 4 && k !== 5) this.ui.layer(LAYERS[k], k, this.tasks); if (k > 0 && k < 5) { this.dir.punch(24, 2); } if (k === 5) { this.audio.play('splash'); this.dir.shake(0.7); this.ui.layer(LAYERS[k], k, this.tasks); } }
     if (s0 < S.CLOUDS && f.s >= S.CLOUDS) { this.audio.play('strata'); this.dir.shake(0.3); }
-    for (const q of DETECTORS) { const at = q.s - (q.kind === 'lz' ? 3 : 7); if (s0 < at && f.s >= at) this.#detect(q); }
+    for (const q of DETECTORS) { const at = q.s - (q.kind === 'lz' ? 3 : q.kind === 'hawc' ? 60 : q.kind === 'cms' ? 12 : 7); if (s0 < at && f.s >= at) this.#detect(q); }
     // Clocks. All of them, every frame, no exceptions.
     for (const p of [...this.pack]) { p.clock.step(dt, f.gamma); if (!p.clock.alive && this.state === 'fall') this.#decay(p); }
     if (this.state === 'fall' && f.s >= S.LZ + 20) this.#discover(); return d;
@@ -151,7 +153,7 @@ export class Game {
   #epilogue(dt) {
     const t = (this.t += dt); if (t > 4 && this.beat < 1) { this.beat = 1; this.dir.to('rise', 2.6, ease.inOut); this.ui.epilogue(this.omg, this.summary()); }
     if (t > 4) { this.rise = ease.inOut(sat((t - 4) / (this.dur - 9))); const q = this.rise; this.viewS = lerp(this.homeS, -120, q < 0.35 ? lerp(0, 0.42, q / 0.35) : lerp(0.42, 1, (q - 0.35) / 0.65)); }
-    this.pack.forEach((p) => { p.m.pos.z = this.viewS - this.homeS + (p.m === this.lead ? 0 : p.z.x); p.m.group.visible = p.m.pos.z > -400; p.t.mesh.visible = false; });
+    this.pack.forEach((p) => { if (t < 4) return; p.m.pos.z = this.viewS - this.homeS + (p.m === this.lead ? 0 : p.z.x); p.m.group.visible = p.m.pos.z > -400; p.t.mesh.visible = false; });
     if (t > this.dur && this.state === 'discover') { this.state = 'receipt'; this.ui.receipt(this.summary()); }
   }
   summary() {
@@ -177,7 +179,7 @@ export class Game {
   #actors(dt, raw) {
     const L = this.lead, on = this.state === 'fall' || this.state === 'birth' || this.state === 'title' || this.state === 'discover', steer = this.playing ? clamp(this.vx / 26, -1, 1) : 0; this.joy = (this.joy || 0) - raw;
     let slot = 0; for (const p of this.pack) {
-      const lead = p.m === L, m = p.m; if (this.state === 'fall') { p.in += dt; if (lead) { p.z.step(raw, 0); p.dy.step(raw, 0); m.pos.set(this.x, p.dy.x + Math.sin(this.time * 2.1) * 0.10, p.z.x); } else { const q = SLOTS[slot++ % SLOTS.length]; const w = this.time * 0.9 + p.i * 1.9; p.dx.step(raw, this.x + q[0] - this.vx * 0.055 * (1 + slot * 0.25) + Math.sin(w) * 0.5); p.dy.step(raw, q[1] + Math.sin(w * 1.4) * 0.35); p.z.step(raw, q[2] + Math.cos(w * 0.8) * 0.7); m.pos.set(p.dx.x, p.dy.x, p.z.x); } }
+      const lead = p.m === L, m = p.m; if (this.state === 'fall' || (this.state === 'discover' && this.t < 4)) { p.in += dt; if (lead) { p.z.step(raw, 0); p.dy.step(raw, 0); m.pos.set(this.x, p.dy.x + Math.sin(this.time * 2.1) * 0.10, p.z.x); } else { const q = SLOTS[slot++ % SLOTS.length]; const w = this.time * 0.9 + p.i * 1.9; const pose = this.slow?.then || this.state === 'discover' ? 0.52 : 1; p.dx.step(raw, this.x + q[0] * pose - this.vx * 0.055 * (1 + slot * 0.25) + Math.sin(w) * 0.5); p.dy.step(raw, q[1] * (pose < 1 ? 1.5 : 1) + Math.sin(w * 1.4) * 0.35); p.z.step(raw, (pose < 1 ? 0.9 : q[2]) + Math.cos(w * 0.8) * 0.7); m.pos.set(p.dx.x, p.dy.x, p.z.x); } }
       if (this.state === 'birth' && !lead) { const q = SLOTS[slot++]; p.dx.step(raw, q[0]); p.dy.step(raw, q[1]); p.z.step(raw, q[2]); m.pos.set(p.dx.x, p.dy.x, p.z.x + L.pos.z * 0.9); }
       if (this.joy <= 0 && m.mood === 'joy' && this.state === 'fall') m.mood = 'calm'; const age = p.clock.age; m.worry = damp(m.worry, this.playing ? 0.55 * smooth(3, 8, age) + (this.pack.length === 1 ? 0.25 : 0) : 0, 1.2, raw); m.focus = damp(m.focus, this.riding > 0 || this.speedF > 0.7 ? 1 : 0, 3, raw);
       m.update(raw, this.cam.position, { steer: lead ? steer : steer * 0.7, speed: this.state === 'title' ? 0.02 : this.speedF, heat: (this.heat || 0) * (lead ? 1 : 0.5) + (this.chain.phased ? 0.7 : 0), idle: this.state === 'title' }); if (on && this.state !== 'discover') p.t.update(dt, m.pos.x, m.pos.y, this.viewS - m.pos.z, 1, 0.8 + 0.5 * (this.heat || 0) + (this.chain.phased ? 0.7 : 0)); p.t.u.k.value = damp(p.t.u.k.value, this.state === 'title' ? 0.35 : 1, 3, raw);

@@ -17,14 +17,14 @@ export class Particles {
     for (const [k, a] of [['iA', this.A], ['iB', this.B], ['iC', this.C]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, 4).setUsage(THREE.DynamicDrawUsage));
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: U,
-      vertexShader: /* glsl */`attribute vec4 iA,iB,iC; varying vec2 v; varying vec4 c; varying float sh;
-        void main(){ v=uv*2.-1.; c=iC; sh=floor(iB.w+.5); vec4 m=viewMatrix*vec4(iA.xyz,1.); vec2 p=position.xy*iA.w;
+      vertexShader: /* glsl */`attribute vec4 iA,iB,iC; varying vec2 v; varying vec4 c; varying float sh; varying float th;
+        void main(){ th=.10/(1.+iA.w*.28); v=uv*2.-1.; c=iC; sh=floor(iB.w+.5); vec4 m=viewMatrix*vec4(iA.xyz,1.); vec2 p=position.xy*iA.w;
           vec2 d=(viewMatrix*vec4(iB.xyz,0.)).xy; float L=length(d);
           if(sh>.5&&sh<1.5){ vec2 u=L>1e-4?d/L:vec2(0.,1.); float len=1.+min(L,9.)*2.2; p=u*position.y*iA.w*len+vec2(u.y,-u.x)*position.x*iA.w*.42; }
           else if(sh>2.5&&sh<3.5){ float a=iB.x*3.+iB.y; p=mat2(cos(a),sin(a),-sin(a),cos(a))*(p*vec2(1.,abs(cos(iB.z))*.9+.1)); }
           m.xy+=p; gl_Position=projectionMatrix*m; c.a*=smoothstep(.8,3.,-m.z); }`,
-      fragmentShader: /* glsl */`varying vec2 v; varying vec4 c; varying float sh; void main(){ float r=length(v),a; float add=1.;
-          if(sh<.5) a=exp(-r*r*4.5)*(1.-r*step(1.,r)); else if(sh<1.5) a=exp(-v.x*v.x*5.)*smoothstep(1.,.0,abs(v.y)); else if(sh<2.5) a=smoothstep(.10,.0,abs(r-.86)); else if(sh<3.5){ a=step(max(abs(v.x),abs(v.y)),.9); add=0.; } else { float q=pow(abs(v.x),.55)+pow(abs(v.y),.55); a=smoothstep(1.,.72,q); }
+      fragmentShader: /* glsl */`varying vec2 v; varying vec4 c; varying float sh; varying float th; void main(){ float r=length(v),a; float add=1.;
+          if(sh<.5) a=exp(-r*r*4.5)*(1.-r*step(1.,r)); else if(sh<1.5) a=exp(-v.x*v.x*5.)*smoothstep(1.,.0,abs(v.y)); else if(sh<2.5) a=smoothstep(th,.0,abs(r-.86)); else if(sh<3.5){ a=step(max(abs(v.x),abs(v.y)),.9); add=0.; } else { float q=pow(abs(v.x),.55)+pow(abs(v.y),.55); a=smoothstep(1.,.72,q); }
           a*=c.a; if(a<.003||r>1.42) discard; gl_FragColor=vec4(c.rgb*a,a*(1.-add)); }`,
     }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
@@ -67,7 +67,7 @@ export class Motes {
     g.setAttribute('i', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
     this.u = { ...U, uS: { value: 0 }, uLen: { value: 0.1 }, uCol: { value: lin('#fff') }, uK: { value: 1 }, uX: { value: 0 } };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: this.u,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, side: THREE.DoubleSide, uniforms: this.u,
       vertexShader: /* glsl */`${COMMON} attribute vec4 i; uniform float uS,uLen,uX; varying vec2 v; varying float f;
         void main(){ v=uv*2.-1.; float z=mod(i.z*170.+uS*(.75+.5*i.w),170.)-158.; vec3 c=vec3(i.x+uX,i.y+sin(uTime*.7+i.w*9.)*.3,z+position.y*uLen);
           vec4 m=viewMatrix*vec4(c,1.); vec4 m2=viewMatrix*vec4(c+vec3(0.,0.,.5),1.); vec2 d=normalize((m2.xy/-m2.z)-(m.xy/-m.z)+1e-5); float w=.020+.028*i.w;

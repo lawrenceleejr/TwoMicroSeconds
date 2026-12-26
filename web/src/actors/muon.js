@@ -47,7 +47,7 @@ export class Muon {
           c=mix(c,vec3(1.8,1.6,1.4),uHit); gl_FragColor=vec4(c,1.); }`,
     }));
     this.halo = new THREE.Mesh(HALO, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { c: { value: lin(rim) }, k: { value: 1 }, h: { value: lin(color) } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, uniforms: { c: { value: lin(rim) }, k: { value: 1 }, h: { value: lin(color) } },
       vertexShader: 'varying vec2 v; void main(){ v=position.xy*2.; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); float s=length(modelMatrix[0].xyz); c.xy+=position.xy*s; gl_Position=projectionMatrix*c; }',
       fragmentShader: 'varying vec2 v; uniform vec3 c,h; uniform float k; void main(){ float r=length(v); float a=pow(max(0.,1.-r),2.6); gl_FragColor=vec4((c*a*.55+h*pow(a,3.)*.7)*k,0.); }',
     }));
@@ -102,12 +102,12 @@ export class Trail {
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
     this.u = { ...U, a: { value: lin(a) }, b: { value: lin(b) }, c: { value: lin(c) }, k: { value: 1 } };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: this.u,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, premultipliedAlpha: true, uniforms: this.u,
       vertexShader: 'varying vec2 vUv; varying float vD; void main(){ vUv=uv; vec4 m=viewMatrix*vec4(position,1.); vD=-m.z; gl_Position=projectionMatrix*m; }',
       fragmentShader: /* glsl */`${COMMON} uniform vec3 a,b,c; uniform float k; varying vec2 vUv; varying float vD;
         void main(){ float t=vUv.x, y=abs(vUv.y*2.-1.); float core=exp(-y*y*14.), soft=pow(1.-y,2.);
-          float f=pow(1.-t,1.7)*smoothstep(.6,4.,vD); vec3 col=mix(mix(a,b,smoothstep(.0,.35,t)),c,smoothstep(.3,.95,t));
-          float fil=.75+.25*sin(t*60.-uTime*30.+y*3.); gl_FragColor=vec4((col*soft*.55*fil+a*core*.8*(1.-t))*f*k,0.); }`,
+          float f=pow(1.-t,1.5)*smoothstep(2.,10.,vD); vec3 col=mix(mix(a,b,smoothstep(.0,.10,t)),c,smoothstep(.12,.7,t));
+          float fil=.75+.25*sin(t*60.-uTime*30.+y*3.); gl_FragColor=vec4((col*soft*.75*fil+mix(a,b,.35)*core*.55*pow(1.-t,3.))*f*k,0.); }`,
     }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 3;
   }
