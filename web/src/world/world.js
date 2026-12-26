@@ -17,8 +17,13 @@ export class World {
   }
   load(seed, pace, g) { this.clear(g); this.list = compose(seed, pace); this.r = rng(seed + 1); this.i = 0; }
   clear(g) { this.live.forEach((t) => this.#drop(t, g)); this.live = []; this.list = []; this.i = 0; this.land.hit.value = -1; this.dets.forEach((d) => { d.on = -1; }); }
-  #drop(t, g) { t.root.removeFromParent(); t.free(g); }
+  #drop(t, g) { t.root.removeFromParent(); t.root.traverse((o) => o.isInstancedMesh && o.dispose()); t.free(g); }
   spawn(spec, g) { const t = new CAST[spec.k](spec, g); t.kind = spec.k; this.live.push(t); this.root.add(t.root); return t; }
+  warm(g, draw) {
+    const seen = new Set(), all = []; for (const e of compose(3)) { if (seen.has(e.k)) continue; seen.add(e.k); const t = new CAST[e.k]({ ...e, x: 0, aim: 0 }, g); t.root.position.set(0, 0, -70); this.root.add(t.root); all.push(t); }
+    const hid = [this.land.root, this.rocks.mesh, ...this.dets.map((d) => d.root)]; hid.forEach((o) => { o.visible = true; o.position.z = -120; }); draw(); hid.forEach((o) => { o.visible = false; o.position.z = 0; });
+    all.forEach((t) => { t.root.removeFromParent(); t.mark?.removeFromParent(); }); this.kept = all; // held on purpose: keeps their programs alive
+  }
   update(dt, g) {
     // At most a couple a frame, so nothing arrives with a hitch.
     for (let n = 0; n < 3 && this.i < this.list.length; ) {

@@ -44,6 +44,7 @@ export class Game {
   }
   /** Restart is instant: same hands, new dice. */
   begin() {
+    if (this.playing) this.pack.forEach((p) => this.#log(p)); // walking away still counts
     this.audio.start(); this.#blank(); const tier = this.meta.d.tier; this.prevBest = this.meta.d.best; this.seed = this.seedFn(); this.state = 'birth'; this.t = 0; this.viewS = -150; this.scale.snap(1); this.fall = new Fall({ tier, bonus: TIERS[tier].gamma, immortal: true }); this.pace = clamp(Math.sqrt(this.fall.rate / 61), 1, 1.9); this.world.load(this.seed, this.pace, this); this.fall.s = 0;
     this.pack = []; this.lead = this.pool[0].m; this.lead.pos.set(0, 0, 0); this.birth.k = 0; this.birth.pos.set(-34, 46, -170); this.beat = 0; this.dir.to('birth', 0.5, ease.outCubic); this.ui.birth(this.meta.view(tier)); this.audio.mode('fall'); this.audio.play('streak'); this.first = !this.meta.d.seenIntro;
   }
@@ -63,7 +64,7 @@ export class Game {
   }
   #fallNow() { if (this.beat < 2) { this.beat = 1; this.t = 2.5 * 0.77; this.fx.live.forEach((p) => { p.life = 0; }); const p = this.pool[0]; this.#join(p, new Clock()); this.lead = p.m; p.m.u.uBody.value.set('#fff3dc'); p.m.u.uRim.value.set(RIMS[0]); this.pack = [p]; for (let i = 1; i <= SHOWER; i++) this.pack.push(this.#join(this.pool[i], new Clock())); this.beat = 2; this.dir.to('chase', 0.35); }
     this.state = 'fall'; this.viewS = 0; this.fall.s = 0; this.lead.pos.set(0, 0, 0); this.x = 0; this.ui.play(this); if (this.first) this.ui.intro(); }
-  skip() { if (this.state === 'birth' && this.t > 0.25) this.#fallNow(); }
+  skip() { if (this.state === 'birth' && this.t > 0.25) this.#fallNow(); else if (this.state === 'discover' && this.t > 7) this.t = this.dur; }
 
   // ----------------------------------------------------- what props call ----
   sfx(n, o) { this.audio.play(n, o); }
@@ -103,7 +104,7 @@ export class Game {
     this.#join(p, new Clock(), x, y, 0); this.pack.push(p); p.m.startle(1); p.m.mood = 'joy'; this.audio.play('sibling', { pan: this.#pan(x) }); this.#chain(2); this.ui.word('+1 muon', x, y + 2, this.viewS, 'teal'); this.ui.pack(this.pack.length); this.dir.punch(22, 2); this.fx.burst(20, x, y, this.viewS, { speed: 12, colors: [TEAL, CREAM], size: 0.26, life: 0.8, fwd: this.fall.rate * 0.95 }); return true;
   }
   zap() {
-    if (this.state === 'birth') return this.skip(); if (!this.playing || this.zapCd > 0) return; const t = this.world.target(this), m = this.lead; this.zapCd = 0.24; m.pop(0.45);
+    if (this.state === 'birth' || this.state === 'discover') return this.skip(); if (!this.playing || this.zapCd > 0) return; const t = this.world.target(this), m = this.lead; this.zapCd = 0.24; m.pop(0.45);
     if (!t) { this.audio.play('miss'); const o = V((Math.random() - 0.5) * 5, 1.5 + Math.random() * 2, -7); this.bolts.strike(() => m.pos, () => m.pos.clone().add(o), { life: 0.1, width: 0.16, color: '#7f74c9' }); return; }
     this.audio.play('zap', { pan: this.#pan(t.x) }); this.bolts.strike(() => m.pos, () => V(t.x, t.y, this.viewS - t.s), { life: 0.26, width: 0.42 }); m.lookAt((t.x - m.pos.x) / 8, 0.3, 0.5); m.startle(0.4); this.dir.punch(-26, -1.5); this.lasso = { x: clamp(t.x, -X_LIMIT, X_LIMIT), t: 0.55, of: t }; this.fx.burst(12, t.x, t.y, t.s, { speed: 14, colors: ['#cabfff', '#ffffff'], shape: SHAPE.STREAK, size: 0.14, life: 0.35, fwd: this.fall.rate * 0.9, glow: 2.4 }); t.zapped(this);
   }
@@ -192,6 +193,8 @@ export class Game {
     if (v.z < 1 && Math.abs(v.x) < 2) { u.vp.value.x = damp(u.vp.value.x, v.x * 0.5 + 0.5, 8, dt); u.vp.value.y = damp(u.vp.value.y, v.y * 0.5 + 0.5, 8, dt); } d('speed', (sp ** 1.5 * 0.62 + (this.riding > 0 ? 0.15 : 0) + (this.chain.phased ? 0.1 : 0)) * slow * calm); d('doppler', this.playing ? 0.12 + 0.75 * sp : 0, 3); u.glitch.value = this.glitch * calm; d('fringe', 0.35 + 0.8 * sp + this.danger); d('bloom', 0.42 + 0.22 * (this.heat || 0)); u.danger.value = this.danger * 0.8;
     const o = this.dir.out; d('dof', o.dof, 6); u.focus.value = o.focus; u.white.value = Math.min(0.85, (this.flashW || 0) * calm); d('bars', this.aspect > 1.3 && (this.state === 'birth' || this.state === 'discover' || (this.slow?.then && this.playing)) ? 0.11 : 0, 5); d('sat_', this.state === 'receipt' && this.ended === 'decay' ? 0.62 : this.state === 'decay' ? 0.8 : 1, 1.6); d('fade', this.paused ? 0.45 : this.state === 'receipt' ? (this.ended === 'lz' ? 0.5 : 0.74) : 0, 3.5); d('expo', 1.02, 3);
   }
+  /** Draw one of everything before the curtain, so no shader compiles mid-fall. */
+  warm() { this.world.warm(this, () => this.render()); }
   resize(w, h, scale) { this.w = w; this.h = h * scale; this.cssH = h; this.aspect = w / h; U.uPx.value = Math.max(1, (h * scale) / 760); this.post.size(w, h, scale); }
   render() { this.post.render(this.scene, this.cam); if (this.snap) { this.photos.push(this.ui.polaroid(this.renderer.domElement, this.snap.caption, this)); this.snap = null; this.audio.play('snap'); this.flashW = Math.max(this.flashW, 0.3); } }
 }

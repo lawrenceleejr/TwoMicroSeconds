@@ -16,7 +16,7 @@ const ui = new UI(), audio = new Audio(), input = new Input(canvas), game = new 
 // ---- size and quality: hold the frame rate, spend what is left on pixels
 let quality = 1, ema = 16, calm = 0; const dprMax = () => Math.min(devicePixelRatio || 1, 2) * quality;
 function resize() { const w = innerWidth, h = innerHeight; let s = q.has('scale') ? +q.get('scale') : dprMax(); s = Math.min(s, Math.sqrt(4.2e6 / (w * h))); renderer.setSize(Math.round(w * s), Math.round(h * s), false); game.resize(w, h, s); ui.resized(); }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize); resize(); game.warm();
 function pace(ms) { ema += (Math.min(ms, 80) - ema) * 0.05; calm = ema < 13 || (ema < 17.4 && ms < 17.4) ? calm + ms : 0; if (ema > 21 && quality > 0.42) { quality = Math.max(0.42, quality * 0.86); ema = 16; calm = 0; resize(); } else if (calm > 9000 && quality < 1 && ema < 12) { quality = Math.min(1, quality * 1.1); calm = 0; resize(); } }
 
 // ---- actions
