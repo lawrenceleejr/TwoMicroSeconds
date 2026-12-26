@@ -7,8 +7,8 @@ import { S } from '../core/atmos.js';
 import { clamp, damp, rng } from '../core/math.js';
 import { STEP } from '../audio/song.js';
 
-const CAST = { ions: P.Ions, sibling: P.Sibling, satellite: P.Satellite, aurora: P.Aurora, junk: P.Junk, radio: P.Radio, star: P.ShootingStar, noctilucent: P.Noctilucent, jet: P.Jet, booster: P.Booster, dust: P.Dust, ash: P.Ash, hail: P.Hail, lead: P.Lead, meteor: P.Meteor, balloon: P.Balloon, ozone: P.Ozone, cloud: P.Cloud, storm: P.Storm, birds: P.Birds, airplane: P.Airplane, tomb: P.Tomb, oil: P.Oil, tunnel: P.Tunnel, ore: P.Ore, fossil: P.Fossil, sheet: P.Sheet };
-const AHEAD = { star: 0, meteor: 0, sheet: 230, fossil: 260, ore: 300, lead: 300, tomb: 300, oil: 300, tunnel: 260, cloud: 900 };
+const CAST = { ions: P.Ions, sibling: P.Sibling, satellite: P.Satellite, wind: P.Gust, cave: P.Cave, aurora: P.Aurora, junk: P.Junk, radio: P.Radio, star: P.ShootingStar, noctilucent: P.Noctilucent, jet: P.Jet, booster: P.Booster, dust: P.Dust, ash: P.Ash, hail: P.Hail, lead: P.Lead, meteor: P.Meteor, balloon: P.Balloon, ozone: P.Ozone, cloud: P.Cloud, storm: P.Storm, birds: P.Birds, airplane: P.Airplane, tomb: P.Tomb, oil: P.Oil, tunnel: P.Tunnel, ore: P.Ore, fossil: P.Fossil, sheet: P.Sheet };
+const AHEAD = { star: 0, meteor: 0, sheet: 230, fossil: 260, ore: 300, lead: 300, tomb: 300, oil: 300, cave: 300, tunnel: 260, cloud: 900 };
 
 export class World {
   constructor() {

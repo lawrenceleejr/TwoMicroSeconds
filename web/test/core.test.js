@@ -100,7 +100,7 @@ test('a score is reproducible, ordered, reachable, and holds everything the list
   for (let seed = 1; seed < 60; seed++) {
     const pace = 1 + (seed % 10) / 11, a = compose(seed, pace); assert.deepEqual(a, compose(seed, pace));
     const has = new Set(a.map((e) => e.k)), late = new Set(a.filter((e) => e.s > S.GROUND).map((e) => e.k));
-    for (const k of ['aurora', 'satellite', 'radio', 'star', 'noctilucent', 'balloon', 'ozone', 'birds', 'airplane', 'storm', 'tomb', 'oil', 'tunnel']) assert.ok(has.has(k), `seed ${seed} has no ${k}`);
+    for (const k of ['aurora', 'wind', 'radio', 'star', 'noctilucent', 'balloon', 'ozone', 'birds', 'airplane', 'storm', 'tomb', 'cave', 'tunnel']) assert.ok(has.has(k), `seed ${seed} has no ${k}`);
     assert.ok(!late.has('sibling'), 'no strays in the rock');
     a.forEach((e, i) => { assert.ok(i === 0 || e.s >= a[i - 1].s); assert.ok(Number.isFinite(e.x) && e.s < S.LZ); if (!['cloud', 'fossil'].includes(e.k)) assert.ok(Math.abs(e.x) <= 15); });
   }
@@ -135,7 +135,7 @@ test('the dots play a different tune every time, over two octaves', () => {
 });
 
 test('hazards come in every layer, and the ions always show a safe way past', () => {
-  const bad = { junk: 1.9, ore: 2.2, booster: 3.2, dust: 5.4, ash: 5.4, hail: 5.4, airplane: 8.2 };
+  const bad = { satellite: 3.4, oil: 3.6, junk: 1.9, ore: 2.2, booster: 3.2, dust: 5.4, ash: 5.4, hail: 5.4, airplane: 8.2 };
   for (let seed = 1; seed < 80; seed++) {
     const a = compose(seed, 1 + (seed % 10) / 11), haz = a.filter((e) => bad[e.k] || e.k === 'meteor' || e.k === 'lead');
     for (const [lo, hi] of [[0, S.MESO], [S.MESO, S.STRATO], [S.STRATO, S.TROPO], [S.TROPO, S.GROUND], [S.DEEP, S.LZ]]) assert.ok(haz.some((e) => e.s >= lo && e.s < hi), `seed ${seed}: nothing in the way at ${lo}`);

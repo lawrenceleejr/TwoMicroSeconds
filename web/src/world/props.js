@@ -99,8 +99,7 @@ const satGeo = () => {
 };
 const satMat = () => painted({ gloss: 0.8, side: THREE.DoubleSide });
 export class Satellite extends Thing {
-  static push = 1;
-  static zappable = true;
+  static push = -1;
   make() {
     this.r = 3.4; this.body = new THREE.Mesh(once('satG', satGeo), once('satM', satMat)); this.root.add(this.body);
     // A sleepy status display. It wakes up when you bother it.
@@ -114,11 +113,24 @@ export class Satellite extends Thing {
   idle(dt) { if (!this.knock) { this.root.rotation.z += this.w * dt; this.root.rotation.y += this.w * 0.6 * dt; } this.led.material.uniforms.uGlow.value = Math.sin(this.t * (this.used ? 30 : 3)) > 0.6 ? 9 : 0.4; }
   touch(g) {
     this.used = true; this.face.material.uniforms.wake.value = 1; this.punt(g, 1); this.pop.kick(-6);
-    g.meta.earn(1); g.runSparks++; g.reward(90, 'satellite', this, { spark: 1, glitch: 0.7, hit: 1 }); g.tasks.complete('satellite');
-    g.fx.burst(26, this.x, this.y, this.s, { speed: 26, colors: [AMBER, CREAM, TEAL], shape: SHAPE.STREAK, size: 0.16, life: 0.7, fwd: g.fall.rate });
+    g.hazard(70, 'satellite', this, ['#e7a94a', '#4b45c4', CORAL]); g.glitch = 1;
+    g.fx.burst(26, this.x, this.y, this.s, { speed: 26, colors: [AMBER, CREAM, CORAL], shape: SHAPE.STREAK, size: 0.16, life: 0.7, fwd: g.fall.rate });
     g.fx.burst(9, this.x, this.y, this.s, { speed: 12, colors: ['#4b45c4', PAPER, '#e7a94a'], shape: SHAPE.CHIP, size: 0.35, life: 1.4, fwd: g.fall.rate * 1.05, drag: 0.7, glow: 0.7 });
   }
-  zapped() { this.face.material.uniforms.wake.value = 1; this.pop.kick(3); }
+}
+
+/** A gust of solar wind: charged particles, wound up in their own field. The
+ *  first thing worth hitting, so it has to look like nothing but push. */
+export class Gust extends Thing {
+  static push = 1; static tagY = 5;
+  make() {
+    this.r = 3.6; this.flat = false; this.hit = -1; this.m = this.mat(light({ uniforms: { hit: { value: -1 }, sd: { value: this.spec.seed * 6 } }, vdecl: 'varying float vI;', vertex: 'vI=0.;\n#ifdef USE_INSTANCING\nvI=-instanceMatrix[3].z;\n#endif', fdecl: 'varying float vI; uniform float hit,sd;', fragment: `vec2 p=vUv*2.-1.; float r=length(p), t=atan(p.y,p.x); float k=t*2.+log(r+.04)*4.6-uTime*5.+vI*.5+sd; float arm=pow(.5+.5*sin(k),5.); float fine=pow(.5+.5*sin(k*3.+vn(p*5.+uTime)*4.),3.);
+      a=(arm*.85+fine*.30)*smoothstep(1.,.45,r)*smoothstep(.03,.28,r)+exp(-r*r*34.)*1.1; col=mix(vec3(.18,1.,.78),vec3(1.,.97,.82),clamp(arm*.55+exp(-r*r*9.),0.,1.));
+      if(hit>=0.) a=a*exp(-hit*3.)*(1.+hit*8.)+exp(-pow((r-hit*2.4)*6.,2.))*1.6*exp(-hit*3.);` }));
+    this.im = many(once('gustG', () => new THREE.PlaneGeometry(9.4, 9.4)), this.m, [0, 1, 2, 3].map((i) => ({ p: [0, 0, -i * 1.5], s: 1 - i * 0.17 }))); this.root.add(this.im);
+  }
+  idle(dt, g) { const h = this.m.uniforms.hit; if (h.value >= 0) h.value += dt; else if (g.playing && this.z(g) > -260 && Math.random() < dt * 30) { const a = Math.random() * TAU; g.fx.emit({ x: this.x + Math.cos(a) * 4, y: this.y + Math.sin(a) * 4, s: this.s, vx: -Math.sin(a) * 9, vy: Math.cos(a) * 9, vs: -14, color: Math.random() < 0.6 ? TEAL : CREAM, shape: SHAPE.STREAK, size: 0.12, life: 0.5, glow: 2 }); } }
+  touch(g) { this.used = true; this.m.uniforms.hit.value = 0; g.tasks.complete('wind'); g.reward(85, 'solar wind', this, { hit: 0.8 }); g.fx.burst(34, g.lead.pos.x, 0, this.s, { speed: 24, colors: [TEAL, CREAM, '#8fffe6'], shape: SHAPE.STREAK, size: 0.16, life: 0.8, fwd: g.fall.rate * 1.05, glow: 2.2 }); }
 }
 
 /** Shared by auroras and tunnels: something you ride rather than hit. */
@@ -215,7 +227,7 @@ export class Jet extends Thing { // real: a gigantic jet, blue lightning that cl
   }
   idle(dt, g) { this.cd -= dt; if (this.cd < 0) { this.cd = 0.9 + Math.random() * 1.6; this.lit = Math.max(this.lit, 0.55); } this.lit = damp(this.lit, 0.10, this.used ? 1.3 : 3.6, dt); this.m.uniforms.k.value = this.lit * (0.8 + 0.2 * Math.sin(this.t * 60)); this.q.quaternion.copy(g.cam.quaternion); }
   touch(g) { this.zapped(g); }
-  zapped(g) { if (this.used) return; this.used = true; this.lit = 2.6; g.reward(65, 'gigantic jet', this, { hit: 0.5 }); g.sky.flash = 0.5; }
+  zapped(g) { if (this.used) return; this.used = true; this.lit = 2.6; g.reward(95, 'gigantic jet', this, { hit: 0.5 }); g.sky.flash = 0.5; }
 }
 
 export class ShootingStar extends Thing {
@@ -305,7 +317,7 @@ export class Storm extends Thing {
     if (this.rain > 0) { this.rain -= dt; for (let i = 0; i < 4; i++) g.fx.emit({ x: this.x + (Math.random() - 0.5) * 18, y: this.y - 2, s: this.s + (Math.random() - 0.5) * 10, vy: -34, vs: g.fall.rate * 0.4, color: '#a9c4ff', shape: SHAPE.STREAK, size: 0.12, life: 0.8, drag: 0.1, glow: 0.9 }); }
   }
   touch(g) { this.zapped(g); }
-  zapped(g) { if (this.rain > 0 || this.done) return; this.done = this.used = true; this.rain = 3; this.flick = 4; g.tasks.complete('rain'); g.sky.flash = 0.8; g.bolt(this.x, this.y - 1, this.s, 3); g.sfx('thunder'); g.reward(62, 'lightning', this, { hit: 0.7 }); }
+  zapped(g) { if (this.rain > 0 || this.done) return; this.done = this.used = true; this.rain = 3; this.flick = 4; g.tasks.complete('rain'); g.sky.flash = 0.8; g.bolt(this.x, this.y - 1, this.s, 3); g.sfx('thunder'); g.reward(95, 'lightning', this, { hit: 0.7 }); }
 }
 
 export class Birds extends Thing {
@@ -355,15 +367,28 @@ export class Tomb extends Thing {
   touch(g) { this.zapped(g); }
   zapped(g) { if (this.used) return; this.used = true; this.knock = { vs: g.fall.rate * 1.0 + 16, vx: 0, vy: 0, drag: 1.3 }; g.tasks.complete('tomb'); g.dig('tomb', this); g.fx.burst(30, this.x, this.y + 1, this.s, { speed: 11, colors: [AMBER, '#ffe9a8'], size: 0.3, life: 1.6, up: 5, fwd: g.fall.rate }); }
 }
+/** A hollow in the rock, lined with crystals. Nothing in it: that's the point. */
+export class Cave extends Thing {
+  static push = 1; static tagY = 5.6;
+  make(g) {
+    this.r = 3.7; this.flat = false; this.y = 0; const r = g.world.r, L = [], n = 34; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + r.range(-0.07, 0.07), q = r.range(4.7, 5.0), z = r.range(-1.2, 0.7), l = r.range(0.5, 1.15); L.push({ p: [Math.cos(a) * q, Math.sin(a) * q, z], r: [0, 0, a + Math.PI / 2 + r.range(-0.35, 0.35)], s: [r.range(0.5, 0.85), l, 0.7] }); }
+    this.m = this.mat(ink({ color: '#1f7f78', gloss: 1.6, flat: true, uniforms: { k: { value: 0 } }, fdecl: 'uniform float k;', fragment: 'emit=mix(vec3(.03,.42,.34),vec3(.5,1.3,1.05),pow(1.-sat(dot(n,v)),1.6))*(.55+.25*sin(uTime*2.+vL.y*3.)+k);' }));
+    this.im = many(once('crysG', () => { const q = new THREE.ConeGeometry(0.5, 1.8, 6, 1); return q; }), this.m, L); this.root.add(this.im);
+    this.hole = new THREE.Mesh(once('caveG', () => new THREE.CircleGeometry(4.9, 40)), once('caveM', () => light({ blending: THREE.NormalBlending, fragment: 'float r=length(vUv-.5)*2.; col=mix(vec3(.004,.012,.016),vec3(.02,.20,.17),pow(r,5.)); a=.92*smoothstep(1.,.96,r);' }))); this.hole.position.z = -1.8; this.hole.renderOrder = 6; this.root.add(this.hole);
+    this.root.add(new THREE.Mesh(once('rimG', () => { const q = new THREE.TorusGeometry(5.7, 1.05, 7, 26), p = q.attributes.position, h = (i) => Math.sin(i * 12.9898) * 43758.5453 % 1; for (let i = 0; i < p.count; i++) { const k = 1 + 0.07 * h(Math.round(p.getX(i) * 9) + Math.round(p.getY(i) * 7) * 31 + Math.round(p.getZ(i) * 5) * 57); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } return q; }), once('rimM', () => ink({ color: '#5d3a44', flat: true, gloss: 0.3, fragment: 'emit=vec3(.02,.30,.24)*smoothstep(5.5,4.7,length(vL.xy));' }))));
+  }
+  idle(dt) { const k = this.m.uniforms.k; k.value = damp(k.value, 0, 2.2, dt); }
+  touch(g) { this.used = true; this.hole.visible = false; this.m.uniforms.k.value = 2.4; g.tasks.complete('cave'); g.dig('cave', this); g.fx.burst(30, g.lead.pos.x, 0, this.s, { speed: 15, colors: [TEAL, '#c8fff2', CREAM], shape: SHAPE.CHIP, size: 0.26, life: 1.2, fwd: g.fall.rate, glow: 1.8 }); }
+}
 export class Oil extends Thing {
-  static zappable = true; static push = 1; static tagY = 4;
+  static push = -1; static tagY = 4;
   make() {
     this.r = 3.6; this.wob = new Spring(0, 2.4, 0.13); this.m = this.mat(ink({ color: '#0b0812', gloss: 2.5, uniforms: { w: { value: 0 } }, vdecl: 'uniform float w;', vertex: 'p*=1.+.07*sin(p.x*2.+uTime*1.6)+.05*sin(p.y*3.-uTime*2.)+w*sin(p.y*3.4+uTime*12.)*.3;', fragment: 'float f=1.-sat(dot(n,v)); emit=(.5+.5*cos(6.283*(f*1.5+vec3(0.,.33,.67)+vn(vL.xy*.8+uTime*.2))))*pow(f,1.5)*.65;' }));
     this.b = new THREE.Mesh(once('oilG', () => ball(2.5, 16)), this.m); this.root.add(this.b); this.y = -0.2;
   }
   idle(dt) { this.wob.step(dt, 0); this.m.uniforms.w.value = this.wob.x; if (this.used) this.b.scale.multiplyScalar(Math.exp(-dt * 1.8)); }
   touch(g) { this.zapped(g); }
-  zapped(g) { if (this.used) return; this.used = true; this.wob.kick(6); this.knock = { vs: g.fall.rate + 12, vx: 0, vy: 0, drag: 1.4 }; g.tasks.complete('oil'); g.dig('oil', this); g.fx.burst(34, this.x, this.y, this.s, { speed: 17, colors: ['#20123a', '#3b1f55', '#ffb03a'], shape: SHAPE.CHIP, size: 0.42, life: 1.4, up: 9, fwd: g.fall.rate * 1.02, g: 14, glow: 0.8, drag: 0.8 }); }
+  zapped(g) { if (this.used) return; this.used = true; this.wob.kick(6); this.knock = { vs: g.fall.rate + 12, vx: 0, vy: 0, drag: 1.4 }; g.hazard(70, 'oil', this, ['#20123a', '#3b1f55', CORAL]); g.fx.burst(34, this.x, this.y, this.s, { speed: 17, colors: ['#20123a', '#3b1f55', '#ffb03a'], shape: SHAPE.CHIP, size: 0.42, life: 1.4, up: 9, fwd: g.fall.rate * 1.02, g: 14, glow: 0.8, drag: 0.8 }); }
 }
 export class Tunnel extends Rail {
   make() {
@@ -420,7 +445,7 @@ export class Booster extends Thing {
 class Drag extends Thing {
   static push = -1;
   make(g) {
-    this.r = 0; this.flat = false; this.len = this.spec.len || 110; this.w = 5.4; this.cost = 105; this.in = false; this.lost = 0; const c = this.constructor; this.signs = [{ x: 0, y: this.w * 0.62 + 2.6, push: -1 }];
+    this.r = 0; this.flat = false; this.len = this.spec.len || 110; this.w = 5.4; this.cost = 70; this.in = false; this.lost = 0; const c = this.constructor; this.signs = [{ x: 0, y: this.w * 0.62 + 2.6, push: -1 }];
     this.shell = new THREE.Mesh(once('dragG', () => cyl(1, 1, 1, 48, true).rotateX(Math.PI / 2)), this.mat(light({ blending: THREE.NormalBlending, uniforms: { L: { value: this.len }, hot: { value: 0 } }, fdecl: 'uniform float L,hot;', fragment: 'float e=min(vUv.y,1.-vUv.y)*L; float q=fract(vUv.x*14.+(vUv.y*L)*.085+uTime*.35); float h=smoothstep(.0,.06,q)*smoothstep(.40,.34,q); float hoop=smoothstep(1.1,.5,e); col=vec3(1.,.13,.07)*(1.2+hot); a=(h*(.24+.10*hot)*smoothstep(4.,46.,dist)+hoop*.8*smoothstep(3.,16.,dist));' })));
     this.shell.scale.set(this.w, this.w * 0.62, this.len); this.shell.position.z = -this.len / 2; this.root.add(this.shell, arrows(this.len, -1, () => 0, -1.5)); this.fill(g, c);
   }

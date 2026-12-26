@@ -70,7 +70,7 @@ export const SHOWER = 3, SHOWER_MAX = 6;
 /** The first runs each end in a lesson, and should end before the first
  *  detector: fewer companions, no strays, less speed, weaker pushes. Lifetimes are never
  *  touched. After these, the full game. */
-export const LEARNING = [0.22, 0.24, 0.26, 0.28].map((push) => ({ shower: 1, push, start: -32 }));
+export const LEARNING = [0.17, 0.19, 0.21, 0.23].map((push) => ({ shower: 1, push, start: -44 }));
 
 /** Chain: touching the sky again before the window closes. It scales what the
  *  sky gives you, and past PHASE you go straight through debris. */

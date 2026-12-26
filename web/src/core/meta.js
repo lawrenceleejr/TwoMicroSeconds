@@ -58,7 +58,7 @@ export const mean = (a) => (a.length ? a.reduce((p, c) => p + c, 0) / a.length :
 
 export const TASKS = [
   { id: 'aurora', layer: 0, text: 'surf an aurora' },
-  { id: 'satellite', layer: 0, text: 'high-five a satellite' },
+  { id: 'wind', layer: 0, text: 'catch the solar wind' },
   { id: 'overclock', layer: 0, text: 'go faster than you were born' },
   { id: 'radio', layer: 1, text: 'surf a stray radio wave' },
   { id: 'star', layer: 1, text: 'photobomb a shooting star' },
@@ -70,7 +70,7 @@ export const TASKS = [
   { id: 'rain', layer: 3, text: 'make a cloud rain' },
   { id: 'detected', layer: 4, text: 'get counted by a detector' },
   { id: 'tomb', layer: 5, text: 'disturb an ancient tomb' },
-  { id: 'oil', layer: 5, text: 'strike oil' },
+  { id: 'cave', layer: 5, text: 'fall into a crystal cave' },
   { id: 'tunnel', layer: 5, text: 'find a secret tunnel' },
 ];
 export class Tasks {

@@ -20,7 +20,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // You are gold. Teal and red are spoken for: they mean faster and slower.
 const RIMS = ['#ffc06a', '#7fb8ff', '#e6d3ff', '#8d7dff', '#ffdcb8', '#6fc9ff'];
 const SLOTS = [[-3.3, 0.5, -2.2], [3.3, 0.3, -2.8], [-5.6, 1.2, -5.2], [5.6, 1.0, -5.8], [0.2, 2.3, -7.5]];
-const HIT = 1.15; // how hard collisions hit, over what each thing says it weighs
+const HIT = 0.77; // how hard collisions hit, for what each thing says it weighs
 const MOTE = [lin('#cfd6ff'), lin('#ffd9b8'), lin('#9fe4ff'), lin('#ffb47a')];
 
 export class Game {

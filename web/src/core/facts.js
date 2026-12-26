@@ -18,6 +18,7 @@ export const FACTS = {
   decay: 'A muon decays into an electron and two neutrinos.',
   aurora: 'Auroras glow green where electrons from space hit oxygen.',
   satellite: 'Cosmic rays can flip bits in a satellite’s computer.',
+  wind: 'The solar wind is charged particles streaming off the Sun at about 400 km a second.',
   radio: 'Cosmic-ray showers give off radio pulses. Antenna arrays listen for them.',
   star: 'Most meteors burn up around here, 80 to 100 km up.',
   noctilucent: 'These are the highest clouds on Earth: ice, about 83 km up.',
@@ -30,6 +31,8 @@ export const FACTS = {
   lead: 'Lead is denser than rock: over 1 GeV lost per metre.',
   tomb: 'In 2017, muons revealed a hidden void in the Great Pyramid.',
   tunnel: 'Muons can find tunnels: more get through where there is less rock.',
+  cave: 'Empty space costs a muon nothing. That is how muons can map hidden caves.',
+  oil: 'Any matter costs a muon energy, even oil.',
   fusion: 'A muon can pull two hydrogen nuclei close enough to fuse.',
   hawc: '300 water tanks in Mexico. Fast particles flash blue in the water.',
   icecube: 'Over 5,000 light sensors in Antarctic ice, watching for neutrinos.',
@@ -38,7 +41,7 @@ export const FACTS = {
 };
 export const INVENTED = 'Made up: the boosts, the distances, and starting at 100 km. Most real muons start near 15 km, and LZ is 1.5 km down.';
 /** What you touched, and what it is about. */
-export const ABOUT = { satellite: 'satellite', aurora: 'aurora', radio: 'radio', 'shooting star': 'star', noctilucent: 'noctilucent', 'gigantic jet': 'jet', balloon: 'balloon', ozone: 'ozone', airplane: 'airplane', lightning: 'storm', tomb: 'tomb', tunnel: 'tunnel', lead: 'lead' };
+export const ABOUT = { satellite: 'satellite', 'solar wind': 'wind', cave: 'cave', oil: 'oil', aurora: 'aurora', radio: 'radio', 'shooting star': 'star', noctilucent: 'noctilucent', 'gigantic jet': 'jet', balloon: 'balloon', ozone: 'ozone', airplane: 'airplane', lightning: 'storm', tomb: 'tomb', tunnel: 'tunnel', lead: 'lead' };
 export const tell = (id, ctx) => (typeof FACTS[id] === 'function' ? FACTS[id](ctx) : FACTS[id]);
 /** Seconds needed to read it while steering. */
 export const readTime = (t) => 1.8 + t.split(' ').length * 0.27;
