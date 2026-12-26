@@ -1,0 +1,93 @@
+// The camera department. Shots are small functions that say where a camera
+// would like to be; the director owns the only real camera, blends between
+// live shots on authored curves, and layers operator motion on top.
+import * as THREE from 'three';
+import { Spring, clamp, damp, ease, lerp, noise1, sat, smooth, DEG } from '../core/math.js';
+
+const pose = () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), fov: 50, roll: 0, dof: 0, focus: 10 });
+const mix = (o, a, b, k) => {
+  o.p.lerpVectors(a.p, b.p, k); o.t.lerpVectors(a.t, b.t, k);
+  for (const f of ['fov', 'roll', 'dof', 'focus']) o[f] = lerp(a[f], b[f], k); return o;
+};
+const copy = (o, a) => mix(o, a, a, 0);
+
+export class Director {
+  constructor(cam) {
+    this.cam = cam; this.shots = {}; this.now = null; this.from = pose(); this.cur = pose(); this.out = pose();
+    this.k = 1; this.dur = 1; this.curve = ease.inOut; this.trauma = 0; this.calm = false; this.t = 0; this.arc = 0;
+    this.kickFov = new Spring(0, 1.7, 0.55); this.kickZ = new Spring(0, 2.2, 0.5); this.kickRoll = new Spring(0, 1.8, 0.42);
+  }
+  add(name, fn) { this.shots[name] = { fn, pose: pose(), t: 0 }; return this; }
+  /** Cut (dur 0) or move to a shot. `arc` lifts the path off the straight line. */
+  to(name, dur = 0, curve = ease.inOut, arc = 0) {
+    if (this.now === this.shots[name]) return;
+    copy(this.from, this.out); this.now = this.shots[name]; this.now.t = 0; this.name = name;
+    this.dur = dur; this.k = dur > 0 ? 0 : 1; this.curve = curve; this.arc = arc;
+  }
+  shake(a) { this.trauma = Math.min(1, this.trauma + a * (this.calm ? 0.25 : 1)); }
+  punch(fov = 0, z = 0, roll = 0) { const c = this.calm ? 0.35 : 1; this.kickFov.kick(fov * c); this.kickZ.kick(z * c); this.kickRoll.kick(roll * c); }
+
+  update(dt, ctx, aspect) {
+    this.t += dt; const S = this.now; S.t += dt; S.fn(S.pose, ctx, S.t, dt);
+    if (this.k < 1) this.k = Math.min(1, this.k + dt / this.dur);
+    const e = this.curve(this.k), o = mix(this.out, this.from, S.pose, e);
+    if (this.arc && this.k < 1) o.p.y += Math.sin(Math.PI * e) * this.arc;
+    this.trauma = Math.max(0, this.trauma - dt * 1.5);
+    this.kickFov.step(dt, 0); this.kickZ.step(dt, 0); this.kickRoll.step(dt, 0);
+    const c = this.cam, t = this.t, sh = this.trauma ** 2, hand = this.calm ? 0.25 : 1;
+    c.position.copy(o.p); c.position.z += this.kickZ.x;
+    c.position.x += noise1(t * 0.42, 1) * 0.10 * hand; c.position.y += noise1(t * 0.35, 2) * 0.09 * hand;
+    c.up.set(0, 1, 0); c.lookAt(o.t);
+    c.rotateX((noise1(t * 0.5, 3) * 0.0045 * hand) + noise1(t * 21, 4) * 0.032 * sh);
+    c.rotateY((noise1(t * 0.46, 5) * 0.0045 * hand) + noise1(t * 23, 6) * 0.032 * sh);
+    c.rotateZ(o.roll + this.kickRoll.x + noise1(t * 0.3, 7) * 0.006 * hand + noise1(t * 19, 8) * 0.05 * sh);
+    // fov is authored for 16:9; on a phone hold the width instead of the height.
+    let f = clamp(o.fov + this.kickFov.x, 12, 108);
+    if (aspect < 1.25) f = clamp(2 * Math.atan(Math.tan(f * 0.5 * DEG) * lerp(1.42, 1, sat((aspect - 0.45) / 0.8))) / DEG, 12, 104);
+    if (Math.abs(c.fov - f) > 0.001 || c.aspect !== aspect) { c.fov = f; c.aspect = aspect; c.updateProjectionMatrix(); }
+    c.updateMatrixWorld(); return o;
+  }
+}
+
+/** The shot list. `g` is the game: muon position m, steer, speed fraction. */
+export function shotList(d) {
+  const foll = { x: 0, bank: 0, lead: 0, h: 0, surf: 0 };
+  d.reset = () => Object.assign(foll, { x: 0, bank: 0, lead: 0, h: 0, surf: 0 });
+
+  d.add('title', (o, g, t) => {
+    const a = 0.34 + Math.sin(t * 0.11) * 0.16, r = 5.1 + Math.sin(t * 0.17) * 0.3, tall = g.aspect < 1;
+    o.p.set(Math.sin(a) * r, 0.35 + Math.sin(t * 0.13) * 0.25, Math.cos(a) * r);
+    o.t.set(tall ? 0.05 : -1.35, tall ? 0.95 : 0.42, -1.2); o.fov = 42; o.roll = -0.055 + Math.sin(t * 0.09) * 0.02; o.dof = 0.45; o.focus = r;
+  });
+  // Lift off the muon, find a streak among the stars, and follow it down.
+  d.add('birth', (o, g, t) => {
+    const p = g.birth, k = smooth(0, 0.8, p.k);
+    o.p.set(lerp(3.4, 1.4, k), lerp(-1.6, 1.8, k), lerp(9, 11, k)); o.t.copy(p.pos); o.fov = lerp(50, 60, k); o.roll = lerp(0.24, 0.02, k); o.focus = 12; o.dof = 0.15;
+  });
+  d.add('chase', (o, g, t, dt) => {
+    const m = g.lead.pos, sp = g.speedF, un = g.under;
+    foll.x = damp(foll.x, m.x * 0.90, 5.5, dt); foll.bank = damp(foll.bank, -g.vx * 0.0058, 4.2, dt); foll.lead = damp(foll.lead, g.vx * 0.10, 2.6, dt);
+    foll.surf = damp(foll.surf, g.surfing ? 1 : 0, 3, dt);
+    const back = lerp(9.4, 11.6, sp) - foll.surf * 2.2 - un * 0.8, up = lerp(3.0, 2.5, sp) - foll.surf * 1.0 - un * 0.3;
+    o.p.set(foll.x, m.y * 0.6 + up, back); o.t.set(foll.x * 0.86 + m.x * 0.10 + foll.lead, m.y * 0.4 + lerp(0.9, 0.75, sp) + foll.surf * 0.4 - un * 0.3, -18);
+    o.fov = lerp(55, 80, sp ** 1.3); o.roll = foll.bank * (1 + foll.surf * 0.6); o.dof = 0; o.focus = back;
+  });
+  // The detector shot: time stops, the camera doesn't. It swings from behind
+  // to in front, so you see the face and what it is flying out of.
+  d.add('orbit', (o, g, t) => {
+    const m = g.lead.pos, k = ease.sine(sat(t / g.orbitT)), a = lerp(0.12, g.orbitDir * Math.PI * 0.86, k), r = lerp(8.4, 5.4, Math.sin(k * Math.PI));
+    o.p.set(m.x + Math.sin(a) * r, m.y + lerp(2.6, -0.5, Math.sin(k * Math.PI * 0.9)) + 0.5, Math.cos(a) * r); o.t.set(m.x, m.y + 0.35, lerp(-3, 0, sat(k * 3)));
+    o.fov = lerp(62, 50, k); o.roll = g.orbitDir * -0.16 * Math.sin(k * Math.PI); o.dof = 0.14; o.focus = r;
+  });
+  // Decay: hold where it happened. Drift, don't cut.
+  d.add('decay', (o, g, t) => {
+    const m = g.graveX, k = ease.outCubic(sat(t / 3.4));
+    o.p.set(m.x + lerp(1.2, 4.2, k), m.y + lerp(1.6, 2.6, k), lerp(5.6, 10.5, k)); o.t.set(m.x, m.y + 0.2, lerp(0, -4, k)); o.fov = lerp(44, 50, k); o.roll = 0.05 * k; o.dof = 0.35; o.focus = lerp(5.8, 11, k);
+  });
+  // The finale: leave the muon in the xenon and rise.
+  d.add('rise', (o, g, t) => {
+    const k = ease.inOut(sat(t / 7)), s = g.rise;
+    o.p.set(Math.sin(t * 0.12) * 1.4 * k, lerp(1.4, 3, k), lerp(8, 13, k)); o.t.set(0, lerp(0, 9.5, s), -18); o.fov = lerp(52, 62, k); o.roll = Math.sin(t * 0.1) * 0.03; o.dof = 0.08; o.focus = 14;
+  });
+  return d;
+}

@@ -1,0 +1,80 @@
+// The rules of the fall, free of any rendering, so they can be tested.
+//
+// We play in the muon's rest frame. Energy never buys proper time: the clock
+// always ticks at one rate and decay is a coin already tossed. What energy does
+// is length-contract the sky, so the ground arrives sooner. That is the whole
+// progression mechanic, and it is also just special relativity.
+import { clamp } from './math.js';
+
+export const TAU_US = 2.2;            // mean proper lifetime
+export const SECONDS_PER_US = 12;     // game seconds per proper microsecond
+export const SPEED = { BIRTH: 430, TIER: 26, FLOOR: 230, CAP: 1250, REF: 470 };
+const GAMMA_K = 2.2, CONTRACT = 0.5, CONTRACT_CAP = 7, UNITS_PER_PX = 0.1;
+
+export const birthSpeed = (tier) => SPEED.BIRTH + SPEED.TIER * tier;
+export function gammaOf(speed, bonus) {
+  const f = clamp(speed / SPEED.REF, 0, 1.5);
+  return 1 + GAMMA_K * f * f + bonus;
+}
+/** Apparent fall rate, world units per second. */
+export const fallRate = (speed, gamma) => speed * Math.min(gamma * CONTRACT, CONTRACT_CAP) * UNITS_PER_PX;
+/** γ as the sky actually shows it: the contraction is soft-capped at 14. */
+export const shownGamma = (g) => Math.min(g, CONTRACT_CAP / CONTRACT);
+export const beta = (g) => Math.sqrt(Math.max(1 - 1 / (g * g), 0));
+/** One proper lifetime, drawn from Exp(mean 2.2 µs). */
+export const drawLifetime = (u) => clamp(-TAU_US * Math.log(1 - u), 0.02, 40);
+export const survival = (us) => Math.exp(-us / TAU_US);
+
+export class Fall {
+  constructor({ tier = 0, bonus = 0, u = Math.random(), immortal = false } = {}) {
+    this.bonus = bonus;
+    this.birth = birthSpeed(tier);
+    this.speed = this.birth;
+    this.life = drawLifetime(u);
+    this.immortal = immortal;
+    this.s = 0; this.age = 0; this.lab = 0; this.alive = true;
+    this.gamma = gammaOf(this.speed, bonus);
+    this.peak = this.gamma;
+    this.rate = fallRate(this.speed, this.gamma);
+  }
+  boost(px) { this.speed = Math.min(this.speed + px, SPEED.CAP); }
+  slow(px) { this.speed = Math.max(this.speed - px, SPEED.FLOOR); }
+  step(dt, depthMetres = 0) {
+    if (!this.alive) return;
+    if (depthMetres > 0) this.slow((6 + 26 * clamp(depthMetres / 260, 0, 1)) * dt);
+    this.gamma = gammaOf(this.speed, this.bonus);
+    this.peak = Math.max(this.peak, this.gamma);
+    this.rate = fallRate(this.speed, this.gamma);
+    this.s += this.rate * dt;
+    this.age += dt / SECONDS_PER_US;
+    this.lab += (this.gamma * dt) / SECONDS_PER_US;
+    if (!this.immortal && this.age >= this.life) { this.age = this.life; this.alive = false; }
+  }
+  /** Proper lifetime and the lab lifetime it implies at the average γ lived.
+   *  Recorded even when a run ends early, so the logged mean stays unbiased. */
+  sample() { return [this.life, this.life * (this.lab / Math.max(this.age, 1e-3))]; }
+}
+
+/** A cosmic-ray shower makes many muons, never one. You steer the lead; each
+ *  sibling carries its own independently drawn clock. When the lead decays you
+ *  are the next one. Nothing about any single lifetime is bent. */
+export const SHOWER = 3, SHOWER_MAX = 6;
+
+/** Chain: touching the sky again before the window closes. It scales what the
+ *  sky gives you, and past PHASE you go straight through debris. */
+export class Chain {
+  static WINDOW = 3.2; static PHASE = 12;
+  constructor() { this.n = 0; this.t = 0; this.best = 0; }
+  add(k = 1) { this.n += k; this.t = Chain.WINDOW; this.best = Math.max(this.best, this.n); return this.n; }
+  get mult() { return 1 + Math.min(this.n, 24) / 24; }
+  get phased() { return this.n >= Chain.PHASE; }
+  /** Returns the length of a chain that just ended, else 0. */
+  step(dt) {
+    if (this.n === 0) return 0;
+    this.t -= dt; if (this.t > 0) return 0;
+    const n = this.n; this.n = 0; return n;
+  }
+  break() { const n = this.n; this.n = 0; this.t = 0; return n; }
+}
+/** Sparks paid out for a finished chain. */
+export const chainPay = (n) => (n >= 24 ? 3 : n >= 14 ? 2 : n >= 7 ? 1 : 0);

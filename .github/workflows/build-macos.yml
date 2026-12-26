@@ -3,6 +3,8 @@ name: build-macos
 on:
   push:
     branches: [main, "claude/**"]
+    # The three.js game lives in web/ and has its own workflow (web.yml).
+    paths-ignore: ["web/**", "docs/**", "**.md", ".github/workflows/web.yml"]
   workflow_dispatch:
 
 env:
@@ -197,116 +199,3 @@ jobs:
             shoot.log
             shoot-portrait.log
           if-no-files-found: ignore
-
-  # Playable web build on GitHub Pages. Single-threaded export: Pages can't
-  # serve the COOP/COEP headers SharedArrayBuffer would need.
-  web:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    concurrency:
-      group: pages
-      cancel-in-progress: true
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Cache Godot (linux + templates)
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/godot-linux
-            ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT_VERSION }}-linux-web-v1
-
-      - name: Install Godot and export templates
-        run: |
-          set -euo pipefail
-          if [ ! -x "$HOME/godot-linux/godot" ]; then
-            curl -fL --retry 4 --retry-delay 5 -o /tmp/godot.zip \
-              "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-            mkdir -p "$HOME/godot-linux"
-            unzip -q /tmp/godot.zip -d "$HOME/godot-linux"
-            mv "$HOME/godot-linux/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/godot-linux/godot"
-          fi
-          TPL_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-          if [ ! -f "$TPL_DIR/web_nothreads_release.zip" ]; then
-            curl -fL --retry 4 --retry-delay 5 -o /tmp/templates.tpz \
-              "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-            rm -rf /tmp/godot-templates
-            unzip -q /tmp/templates.tpz -d /tmp/godot-templates
-            mkdir -p "$TPL_DIR"
-            mv /tmp/godot-templates/templates/* "$TPL_DIR/"
-          fi
-          "$HOME/godot-linux/godot" --version
-
-      - name: Import project (headless)
-        run: |
-          "$HOME/godot-linux/godot" --headless --path . --import || true
-          "$HOME/godot-linux/godot" --headless --path . --import
-
-      - name: Export Web
-        run: |
-          set -euo pipefail
-          mkdir -p build/web
-          "$HOME/godot-linux/godot" --headless --path . --export-release "Web" \
-            "$PWD/build/web/index.html" 2>&1 | tee build/export-web.log
-          test -s build/web/index.html
-          test -s build/web/index.wasm
-          if grep -Eq "ERROR: Project export|Failed to export" build/export-web.log; then
-            echo "Web export log contains errors" >&2
-            exit 1
-          fi
-
-      # Pushing a gh-pages branch auto-enables Pages (branch source) —
-      # no repo-settings API access needed.
-      - name: Deploy to gh-pages branch
-        run: |
-          set -euo pipefail
-          cd build/web
-          touch .nojekyll
-          # Stamp the build so the verify step can tell what's live.
-          echo "${GITHUB_SHA}" > version.txt
-          git init -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "Deploy web build ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      # GitHub's internal pages-build-deployment occasionally fails with a
-      # transient error and never retries on its own, leaving the site
-      # stale. Poll the live site for our stamp; if it doesn't land, push
-      # an empty commit to re-trigger the deployer. Stand down instead of
-      # retrying if a newer deploy has already moved gh-pages past us.
-      - name: Verify Pages deployment (self-heal if the deployer flakes)
-        run: |
-          set -euo pipefail
-          OWNER="${GITHUB_REPOSITORY%%/*}"
-          REPO="${GITHUB_REPOSITORY#*/}"
-          URL="https://$(echo "$OWNER" | tr '[:upper:]' '[:lower:]').github.io/${REPO}/version.txt"
-          REMOTE_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          cd build/web
-          for attempt in 1 2 3; do
-            for i in $(seq 1 18); do  # up to 3 min per attempt
-              sleep 10
-              LIVE=$(curl -fsS -H 'Cache-Control: no-cache' "${URL}?bust=${GITHUB_SHA}-${attempt}-${i}" || true)
-              if [ "$LIVE" = "$GITHUB_SHA" ]; then
-                echo "Pages is serving ${GITHUB_SHA}."
-                exit 0
-              fi
-            done
-            REMOTE_TIP=$(git ls-remote "$REMOTE_URL" refs/heads/gh-pages | cut -f1)
-            if [ "$REMOTE_TIP" != "$(git rev-parse HEAD)" ]; then
-              echo "gh-pages moved past this run; standing down."
-              exit 0
-            fi
-            echo "Attempt ${attempt}: site still stale — re-triggering the Pages deployer." >&2
-            git commit --allow-empty -m "Retrigger Pages deployment for ${GITHUB_SHA} (attempt ${attempt})"
-            git push -f "$REMOTE_URL" gh-pages
-          done
-          echo "Pages never served ${GITHUB_SHA} after 3 attempts." >&2
-          exit 1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
