@@ -71,6 +71,9 @@ dilation, length contraction, muon tomography. The first four are tuned to end
 before the first detector (one companion, weaker pushes), and origins open once
 they're done. Pausing shows your gamma factor.
 
+The first time you hit a satellite, a storm or an airplane, that run ends with
+what cosmic rays have to do with it, and the next lesson waits a run.
+
 As you fall, the game explains the physics one sentence at a time, when it
 happens. *physics* on the pause and end screens keeps everything you've been
 told, every detector you've met, and what the game made up. The words live in
