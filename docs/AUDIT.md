@@ -62,10 +62,20 @@ into the chase. A test fails the build if the camera ever jumps.
   your hand from one event to the next.
 - Pushes are worth less the faster you are, and rock costs you. A simulated
   player who does nothing gets about 40% of the way to the ground. Tireless
-  bots reach LZ from the weakest origin in roughly 14 to 38% of runs, depending
-  on skill (80 runs each), and from the strongest in about 86%. People will do worse; the bots never miss a cue.
+  bots reach LZ from the weakest origin in roughly 10 to 20% of runs, depending
+  on skill (40 runs each), and from the strongest in about 90%. People will do worse; the bots never miss a cue.
 - The ozone task is now a ring to thread. LZ only names the Oh-My-God particle
   if you are one.
+
+**Faster and slower.** Red used to mean you, balloons and sprites as well as
+danger. Now teal ▲ only ever means faster and red ▼ only ever means slower, in
+the world and on the display, by shape as well as colour. Every layer has at
+least two things that slow you, and the ions always show a safe way past. Tests
+hold both promises.
+
+**Teaching.** The physics is told in single sentences when it is relevant, never
+two at once and not repeated for a few runs. Boosts are invented, and the
+physics page says so.
 
 **Interface.** The clock sits on the survival curve it obeys. Depth is a bare
 rule. The to-do list shows each layer's items as you arrive. The death log is

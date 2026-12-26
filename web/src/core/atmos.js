@@ -43,7 +43,7 @@ export function layerAt(s) {
 }
 export function strataAt(s) {
   const d = depthM(s);
-  return d < 28 ? 'topsoil' : d < 81 ? 'glacial ice' : d < 133 ? 'bedrock' : d < 640 ? 'deep rock' : 'the deep cavern';
+  return d < 28 ? 'soil' : d < 81 ? 'ice' : 'rock';
 }
 
 /** How steeply the track dives below the local horizontal. Steep in space,

@@ -36,7 +36,7 @@ export class Game {
 
   // ------------------------------------------------------------- states ----
   #blank() {
-    this.world.clear(this); this.surfing = 0; this.chain = new Chain(); this.vx = 0; this.x = 0; this.lasso = null; this.zapCd = 0; this.back = 0; this.glitch = 0; this.danger = 0; this.white = 0; this.runSparks = 0; this.log = []; this.shown = -1; this.dragIn = 0; this.photos = []; this.marks = new Set(); this.slow = null; this.rideN = 0; this.missT = 0; this.deepest = null; this.ended = null; this.phasedOn = false; this.rideT = 0; this.rise = 0; this.after = 0;
+    this.world.clear(this); this.surfing = 0; this.chain = new Chain(); this.vx = 0; this.x = 0; this.lasso = null; this.zapCd = 0; this.back = 0; this.glitch = 0; this.danger = 0; this.white = 0; this.runSparks = 0; this.log = []; this.shown = -1; this.dragIn = 0; this.trip = null; this.photos = []; this.marks = new Set(); this.slow = null; this.rideN = 0; this.missT = 0; this.deepest = null; this.ended = null; this.phasedOn = false; this.rideT = 0; this.rise = 0; this.after = 0;
     this.pool.forEach((p) => { p.m.group.visible = p.t.mesh.visible = false; p.t.clear(); p.live = false; p.m.mood = 'calm'; p.m.worry = 0; p.dx.snap(0); p.dy.snap(0); p.z.snap(0); }); this.dir.reset?.();
     this.tasks = new Tasks((t) => { this.ui.task(t, this.tasks); this.audio.play('task'); if (this.tasks.perfect && !this.marks.has('perfect')) { this.marks.add('perfect'); this.spark(5); this.ui.say('all of it', '+5 ✦', 'gold'); } });
   }
@@ -167,7 +167,7 @@ export class Game {
   #decayed(dt) { this.t += dt; this.after = damp(this.after, 0, 5.5, dt); this.viewS += this.after * dt; this.graveX.z = 0; if (this.t > 1.9 && this.state === 'decay') { this.state = 'receipt'; this.meta.d.seenIntro = true; this.meta.save(); this.ui.receipt(this.summary()); } }
   quit() { if (this.playing || this.state === 'birth') { this.pack.forEach((p) => this.playing && this.#log(p)); this.toTitle(); } else this.toTitle(); }
   #discover() {
-    const L = this.lead; this.pack.forEach((p) => this.#log(p)); this.state = 'discover'; this.t = 0; this.ended = 'lz'; this.homeS = this.viewS; this.#endChain(this.chain.break()); this.omg = this.meta.isMax; if (this.omg && !this.meta.d.discovered) { this.meta.d.discovered = true; this.meta.save(); } this.meta.d.seenIntro = true; this.meta.save(); this.audio.mode('discover'); this.ui.hush(); this.orbitDir = 1; this.orbitT = 3.6; this.orbitBack = 1.7; this.dir.to('orbit', 0.7, ease.inOut); this.flashW = 0.5; this.beat = 0; this.wantPhoto = { caption: 'LZ', in: 2.2 };
+    const L = this.lead, c = this.pack.find((p) => p.m === L).clock; this.trip = { us: c.age, lab: c.lab }; this.pack.forEach((p) => this.#log(p)); this.state = 'discover'; this.t = 0; this.ended = 'lz'; this.homeS = this.viewS; this.#endChain(this.chain.break()); this.omg = this.meta.isMax; if (this.omg && !this.meta.d.discovered) { this.meta.d.discovered = true; this.meta.save(); } this.meta.d.seenIntro = true; this.meta.save(); this.audio.mode('discover'); this.ui.hush(); this.orbitDir = 1; this.orbitT = 3.6; this.orbitBack = 1.7; this.dir.to('orbit', 0.7, ease.inOut); this.flashW = 0.5; this.beat = 0; this.wantPhoto = { caption: 'LZ', in: 2.2 };
     this.dur = this.omg ? 27 : 20; this.pack.forEach((p) => { p.m.mood = 'joy'; });
   }
   #epilogue(dt) {
@@ -179,7 +179,7 @@ export class Game {
   summary() {
     const f = this.fall, us = this.log.reduce((a, b) => a + b.us, 0), best = this.log.reduce((a, b) => (b.us > a.us ? b : a), { us: 0, lab: 0 }), d = ended(this.ended, f.s), prev = this.prevBest, record = f.s > prev;
     if (record) { this.meta.d.best = Math.max(this.meta.d.best, f.s); this.meta.save(); }
-    return { log: this.log, total: us, best, peak: f.peak, bonus: f.bonus, s: f.s, deepest: this.deepest, tasks: this.tasks, sparks: this.runSparks, bank: this.meta.d.sparks, chain: this.chain.best, photos: this.photos, lz: this.ended === 'lz', lives: this.meta.d.lives, prev, record, d };
+    return { log: this.log, total: us, best, peak: f.peak, bonus: f.bonus, s: f.s, deepest: this.deepest, tasks: this.tasks, sparks: this.runSparks, bank: this.meta.d.sparks, chain: this.chain.best, photos: this.photos, trip: this.trip ?? best, lz: this.ended === 'lz', lives: this.meta.d.lives, prev, record, d };
   }
 
   // ------------------------------------------------------------ one frame ----
@@ -215,6 +215,6 @@ export class Game {
   /** Draw one of everything before the curtain, so no shader compiles mid-fall. */
   warm() { this.world.warm(this, () => this.render()); }
   resize(w, h, scale) { this.w = w; this.h = h * scale; this.cssH = h; this.aspect = w / h; U.uPx.value = Math.max(1, (h * scale) / 760); this.post.size(w, h, scale); }
-  render() { this.post.render(this.scene, this.cam); if (this.snap) { this.photos.push(this.ui.polaroid(this.renderer.domElement, this.snap.caption, this)); this.snap = null; this.audio.play('snap'); this.flashW = Math.max(this.flashW, 0.3); } }
+  render() { this.post.render(this.scene, this.cam); if (this.snap) { this.photos.push(this.ui.polaroid(this.renderer.domElement, this.snap.caption, this)); this.snap = null; if (this.playing) this.lessons.gap = Math.max(this.lessons.gap, 3.3); this.audio.play('snap'); this.flashW = Math.max(this.flashW, 0.3); } }
 }
 const ended = (how, s) => (how === 'lz' ? 'reached LZ, 700 m of rock overhead' : s < S.GROUND ? `${Math.max(0, altitudeKm(s)).toFixed(1)} km up` : `${Math.round(depthM(s))} m underground`);

@@ -24,6 +24,7 @@ async function person(name, view, touch) {
   await page.waitForFunction(() => +document.getElementById('us').textContent > 0, null, { timeout: 20000 });
   if (!touch) { await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(400); await page.keyboard.up('ArrowLeft'); await page.keyboard.press('Space'); }
   await page.click('#b-pause'); await page.waitForSelector('#pause:not([hidden])'); const a = await page.textContent('#us'); await page.waitForTimeout(500); assert.equal(await page.textContent('#us'), a, 'the clock must stop when paused'); await page.waitForTimeout(700); await shot(`${name}-pause`);
+  await page.click('#pause [data-act=physics]'); await page.waitForSelector('#physics:not([hidden])'); await page.waitForTimeout(1100); await shot(`${name}-physics`); await page.click('#physics [data-act=back]'); await page.waitForSelector('#pause:not([hidden])');
   await page.click('#b-mute'); await page.click('#b-calm'); await page.click('#b-resume'); await page.waitForTimeout(400); await page.click('#b-pause'); await page.click('#b-quit'); await page.waitForSelector('#title:not([hidden])'); assert.deepEqual(bad, []); await page.close();
 }
 

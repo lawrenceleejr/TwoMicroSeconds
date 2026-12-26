@@ -28,12 +28,23 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 - **You are a shower.** Every cosmic ray makes many muons. You fall with three
   others, each on its own clock. When you decay, you are the next one along.
   Pick up strays on the way down.
+- **▲ teal speeds you up. ▼ red slows you down.** Always, everywhere: the same
+  marks float over things in the world and sit beside your speed.
+- **Your speed** is always on screen as a fraction of *c*, over a trace of the
+  last few seconds, with whatever just changed it.
+- **Slower:** junk, tumbling rocket stages, meteors, comet dust, volcanic ash,
+  hail, dense ore, lead walls (find the gap), and rock itself.
 - **Zap is a lasso.** It catches the nearest thing ahead and pulls you to it.
 - **Keep touching the sky.** Each catch plays the next note and multiplies the
   push. Twelve in a row and debris can't touch you. Long chains pay sparks.
 - **Ride** auroras, radio waves and mine tunnels from end to end.
 - **Sparks** buy harder births. Rock slows you, so speed is what gets you deep.
 - **R** starts again at once.
+
+As you fall, the game explains the physics one sentence at a time, when it
+happens. *physics* on the pause and end screens keeps everything you've been
+told, plus what the game made up. The sentences live in
+`web/src/core/facts.js`.
 
 ## run it
 
@@ -42,7 +53,7 @@ cd web
 npm install
 npm run dev        # play while you edit
 npm test           # rules, score and save
-npm run build      # one self-contained dist/index.html, about 850 KB
+npm run build      # one self-contained dist/index.html, about 870 KB
 node tools/play.mjs --out shots   # plays the whole game headlessly
 ```
 

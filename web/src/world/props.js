@@ -31,7 +31,7 @@ export class Thing {
   }
   /** Where the badge floats, and whether it has anything left to say. */
   sign(g, x = this.x, y = this.y, z = this.z(g)) {
-    const show = !this.used && z < -1 && z > -460 && (g.playing || g.state === 'birth') && !g.slow?.then, d = Math.hypot(z - 9, 5), k = Math.max(1.05, d * 0.021) * sat((460 + z) / 70);
+    const show = !this.used && z < -1 && z > -460 && g.playing && g.dir.name === 'chase', d = Math.hypot(z - 9, 5), k = Math.max(0.4, d * 0.021) * sat((460 + z) / 70);
     for (const q of this.tags) { q.m.visible = show; if (!show) continue; q.m.position.set(x + q.x, y + q.y + q.push * 0.28 * Math.sin(this.t * 6), z); q.m.quaternion.copy(g.cam.quaternion); q.m.scale.setScalar(k); }
   }
   update(dt, g) {

@@ -48,7 +48,7 @@ export class Lessons {
   constructor(seen = {}, run = 0, wait = 3) { this.seen = seen; this.run = run; this.gap = wait; this.q = null; }
   fresh(id) { return id in FACTS && !(this.run - (this.seen[id] ?? -99) < 5); }
   /** Something happened. Worth saying only while it is still in view. */
-  cue(id) { if (this.fresh(id) && (!this.q || this.seen[this.q.id] !== undefined || this.seen[id] === undefined)) this.q = { id, ttl: 4 }; }
+  cue(id) { if (this.fresh(id) && (!this.q || this.seen[this.q.id] !== undefined || this.seen[id] === undefined)) this.q = { id, ttl: 5 }; }
   mark(id) { this.seen[id] = this.run; if (this.q?.id === id) this.q = null; }
   step(dt, ctx) {
     this.gap -= dt; if (this.q && (this.q.ttl -= dt) <= 0 && this.gap > 0) this.q = null; if (this.gap > 0) return null;
