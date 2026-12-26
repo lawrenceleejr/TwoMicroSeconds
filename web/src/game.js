@@ -1,0 +1,196 @@
+// The game: one state machine, one clock, and everything that reacts to it.
+import * as THREE from 'three';
+import { Sky } from './render/sky.js';
+import { Post } from './render/post.js';
+import { Director, shotList } from './render/cameras.js';
+import { U, lin } from './render/glsl.js';
+import { Muon, Trail } from './actors/muon.js';
+import { Motes, Particles, SHAPE } from './actors/particles.js';
+import { Bolts } from './actors/bolt.js';
+import { World } from './world/world.js';
+import { Chain, Clock, Fall, SHOWER, SHOWER_MAX, chainPay } from './core/physics.js';
+import { DETECTORS, LAYERS, S, X_LIMIT, depthM, layerAt, underground, altitudeKm, AMBER, CORAL, CREAM, TEAL } from './core/atmos.js';
+import { TIERS, Tasks } from './core/meta.js';
+import { clamp, damp, ease, inv, lerp, sat, smooth, Spring } from './core/math.js';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const RIMS = ['#ff6a55', '#3ecfb2', '#ffb03a', '#8d7dff', '#ff8fb0', '#6fc9ff'];
+const SLOTS = [[-3.3, 0.5, -2.2], [3.3, 0.3, -2.8], [-5.6, 1.2, -5.2], [5.6, 1.0, -5.8], [0.2, 2.3, -7.5]];
+const MOTE = [lin('#cfd6ff'), lin('#ffd9b8'), lin('#9fe4ff'), lin('#ffb47a')];
+
+export class Game {
+  constructor({ renderer, ui, audio, input, meta }) {
+    Object.assign(this, { renderer, ui, audio, input, meta });
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(50, 1, 0.3, 6000); this.sky = new Sky(); this.post = new Post(renderer); this.world = new World();
+    this.fx = new Particles(1100); this.motes = new Motes(420); this.bolts = new Bolts(6); this.dir = shotList(new Director(this.cam)); this.dir.calm = meta.d.calm;
+    this.scene.add(this.sky.mesh, this.sky.stars, this.world.root, this.fx.mesh, this.motes.mesh, this.bolts.group);
+    this.pool = RIMS.map((rim, i) => { const m = new Muon({ radius: i ? 0.5 : 0.62, rim, seed: i * 1.7 }); const t = new Trail({ width: i ? 0.3 : 0.46, b: rim, n: i ? 40 : 72 }); this.scene.add(m.group, t.mesh); return { m, t, i, z: new Spring(0, 1.1, 0.8), dx: new Spring(0, 1.3, 0.6), dy: new Spring(0, 1.2, 0.6) }; });
+    this.time = 0; this.aspect = 1; this.birth = { k: 0, pos: V() }; this.graveX = V(); this.rise = 0; this.orbitT = 2.3; this.orbitDir = 1; this.scale = new Spring(1, 2.2, 1); this.hitstop = 0; this.photos = [];
+    this.fusionU = Math.random; this.seedFn = () => (Math.random() * 1e9) | 0; this.toTitle(true);
+  }
+  get s() { return this.viewS; }
+  get playing() { return this.state === 'fall'; }
+  get under() { return underground(this.viewS); }
+
+  // ------------------------------------------------------------- states ----
+  #blank() {
+    this.world.clear(this); this.surfing = 0; this.chain = new Chain(); this.vx = 0; this.x = 0; this.lasso = null; this.zapCd = 0; this.glitch = 0; this.danger = 0; this.white = 0; this.runSparks = 0; this.log = []; this.shown = -1; this.photos = []; this.marks = new Set(); this.slow = null; this.rideN = 0; this.missT = 0; this.deepest = null; this.ended = null; this.phasedOn = false; this.rideT = 0; this.rise = 0; this.after = 0;
+    this.pool.forEach((p) => { p.m.group.visible = p.t.mesh.visible = false; p.t.clear(); p.live = false; p.m.mood = 'calm'; p.m.worry = 0; p.dx.snap(0); p.dy.snap(0); p.z.snap(0); }); this.dir.reset?.();
+    this.tasks = new Tasks((t) => { this.ui.task(t, this.tasks); this.audio.play('task'); if (this.tasks.perfect && !this.marks.has('perfect')) { this.marks.add('perfect'); this.spark(5); this.ui.say('a perfect sheet', 'everything the sky had to offer', 'gold'); } });
+  }
+  toTitle(first) {
+    this.#blank(); this.state = 'title'; this.viewS = -60; this.fall = new Fall({ tier: 0, immortal: true }); this.fall.rate = 5; this.pack = [this.#join(this.pool[0], new Clock(0.5))]; this.lead = this.pool[0].m; this.lead.pos.set(0, 0, 0);
+    this.world.i = 0; this.world.list = [{ k: 'aurora', s: 130, x: -16, seed: 0.3, side: -1, len: 320 }, { k: 'satellite', s: 62, x: 17, y: 8, seed: 0.4, side: 1 }]; this.dir.to('title', first ? 0 : 1.6); this.audio.mode('fall'); this.ui.title(this.meta);
+  }
+  /** Restart is instant: same hands, new dice. */
+  begin() {
+    this.audio.start(); this.#blank(); const tier = this.meta.d.tier; this.prevBest = this.meta.d.best; this.seed = this.seedFn(); this.state = 'birth'; this.t = 0; this.viewS = -150; this.scale.snap(1); this.fall = new Fall({ tier, bonus: TIERS[tier].gamma, immortal: true }); this.pace = clamp(Math.sqrt(this.fall.rate / 61), 1, 1.9); this.world.load(this.seed, this.pace, this); this.fall.s = 0;
+    this.pack = []; this.lead = this.pool[0].m; this.lead.pos.set(0, 0, 0); this.birth.k = 0; this.birth.pos.set(-34, 46, -170); this.beat = 0; this.dir.to('birth', 0.5, ease.outCubic); this.ui.birth(this.meta.view(tier)); this.audio.mode('fall'); this.audio.play('streak'); this.first = !this.meta.d.seenIntro;
+  }
+  #join(p, clock, x = 0, y = 0, z = 0) { p.live = true; p.clock = clock; p.m.group.visible = p.t.mesh.visible = true; p.t.clear(); p.m.scale.snap(0.001).kick(9); p.dx.snap(x); p.dy.snap(y); p.z.snap(z); p.m.pos.set(x, y, z); p.m.mood = 'calm'; p.in = 0; return p; }
+  #birth(dt) {
+    const b = this.birth, d = 2.5, prev = b.k; this.t += dt; b.k = Math.min(1, this.t / d); const k = b.k, hit = 0.46, turn = 0.76; this.viewS = lerp(-150, 0, k); const from = V(-34, 46, -170), at = V(-5, 7, -34);
+    if (k < hit) { const q = (k / hit) ** 1.5, last = b.pos.clone(); b.pos.lerpVectors(from, at, q); for (let i = 0; i < 6; i++) { const p = last.clone().lerp(b.pos, i / 6); this.fx.emit({ x: p.x, y: p.y, s: this.viewS - p.z, vs: 60, color: i % 2 ? '#fff6df' : '#ffcf8a', size: 1.0, grow: -1.4, life: 0.5, glow: 3 }); } this.fx.emit({ x: b.pos.x, y: b.pos.y, s: this.viewS - b.pos.z, vs: 60, color: '#ffffff', size: 3.4, life: 0.05, glow: 6, shape: SHAPE.STAR }); }
+    else {
+      if (this.beat < 1) { this.beat = 1; const s = this.viewS + 34; this.audio.play('collide'); this.dir.shake(0.8); this.dir.punch(60, 6, 0.4); this.flashW = 0.65; this.fx.burst(70, at.x, at.y, s, { speed: 60, colors: ['#fff6df', AMBER, CORAL, '#8d7dff'], shape: SHAPE.STREAK, size: 0.24, life: 1.0, fwd: 70, glow: 2.4 }); for (let i = 0; i < 3; i++) this.fx.emit({ x: at.x, y: at.y, s, vs: 60, color: [CREAM, CORAL, '#8d7dff'][i], shape: SHAPE.RING, size: 1, grow: 46 - i * 12, life: 0.8, glow: 1.5 });
+        const p = this.#join(this.pool[0], new Clock(0.5)); p.m.u.uBody.value.set('#b9a5ff'); p.m.u.uRim.value.set('#6a5cff'); this.lead = p.m; }
+      const q = ease.outCubic((k - hit) / (1 - hit)), p = this.pool[0]; b.pos.lerpVectors(at, V(), q); p.m.pos.copy(b.pos); p.m.pos.y += Math.sin(q * Math.PI) * 1.2;
+      if (this.beat < 2 && k > turn) { this.beat = 2; const s = this.viewS - p.m.pos.z; p.m.u.uBody.value.set('#fff3dc'); p.m.u.uRim.value.set(RIMS[0]); p.m.u.uHit.value = 1; p.m.pop(1.2); p.m.startle(1.2); this.audio.play('pop'); this.audio.play('sibling');
+        this.fx.burst(26, p.m.pos.x, p.m.pos.y, s, { speed: 15, colors: ['#b9a5ff', '#fff6df'], size: 0.3, life: 0.8, fwd: 60 }); this.fx.emit({ x: p.m.pos.x, y: p.m.pos.y, s, vx: 40, vy: 24, vs: 120, color: '#8fd8ff', shape: SHAPE.STREAK, size: 0.4, life: 1, drag: 0, glow: 2 });
+        p.clock = new Clock(); this.pack = [p]; for (let i = 1; i <= SHOWER; i++) { const c = this.#join(this.pool[i], new Clock(), p.m.pos.x, p.m.pos.y, p.m.pos.z); c.dx.kick(SLOTS[i - 1][0] * 9); c.dy.kick(6 + i * 3); this.pack.push(c); } this.dir.to('chase', 1.15, ease.inOut, 1.2); }
+    }
+    if (k >= 1) this.#fallNow();
+  }
+  #fallNow() { if (this.beat < 2) { this.beat = 1; this.t = 2.5 * 0.77; this.fx.live.forEach((p) => { p.life = 0; }); const p = this.pool[0]; this.#join(p, new Clock()); this.lead = p.m; p.m.u.uBody.value.set('#fff3dc'); p.m.u.uRim.value.set(RIMS[0]); this.pack = [p]; for (let i = 1; i <= SHOWER; i++) this.pack.push(this.#join(this.pool[i], new Clock())); this.beat = 2; this.dir.to('chase', 0.35); }
+    this.state = 'fall'; this.viewS = 0; this.fall.s = 0; this.lead.pos.set(0, 0, 0); this.x = 0; this.ui.play(this); if (this.first) this.ui.intro(); }
+  skip() { if (this.state === 'birth' && this.t > 0.25) this.#fallNow(); }
+
+  // ----------------------------------------------------- what props call ----
+  sfx(n, o) { this.audio.play(n, o); }
+  arp(kind) { this.rideN++; this.audio.play('ride', { i: (this.rideN * (kind === 'radio' ? 2 : 1)) % 11, pan: Math.sin(this.rideN) * 0.4 }); }
+  #pan(x) { return clamp((x - this.lead.pos.x) / 12, -0.8, 0.8); }
+  spark(n) { this.meta.earn(n); this.runSparks += n; this.ui.sparks(this.meta.d.sparks, n); }
+  #chain(n) { const was = this.chain.phased; this.chain.add(n); if (!was && this.chain.phased) { this.ui.say('phased', 'nothing can touch you', 'teal'); this.audio.play('launch'); this.dir.punch(30, 2); this.lead.pop(1); } }
+  reward(px, name, t, { spark = 0, glitch = 0, hit = 0, chain = 1 } = {}) {
+    this.fall.boost(px * this.chain.mult); this.#chain(chain); this.audio.play('note', { i: this.chain.n - 1, pan: this.#pan(t.x) }); if (hit) this.audio.play('thump'); this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(26 + px * 0.35, 1.5 + hit * 5, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
+    this.lead.pop(0.5 + hit); this.lead.mood = 'joy'; this.joy = 0.7; this.glitch = Math.max(this.glitch, glitch); if (glitch) this.audio.play('glitch'); if (spark) this.ui.sparks(this.meta.d.sparks, spark); this.ui.word(name, t.x, t.y + 2.2, t.s, spark ? 'gold' : ''); this.heat = 1;
+  }
+  collectIon(x, s, i) {
+    this.fall.boost(5 * this.chain.mult); this.ionN = (this.ionN || 0) + 1; if (this.ionN % 4 === 0) this.#chain(1); else if (this.chain.n) this.chain.t = Math.max(this.chain.t, 2.2); this.audio.play('ion', { i, pan: this.#pan(x) }); this.lead.sx.kick(1.1); this.heat = Math.max(this.heat || 0, 0.5);
+    this.fx.burst(4, x, 0, s, { speed: 9, colors: [TEAL, '#eafff6'], size: 0.2, life: 0.4, fwd: this.fall.rate * 0.95 }); this.fx.emit({ x, y: 0, s, vs: this.fall.rate * 0.97, color: TEAL, shape: SHAPE.RING, size: 0.8, grow: 9, life: 0.28, glow: 1.2 });
+  }
+  magnet(x, pull) { this.pull = { x, k: pull }; }
+  surfStart(kind) { this.audio.play('launch'); this.dir.punch(24, 2); this.#chain(1); }
+  ride(dt, gain) { this.fall.boost(gain * dt * this.chain.mult); this.rideT += dt; this.riding = 0.15; this.heat = Math.max(this.heat || 0, 0.7); if (this.rideT > 0.55) { this.rideT = 0; this.#chain(1); } this.chain.t = Math.max(this.chain.t, Chain.WINDOW * 0.9); }
+  launch(name) { this.audio.play('launch'); this.dir.punch(38, 3); this.lead.pop(0.9); this.ui.word(name, this.lead.pos.x, 2.4, this.viewS + 6); }
+  hazard(px, name, t, colors) {
+    this.fx.burst(24, t.x, t.y, t.s, { speed: 20, colors, shape: SHAPE.CHIP, size: 0.4, life: 1.1, fwd: this.fall.rate, glow: 0.9 });
+    if (this.chain.phased) { this.audio.play('smash'); this.dir.shake(0.4); this.dir.punch(40, 3); this.fall.boost(24); this.#chain(1); this.hitstop = 0.05; this.ui.word('straight through', t.x, t.y + 2, t.s, 'teal'); return; }
+    this.fall.slow(px); this.#endChain(this.chain.break()); this.audio.play('hazard'); this.dir.shake(0.85); this.dir.punch(-50, -5, 0.5 * Math.sign(this.lead.pos.x - t.x || 1)); this.glitch = Math.max(this.glitch, 0.5); this.danger = 1; this.hitstop = 0.09; this.lead.pop(-1.4); this.lead.startle(1.3); this.lead.worry = 1; this.ui.word(name, t.x, t.y + 2, t.s, 'bad');
+  }
+  graze(t) { this.audio.play('graze'); this.spark(1); this.#chain(1); this.ui.word('close', t.x, 1.8, this.viewS + 4, 'gold'); this.dir.shake(0.25); this.lead.startle(0.6); }
+  whoosh() { this.dir.shake(0.2); }
+  bolt(x, y, s, w = 1) { const o = V((Math.random() - 0.5) * 16, -34, 0); this.bolts.strike(() => V(x, y, this.viewS - s), () => V(x + o.x, y + o.y, this.viewS - s - 10), { life: 0.45, width: 0.4 * w, jag: 2.4 }); }
+  dig(name, t, quiet) {
+    if (!quiet) this.reward(56, name, t, { hit: 0.7, chain: 2 }); else this.ui.word(name, t.x, 2.4, t.s + 20);
+    if (this.fusionU() < 0.14) { this.spark(3); this.fall.boost(120); this.flashW = 0.8; this.audio.play('detect'); this.dir.shake(0.7); this.ui.say('spontaneous fusion', 'extremely unlikely. extremely real.', 'gold'); }
+  }
+  photo(caption) { this.wantPhoto = { caption, in: 0.12 }; }
+  adopt(x, y) {
+    const p = this.pool.find((q) => !q.live); if (!p || this.pack.length >= SHOWER_MAX) { this.reward(40, 'a stray, waving', { x, y, s: this.viewS }); return false; }
+    this.#join(p, new Clock(), x, y, 0); this.pack.push(p); p.m.startle(1); p.m.mood = 'joy'; this.audio.play('sibling', { pan: this.#pan(x) }); this.#chain(2); this.ui.word('+1 muon', x, y + 2, this.viewS, 'teal'); this.ui.pack(this.pack.length); this.dir.punch(22, 2); this.fx.burst(20, x, y, this.viewS, { speed: 12, colors: [TEAL, CREAM], size: 0.26, life: 0.8, fwd: this.fall.rate * 0.95 }); return true;
+  }
+  zap() {
+    if (this.state === 'birth') return this.skip(); if (!this.playing || this.zapCd > 0) return; const t = this.world.target(this), m = this.lead; this.zapCd = 0.24; m.pop(0.45);
+    if (!t) { this.audio.play('miss'); const o = V((Math.random() - 0.5) * 5, 1.5 + Math.random() * 2, -7); this.bolts.strike(() => m.pos, () => m.pos.clone().add(o), { life: 0.1, width: 0.16, color: '#7f74c9' }); return; }
+    this.audio.play('zap', { pan: this.#pan(t.x) }); this.bolts.strike(() => m.pos, () => V(t.x, t.y, this.viewS - t.s), { life: 0.26, width: 0.42 }); m.lookAt((t.x - m.pos.x) / 8, 0.3, 0.5); m.startle(0.4); this.dir.punch(-26, -1.5); this.lasso = { x: clamp(t.x, -X_LIMIT, X_LIMIT), t: 0.55, of: t }; this.fx.burst(12, t.x, t.y, t.s, { speed: 14, colors: ['#cabfff', '#ffffff'], shape: SHAPE.STREAK, size: 0.14, life: 0.35, fwd: this.fall.rate * 0.9, glow: 2.4 }); t.zapped(this);
+  }
+
+  // ------------------------------------------------------------ the fall ----
+  #endChain(n) { const pay = chainPay(n); if (pay) { this.spark(pay); this.ui.chainEnd(n, pay); } else if (n) this.ui.chainEnd(n, 0); }
+  #fall(dt, raw) {
+    const f = this.fall, L = this.lead, s0 = f.s, steer = this.input.read(); f.step(dt, depthM(f.s)); this.viewS = f.s; const d = f.s - s0;
+    // Lateral: quick to answer, a little heavy to stop.
+    const top = 25 + 7 * this.speedF; this.vx = damp(this.vx, steer * top, Math.abs(steer) > 0.05 ? 9 : 6.5, dt); this.x += this.vx * dt;
+    if (this.pull) { this.x = damp(this.x, this.pull.x, this.pull.k * (1 - 0.6 * Math.abs(steer)), dt); this.pull = null; }
+    if (this.lasso) { const o = this.lasso; o.t -= dt; o.x = clamp(o.of.x, -X_LIMIT, X_LIMIT); this.x = damp(this.x, o.x, 11, dt); if (o.t <= 0 || o.of.used && o.of.s < this.viewS) this.lasso = null; }
+    if (Math.abs(this.x) > X_LIMIT) { this.x = clamp(this.x, -X_LIMIT, X_LIMIT); this.vx *= 0.5; }
+    this.zapCd -= raw; const ended = this.chain.step(this.riding > 0 ? 0 : dt); if (ended) this.#endChain(ended); if (f.speed > f.birth + 60) this.tasks.complete('overclock'); this.riding = Math.max(0, (this.riding || 0) - dt);
+    // Layers and instruments.
+    const k = layerAt(f.s); if (k !== this.shown) { this.shown = k; if (k !== 4 && k !== 5) this.ui.layer(LAYERS[k], k, this.tasks); if (k > 0 && k < 5) { this.dir.punch(24, 2); } if (k === 5) { this.audio.play('splash'); this.dir.shake(0.7); this.ui.layer(LAYERS[k], k, this.tasks); } }
+    if (s0 < S.CLOUDS && f.s >= S.CLOUDS) { this.audio.play('strata'); this.dir.shake(0.3); }
+    for (const q of DETECTORS) { const at = q.s - (q.kind === 'lz' ? 3 : 7); if (s0 < at && f.s >= at) this.#detect(q); }
+    // Clocks. All of them, every frame, no exceptions.
+    for (const p of [...this.pack]) { p.clock.step(dt, f.gamma); if (!p.clock.alive && this.state === 'fall') this.#decay(p); }
+    if (this.state === 'fall' && f.s >= S.LZ + 20) this.#discover(); return d;
+  }
+  #detect(q) {
+    this.world.meet(q.s, this); this.audio.play('detect'); this.deepest = q; this.tasks.complete('detected'); this.spark(q.kind === 'lz' ? 20 : 1); this.#chain(2); this.dir.shake(0.35); this.lead.startle(1); this.lead.mood = 'joy'; this.joy = 1.6; this.ui.detected(q, this); if (q.kind === 'lz') return this.#discover();
+    this.orbitDir = this.x > 0 ? -1 : 1; this.orbitT = 2.35; this.slow = { t: 2.35, k: clamp(15 / (this.fall.rate * 2.35), 0.02, 0.25), then: () => this.playing && this.dir.to('chase', 0.75, ease.inOut) }; this.dir.to('orbit', 0.45, ease.outCubic); this.wantPhoto = { caption: `counted by ${q.label}`, in: 1.15 };
+  }
+  #ghosts(p, y) { // the products: an electron and two neutrinos carry on
+    const s = this.viewS - p.z, r = this.fall.rate; for (const [c, vx, vy, k] of [['#8fd8ff', -16, 11, 1], ['#b9a5ff', 14, 13, 1], [AMBER, 2, -4, 1.8]]) for (let i = 0; i < 9; i++) this.fx.emit({ x: p.x, y, s: s + i * 0.6, vx: vx * (1 + i * 0.05), vy: vy * (1 + i * 0.05), vs: r + 34, color: c, shape: SHAPE.STREAK, size: 0.2 * k, life: 1.8 - i * 0.12, drag: 0.15, glow: 2.4 });
+    this.fx.burst(34, p.x, y, s, { speed: 17, colors: [CREAM, CORAL, AMBER], size: 0.3, life: 1.1, fwd: r, drag: 2.6 }); for (const [g, l, c] of [[34, 0.7, CREAM], [16, 1.1, CORAL]]) this.fx.emit({ x: p.x, y, s, vs: r, color: c, shape: SHAPE.RING, size: 0.6, grow: g, life: l, glow: 1.6, drag: 0 });
+  }
+  #log(p) { const [us, lab] = p.clock.sample(this.fall.gamma); this.meta.record(us, lab); this.log.push({ us, lab }); }
+  #decay(p) {
+    this.#log(p); p.live = false; this.pack = this.pack.filter((q) => q !== p); this.#ghosts(p.m.pos, p.m.pos.y); p.m.group.visible = false; const was = p.m === this.lead; this.ui.pack(this.pack.length);
+    if (!was) { this.audio.play('pop', { pan: this.#pan(p.m.pos.x) }); this.ui.word(`${p.clock.life.toFixed(1)} µs`, p.m.pos.x, 1.6, this.viewS - p.m.pos.z); this.lead.lookAt(Math.sign(p.m.pos.x - this.lead.pos.x), 0.2, 0.7); this.pack.forEach((q) => { q.m.worry = 0.8; }); return; }
+    this.audio.play('decay'); this.dir.shake(0.4); this.graveX.copy(p.m.pos); this.flashW = 0.35;
+    if (this.pack.length) { // you are the next one
+      const n = this.pack.reduce((a, b) => (Math.abs(b.m.pos.x - this.x) < Math.abs(a.m.pos.x - this.x) ? b : a)); this.lead = n.m; this.x = n.m.pos.x; this.vx = 0; this.lasso = null; n.dx.snap(0); n.m.pop(0.8); n.m.startle(1.2); this.slow = { t: 0.85, k: 0.16 }; this.audio.play('handoff'); this.ui.handoff(p.clock.life, this.pack.length); this.ui.follow = 0.9; this.dir.punch(-20, 2); return;
+    }
+    this.state = 'decay'; this.t = 0; this.after = this.fall.rate; this.#endChain(this.chain.break()); this.ended = 'decay'; this.lead = p.m; this.dir.to('decay', 0.9, ease.outCubic); this.ui.hush();
+  }
+  #decayed(dt) { this.t += dt; this.after = damp(this.after, 0, 5.5, dt); this.viewS += this.after * dt; this.graveX.z = 0; if (this.t > 1.9 && this.state === 'decay') { this.state = 'receipt'; this.meta.d.seenIntro = true; this.meta.save(); this.ui.receipt(this.summary()); } }
+  quit() { if (this.playing || this.state === 'birth') { this.pack.forEach((p) => this.playing && this.#log(p)); this.toTitle(); } else this.toTitle(); }
+  #discover() {
+    const L = this.lead; this.pack.forEach((p) => this.#log(p)); this.state = 'discover'; this.t = 0; this.ended = 'lz'; this.homeS = this.viewS; this.#endChain(this.chain.break()); this.omg = this.meta.isMax; if (this.omg && !this.meta.d.discovered) { this.meta.d.discovered = true; this.meta.save(); } this.meta.d.seenIntro = true; this.meta.save(); this.audio.mode('discover'); this.ui.hush(); this.orbitDir = 1; this.orbitT = 4; this.dir.to('orbit', 1.4, ease.inOut); this.flashW = 0.5; this.beat = 0; this.wantPhoto = { caption: 'LZ. impossible.', in: 2.2 };
+    this.dur = this.omg ? 33 : 22; this.pack.forEach((p) => { p.m.mood = 'joy'; });
+  }
+  #epilogue(dt) {
+    const t = (this.t += dt); if (t > 4 && this.beat < 1) { this.beat = 1; this.dir.to('rise', 2.6, ease.inOut); this.ui.epilogue(this.omg, this.summary()); }
+    if (t > 4) { this.rise = ease.inOut(sat((t - 4) / (this.dur - 9))); const q = this.rise; this.viewS = lerp(this.homeS, -120, q < 0.35 ? lerp(0, 0.42, q / 0.35) : lerp(0.42, 1, (q - 0.35) / 0.65)); }
+    this.pack.forEach((p) => { p.m.pos.z = this.viewS - this.homeS + (p.m === this.lead ? 0 : p.z.x); p.m.group.visible = p.m.pos.z > -400; p.t.mesh.visible = false; });
+    if (t > this.dur && this.state === 'discover') { this.state = 'receipt'; this.ui.receipt(this.summary()); }
+  }
+  summary() {
+    const f = this.fall, us = this.log.reduce((a, b) => a + b.us, 0), best = this.log.reduce((a, b) => (b.us > a.us ? b : a), { us: 0, lab: 0 }), d = ended(this.ended, f.s), prev = this.prevBest, record = f.s > prev;
+    if (record) { this.meta.d.best = Math.max(this.meta.d.best, f.s); this.meta.save(); }
+    return { log: this.log, total: us, best, peak: f.peak, s: f.s, deepest: this.deepest, tasks: this.tasks, sparks: this.runSparks, bank: this.meta.d.sparks, chain: this.chain.best, photos: this.photos, lz: this.ended === 'lz', lives: this.meta.d.lives, prev, record, d };
+  }
+
+  // ------------------------------------------------------------ one frame ----
+  /** Advance by `raw` seconds. No wall clock in here, so tests can drive it. */
+  update(raw) {
+    this.time += raw; const st = this.state; this.speedF = clamp(inv(48, 340, this.fall.rate), 0, 1) * (st === 'title' ? 0 : 1); let k = 1; if (this.slow) { this.slow.t -= raw; k = this.slow.k; if (this.slow.t <= 0) { this.slow.then?.(); this.slow = null; k = 1; } }
+    if (st === 'decay') k = lerp(0.3, 0.75, sat(this.t / 2)); this.hitstop -= raw; const ts = this.scale.step(raw, k) * (this.hitstop > 0 ? 0.05 : 1), dt = raw * clamp(ts, 0.01, 1); this.dt = dt; U.uTime.value = this.time;
+    if (st === 'title') { this.viewS += this.fall.rate * dt * 0.25; if (this.viewS > 60) this.viewS = -60; } else if (st === 'birth') this.#birth(raw); else if (st === 'fall') this.#fall(dt, raw); else if (st === 'decay' || (st === 'receipt' && this.ended === 'decay')) this.#decayed(dt); else if (st === 'discover') this.#epilogue(raw);
+    this.#actors(dt, raw); if (this.state !== 'discover' || this.t < 4) this.world.update(dt, this); else { this.world.live.forEach((t) => t.root.position.setZ(t.z(this))); this.world.land.update(raw, this); this.world.rocks.update(this.viewS); this.world.dets.forEach((d) => d.update(raw, this)); }
+    U.uSquash.value = lerp(1, 0.5, this.speedF); U.uLamp.value = damp(U.uLamp.value, 1 + 0.6 * (this.heat || 0), 8, raw); U.uLampPos.value.copy(this.lead.pos).add(V(0, 0.8, -2.5));
+    this.heat = damp(this.heat || 0, 0, 2.4, raw); this.glitch = damp(this.glitch, 0, 5, raw); this.danger = damp(this.danger, 0, 2.2, raw); this.flashW = damp(this.flashW || 0, 0, 5, raw);
+    this.fx.update(dt, this.viewS); this.dir.update(raw, this, this.aspect); this.bolts.update(raw, this.cam); this.sky.update(this.viewS, this.cam, this.h || 720, raw);
+    const un = this.under, L = layerAt(this.viewS); this.moteC ??= MOTE[0].clone(); this.moteC.lerp(un > 0.5 ? MOTE[this.viewS > S.ICE && this.viewS < S.ROCK ? 2 : 3] : L < 2 ? MOTE[0] : MOTE[1], 1 - Math.exp(-raw * 2)); this.motes.update(this.viewS, st === 'title' || this.state === 'receipt' ? 2 : this.fall.rate * (dt / raw), 0.35 + 0.55 * this.speedF, this.moteC, this.cam.position.x * 0.8);
+    this.#grade(raw); const near = sat(1 - this.pack.length / 3); this.audio.update({ speed: st === 'fall' ? this.speedF : 0, under: un, ride: this.riding > 0 && this.playing ? 0.5 + 0.5 * this.speedF : 0, quiet: this.paused ? 1 : this.slow && this.playing ? 0.75 : st === 'decay' ? 0.8 : st === 'title' ? 0.25 : 0, worry: near });
+    this.ui.frame(this, raw); if (this.wantPhoto) { this.wantPhoto.in -= raw; if (this.wantPhoto.in <= 0) this.snap = this.wantPhoto, this.wantPhoto = null; }
+  }
+  #actors(dt, raw) {
+    const L = this.lead, on = this.state === 'fall' || this.state === 'birth' || this.state === 'title' || this.state === 'discover', steer = this.playing ? clamp(this.vx / 26, -1, 1) : 0; this.joy = (this.joy || 0) - raw;
+    let slot = 0; for (const p of this.pack) {
+      const lead = p.m === L, m = p.m; if (this.state === 'fall') { p.in += dt; if (lead) { p.z.step(raw, 0); p.dy.step(raw, 0); m.pos.set(this.x, p.dy.x + Math.sin(this.time * 2.1) * 0.10, p.z.x); } else { const q = SLOTS[slot++ % SLOTS.length]; const w = this.time * 0.9 + p.i * 1.9; p.dx.step(raw, this.x + q[0] - this.vx * 0.055 * (1 + slot * 0.25) + Math.sin(w) * 0.5); p.dy.step(raw, q[1] + Math.sin(w * 1.4) * 0.35); p.z.step(raw, q[2] + Math.cos(w * 0.8) * 0.7); m.pos.set(p.dx.x, p.dy.x, p.z.x); } }
+      if (this.state === 'birth' && !lead) { const q = SLOTS[slot++]; p.dx.step(raw, q[0]); p.dy.step(raw, q[1]); p.z.step(raw, q[2]); m.pos.set(p.dx.x, p.dy.x, p.z.x + L.pos.z * 0.9); }
+      if (this.joy <= 0 && m.mood === 'joy' && this.state === 'fall') m.mood = 'calm'; const age = p.clock.age; m.worry = damp(m.worry, this.playing ? 0.55 * smooth(3, 8, age) + (this.pack.length === 1 ? 0.25 : 0) : 0, 1.2, raw); m.focus = damp(m.focus, this.riding > 0 || this.speedF > 0.7 ? 1 : 0, 3, raw);
+      m.update(raw, this.cam.position, { steer: lead ? steer : steer * 0.7, speed: this.state === 'title' ? 0.02 : this.speedF, heat: (this.heat || 0) * (lead ? 1 : 0.5) + (this.chain.phased ? 0.7 : 0), idle: this.state === 'title' }); if (on && this.state !== 'discover') p.t.update(dt, m.pos.x, m.pos.y, this.viewS - m.pos.z, 1, 0.8 + 0.5 * (this.heat || 0) + (this.chain.phased ? 0.7 : 0)); p.t.u.k.value = damp(p.t.u.k.value, this.state === 'title' ? 0.35 : 1, 3, raw);
+    }
+    for (const p of this.pool) if (!p.live && p.t.mesh.visible) { const k = p.t.u.k; k.value = damp(k.value, 0, 4, raw); if (k.value < 0.02) { p.t.mesh.visible = false; k.value = 1; } }
+    if (this.chain.phased && this.playing) for (let i = 0; i < 2; i++) this.fx.emit({ x: L.pos.x + (Math.random() - 0.5) * 1.6, y: L.pos.y + (Math.random() - 0.5) * 1.6, s: this.viewS + 0.5, vs: this.fall.rate * 0.7, color: i ? TEAL : '#d8fff4', shape: SHAPE.STREAK, size: 0.12, life: 0.4 });
+  }
+  #grade(dt) {
+    const u = this.post.u, d = (k, v, r = 5) => { u[k].value = damp(u[k].value, v, r, dt); }, sp = this.playing ? this.speedF : 0, slow = this.slow ? 0.25 : 1, calm = this.dir.calm ? 0.4 : 1, v = V(0, 0, -900).project(this.cam); u.time.value = this.time;
+    if (v.z < 1 && Math.abs(v.x) < 2) { u.vp.value.x = damp(u.vp.value.x, v.x * 0.5 + 0.5, 8, dt); u.vp.value.y = damp(u.vp.value.y, v.y * 0.5 + 0.5, 8, dt); } d('speed', (sp ** 1.5 * 0.62 + (this.riding > 0 ? 0.15 : 0) + (this.chain.phased ? 0.1 : 0)) * slow * calm); d('doppler', this.playing ? 0.12 + 0.75 * sp : 0, 3); u.glitch.value = this.glitch * calm; d('fringe', 0.35 + 0.8 * sp + this.danger); d('bloom', 0.42 + 0.22 * (this.heat || 0)); u.danger.value = this.danger * 0.8;
+    const o = this.dir.out; d('dof', o.dof, 6); u.focus.value = o.focus; u.white.value = Math.min(0.85, (this.flashW || 0) * calm); d('bars', this.aspect > 1.3 && (this.state === 'birth' || this.state === 'discover' || (this.slow?.then && this.playing)) ? 0.11 : 0, 5); d('sat_', this.state === 'receipt' && this.ended === 'decay' ? 0.62 : this.state === 'decay' ? 0.8 : 1, 1.6); d('fade', this.paused ? 0.45 : this.state === 'receipt' ? 0.34 : 0, 5); d('expo', 1.02, 3);
+  }
+  resize(w, h, scale) { this.w = w; this.h = h * scale; this.cssH = h; this.aspect = w / h; U.uPx.value = Math.max(1, (h * scale) / 760); this.post.size(w, h, scale); }
+  render() { this.post.render(this.scene, this.cam); if (this.snap) { this.photos.push(this.ui.polaroid(this.renderer.domElement, this.snap.caption, this)); this.snap = null; this.audio.play('snap'); this.flashW = Math.max(this.flashW, 0.3); } }
+}
+const ended = (how, s) => (how === 'lz' ? 'reached LZ, 700 m of rock overhead' : s < S.GROUND ? `${Math.max(0, altitudeKm(s)).toFixed(1)} km up` : `${Math.round(depthM(s))} m underground`);

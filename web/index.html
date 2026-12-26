@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>two microseconds</title>
+<meta name="claude:search" content="Two Microseconds is a browser game about the brief life of a muon. You fall from the edge of space through auroras, clouds, ice and rock toward a dark matter detector, steering left and right and lassoing the sky with lightning before your clock runs out. Built with three.js; plays with keyboard, touch or gamepad.">
+<meta name="description" content="The (brief) life of a muon. A small, strange, physically honest game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#171226">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171226'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23fff3dc'/%3E%3Cpath d='M13 14v4M19 14v4' stroke='%23171226' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="gl" aria-label="two microseconds, a game"></canvas>
+<div id="ui">
+  <div id="words" aria-hidden="true"></div>
+
+  <section id="hud" hidden>
+    <div id="clock"><b id="us">0.00</b><i>µs</i>
+      <svg id="curve" viewBox="0 0 150 34" aria-hidden="true"><path id="cv-all"/><path id="cv-past"/><circle id="cv-dot" r="2.6"/></svg>
+      <div id="surv"></div><div id="pack" aria-hidden="true"></div></div>
+    <svg id="rule" aria-hidden="true"></svg>
+    <div id="alt" aria-hidden="true"></div>
+    <div id="tr"><span id="sparks"></span><button id="b-pause" aria-label="pause">II</button></div>
+    <div id="chain" aria-hidden="true"><b></b><i></i></div>
+    <div id="gam"></div>
+  </section>
+
+  <div id="card" aria-live="polite"></div>
+  <div id="say" aria-live="polite"></div>
+  <div id="hint" aria-live="polite"></div>
+  <ul id="notes" aria-live="polite"></ul>
+  <figure id="photo" hidden></figure>
+  <div id="epi" aria-live="polite"></div>
+
+  <section id="title" class="scr" hidden>
+    <h1>two<br>micro&shy;seconds</h1>
+    <p class="sub">the (brief) life of a muon</p>
+    <p class="tag">you can’t slow a muon down.<br>only the sky can speed you up.</p>
+    <button id="b-fall" class="go">fall</button>
+    <p class="from"><button id="b-origin" class="ln"></button></p>
+    <p class="how" id="how"></p>
+    <footer>made with Claude Code by Lawrence Lee, with support from Tova Holmes<br>University of Tennessee, Knoxville</footer>
+  </section>
+
+  <section id="receipt" class="scr" hidden></section>
+  <section id="shop" class="scr" hidden></section>
+  <section id="pause" class="scr" hidden>
+    <h2>paused</h2><p class="sub">the universe can wait</p>
+    <ul id="list"></ul>
+    <p class="row"><button id="b-resume" class="go">resume</button><button id="b-quit" class="ln">give up, back to title</button></p>
+    <p class="row small"><button id="b-mute" class="ln"></button><button id="b-calm" class="ln"></button><button id="b-full" class="ln">fullscreen</button></p>
+  </section>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

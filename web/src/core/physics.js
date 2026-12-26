@@ -78,3 +78,16 @@ export class Chain {
 }
 /** Sparks paid out for a finished chain. */
 export const chainPay = (n) => (n >= 24 ? 3 : n >= 14 ? 2 : n >= 7 ? 1 : 0);
+
+/** One muon's own clock. Every member of a shower carries one, and they all
+ *  tick at once; which stops first is luck. */
+export class Clock {
+  constructor(u = Math.random()) { this.life = drawLifetime(u); this.age = 0; this.lab = 0; this.alive = true; }
+  step(dt, gamma) {
+    if (!this.alive) return; this.age += dt / SECONDS_PER_US; this.lab += (gamma * dt) / SECONDS_PER_US;
+    if (this.age >= this.life) { this.lab *= this.life / this.age; this.age = this.life; this.alive = false; }
+  }
+  /** Proper lifetime and the lab lifetime it implies at the average γ lived.
+   *  Runs that end early log the full draw, so the mean stays unbiased. */
+  sample(gamma = 3) { return [this.life, this.life * (this.age > 1e-3 ? this.lab / this.age : gamma)]; }
+}
