@@ -1,6 +1,7 @@
 // The one plot: every muon you have ever been, and the law they obey.
 // Tufte rules: no frame, no grid, no legend; the axis spans only the data;
 // the curve and the mean are labelled where they are.
+import { S, railFrac } from '../core/atmos.js';
 import { TAU_US } from '../core/physics.js';
 const f = (v) => v.toFixed(1);
 export function lifetimes(all, now, avg) {
@@ -16,6 +17,19 @@ export function lifetimes(all, now, avg) {
   const lx = 5.2; h += `<text x="${f(x(lx))}" y="${f(y(ex(lx)) - 9)}" style="fill:#ffb03a">expected, mean 2.2 µs</text>`;
   const far = Math.min(Math.max(...all, 2.2), last); h += `<line x1="${f(x(0))}" x2="${f(x(far))}" y1="${base + 5}" y2="${base + 5}" stroke="#efe7d6" stroke-width="1"/>`; for (const u of [0, 2.2, 5, 10]) if (u <= far + 0.01) h += `<line x1="${f(x(u))}" x2="${f(x(u))}" y1="${base + 5}" y2="${base + 9}" stroke="#efe7d6"/><text x="${f(x(u))}" y="${base + 21}" text-anchor="${u ? 'middle' : 'start'}">${u === 10 || u === 5 ? u : u || '0'}${u === (far >= 10 ? 10 : far >= 5 ? 5 : 2.2) ? ' µs' : ''}</text>`;
   if (over) h += `<text x="${W - 6}" y="28" text-anchor="end" class="q">${over} beyond</text>`;
-  h += `<text x="${L}" y="13">${n} muon${n > 1 ? 's' : ''}</text><text x="${L}" y="28" class="q">mean ${avg.toFixed(2)} µs</text>`; if (mine.some(Boolean)) h += `<text x="${W - 6}" y="13" text-anchor="end" class="c">this run</text>`;
+  h += `<text x="${L}" y="13">${n} muon${n > 1 ? 's' : ''}</text><text x="${L}" y="28" class="q">mean life ${avg.toFixed(2)} µs</text>`; if (mine.some(Boolean)) h += `<text x="${W - 6}" y="13" text-anchor="end" class="c">this run</text>`;
+  s.innerHTML = h; return s;
+}
+
+/** Two falls through one sky: where each was, by Earth's clock. Range axes,
+ *  named lines, and the only two depths anybody asks about. */
+export function falls(a, b, narrow) {
+  const NS = 'http://www.w3.org/2000/svg', W = narrow ? 350 : 480, H = narrow ? 230 : 300, L = 58, R = 52, T = 12, B = 34, s = document.createElementNS(NS, 'svg'), end = (p) => p[p.length - 1] ?? [0, 0], tm = Math.max(end(a)[0], end(b)[0], 0.5);
+  s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'plot'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'Depth against time for both of you');
+  const deep = Math.max(railFrac(end(a)[1]), railFrac(end(b)[1]), 0.08), x = (t) => L + (t / tm) * (W - L - R), y = (q) => T + (railFrac(q) / deep) * (H - T - B), line = (p, c) => `<path d="${p.map(([t, q], i) => `${i ? 'L' : 'M'}${f(x(t))} ${f(y(q))}`).join('')}" fill="none" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  let h = '', last = -99; for (const [q, n] of [[0, '100 km'], [S.MESO, '85'], [S.STRATO, '50'], [S.TROPO, '12'], [S.GROUND, 'ground'], [S.LZ, 'LZ']]) if (railFrac(q) <= deep + 0.001 && y(q) - last > 15) { last = y(q); h += `<line x1="${L - 10}" x2="${L - 5}" y1="${f(y(q))}" y2="${f(y(q))}" stroke="#efe7d6"/><text x="${L - 14}" y="${f(y(q) + 4)}" text-anchor="end">${n}</text>`; }
+  h += `<line x1="${L - 5}" x2="${L - 5}" y1="${T}" y2="${H - B}" stroke="#efe7d6" opacity=".5"/>`; const step = [0.5, 1, 2, 5, 10, 20, 50, 100].find((k) => tm / k <= 5) ?? 200, base = H - B + 6; h += `<line x1="${L}" x2="${f(x(tm))}" y1="${base}" y2="${base}" stroke="#efe7d6" opacity=".5"/>`; for (let t = 0; t <= tm; t += step) h += `<line x1="${f(x(t))}" x2="${f(x(t))}" y1="${base}" y2="${base + 4}" stroke="#efe7d6"/><text x="${f(x(t))}" y="${base + 18}" text-anchor="middle">${t}${t + step > tm ? ' µs on Earth' : ''}</text>`;
+  let ya = y(end(a)[1]) + 4, yb = y(end(b)[1]) + 4; if (Math.abs(ya - yb) < 15 && Math.abs(x(end(a)[0]) - x(end(b)[0])) < 46) { const m = (ya + yb) / 2, up = ya <= yb ? 1 : -1; ya = m - 7.5 * up; yb = m + 7.5 * up; }
+  for (const [p, c, n, Y] of [[b, '#ff9ddf', 'them', yb], [a, '#ffc06a', 'you', ya]]) if (p.length) h += `${line(p, c)}<circle cx="${f(x(end(p)[0]))}" cy="${f(y(end(p)[1]))}" r="3" fill="${c}"/><text x="${f(x(end(p)[0]) + 8)}" y="${f(Y)}" style="fill:${c};opacity:1">${n}</text>`;
   s.innerHTML = h; return s;
 }

@@ -9,20 +9,21 @@ import { FACTS, INVENTED, readTime, tell } from '../core/facts.js';
 import { COURSE, EXPERIMENTS, LESSONS } from '../core/experiments.js';
 import { drawing } from './drawings.js';
 import { sat } from '../core/math.js';
-import { lifetimes } from './plot.js';
+import { falls, lifetimes } from './plot.js';
 
 const $ = (q) => document.querySelector(q), NS = 'http://www.w3.org/2000/svg';
 const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 const svg = (t, a, s) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (s != null) e.textContent = s; return e; };
 const v3 = new THREE.Vector3(), CW = 150, CH = 34, CMAX = 7;
 const SEC = 9, HZ = 10;
-const PAGES = ['title', 'receipt', 'shop', 'pause', 'physics', 'exp', 'settings'];
+const PAGES = ['title', 'receipt', 'shop', 'pause', 'physics', 'exp', 'settings', 'race'];
+const height = (s) => (s < S.GROUND ? altitudeKm(s) : -depthM(s) / 1000), gap = (km) => (km < 0.995 ? `${Math.round(km * 1000)} m` : `${km < 10 ? km.toFixed(1) : Math.round(km)} km`);
 const cx = (us) => (Math.min(us, CMAX) / CMAX) * CW, cy = (us) => 3 + (1 - survival(us)) * (CH - 5);
 const curve = (to) => { let d = ''; for (let i = 0; i <= 40; i++) { const u = (to * i) / 40; d += `${i ? 'L' : 'M'}${cx(u).toFixed(1)} ${cy(u).toFixed(1)}`; } return d; };
 
 export class UI {
   constructor() {
-    this.t = {}; this.stack = []; this.wordsL = []; this.e = Object.fromEntries(['hud', 'us', 'pack', 'alt', 'sparks', 'speed', 'chain', 'card', 'say', 'hint', 'notes', 'photo', 'epi', 'title', 'receipt', 'shop', 'pause', 'rule', 'list', 'fact', 'physics', 'exp', 'settings', 'you', 'ask'].map((i) => [i, $('#' + i)]));
+    this.t = {}; this.stack = []; this.wordsL = []; this.e = Object.fromEntries(['hud', 'us', 'pack', 'alt', 'sparks', 'speed', 'chain', 'card', 'say', 'hint', 'notes', 'photo', 'epi', 'title', 'receipt', 'shop', 'pause', 'rule', 'list', 'fact', 'physics', 'exp', 'settings', 'you', 'ask', 'race', 'foe', 'foeat'].map((i) => [i, $('#' + i)]));
     $('#cv-all').setAttribute('d', curve(CMAX)); this.past = $('#cv-past'); this.dot = $('#cv-dot'); this.cb = this.e.chain.querySelector('b'); this.ci = this.e.chain.querySelector('i'); this.words = $('#words'); this.sb = $('#sp-b'); this.sd = $('#sp-d'); this.sl = $('#sp-t line'); this.sp = $('#sp-t path'); this.sc = $('#sp-t circle'); this.trace = []; this.digits = 4;
   }
   /** Scheduled on the game's clock, so captions pause when it does. */
@@ -39,22 +40,24 @@ export class UI {
   birth(t) { this.#clear(); this.#show('hud'); this.e.hud.style.visibility = 'hidden'; this.#note('say', t.name, t.energy, 'org', 2.1); }
   #note(k, h, p, cls, sec) { const e = this.e[k]; if (k === 'say' && !/det|org/.test(cls)) this.e.card.innerHTML = ''; e.className = cls || ''; e.innerHTML = ''; if (h) e.append(el(k === 'card' ? 'h2' : 'b', '', h)); if (p) e.append(el('p', '', p)); this.#after(k, sec, () => { e.classList.add('out'); this.#after(k, 0.6, () => { e.innerHTML = ''; e.className = ''; }); }); }
   say(h, p, cls) { this.#note('say', h, p, cls, 2.1); }
-  play(g) { this.e.hud.style.visibility = ''; this.#rule(); this.pack(g.pack.length, true); this.last = {}; this.digits = betaDigits(g.fall.gamma); this.trace = []; this.traceT = 0; this.ev = null; }
+  play(g) { this.bare = !!g.duel; this.e.hud.style.visibility = ''; this.#rule(); this.pack(g.pack.length, true); this.last = {}; this.digits = betaDigits(g.fall.gamma); this.trace = []; this.traceT = 0; this.ev = null; }
   intro() { const T = this.isTouch, L = [[0.6, T ? 'hold ← →' : '← →'], [5.2, T ? 'tap to zap' : 'space to zap']]; L.forEach(([s, t], i) => this.#after('in' + i, s, () => this.hint(t, 4))); }
   hint(t, sec = 3) { const h = this.e.hint; h.innerHTML = ''; const p = el('p', '', t); h.append(p); this.#after('hint', sec, () => { p.classList.add('out'); this.#after('hint', 0.5, () => p.remove()); }); }
   fact(t, sec) { const f = this.e.fact; f.innerHTML = ''; const p = el('p', '', t); f.append(p); this.#after('fact', sec, () => { p.classList.add('out'); this.#after('fact', 0.5, () => p.remove()); }); }
   hush() { $('#ui').classList.remove('held'); for (const k in this.t) if (k.startsWith('in')) delete this.t[k]; this.e.hud.hidden = true; for (const k of ['card', 'hint', 'notes', 'fact']) this.e[k].innerHTML = ''; }
   pack(n, reset) { const p = this.e.pack; if (reset) p.innerHTML = ''; const live = [...p.children].filter((c) => !c.classList.contains('x')); for (let i = live.length; i < n; i++) p.append(el('s')); for (let i = n; i < live.length; i++) live[i].classList.add('x'); [...p.children].filter((c) => !c.classList.contains('x')).forEach((c, i) => c.classList.toggle('l', i === 0)); }
-  handoff(us, n) { this.#note('say', `${us.toFixed(1)} µs`, `${n} left`, '', 1.5); }
+  handoff(us, n) { this.#note('say', `lived ${us.toFixed(1)} µs`, `you’re the next one, ${n} left`, '', 1.7); }
+  /** The last one. Every number says what it is. */
+  lived(us, n, pay) { this.ev = null; this.#note('say', `you lived ${us.toFixed(1)} µs`, pay ? `and hit ${n} things in a row, +${pay} sparks` : '', '', 2.4); }
   detected(q, brief) { delete this.t.hint; delete this.t.fact; this.e.hint.innerHTML = this.e.fact.innerHTML = ''; this.#note('say', q.label, brief ? 'detected' : FACTS[q.kind], 'det', brief ? 3 : readTime(FACTS[q.kind])); }
-  layer(L, i, tasks) {
-    this.#note('card', L.name, '', '', 1.7); const n = this.e.notes, k = i === 0 ? 0 : i; n.innerHTML = '';
+  layer(L, i, tasks, bare) {
+    this.#note('card', L.name, '', '', 1.7); const n = this.e.notes, k = i === 0 ? 0 : i; n.innerHTML = ''; if (bare) return;
     TASKS.filter((t) => t.layer === k && !tasks.done.has(t.id)).forEach((t, j) => { const li = el('li', '', t.text); li.dataset.id = t.id; li.style.animationDelay = `${0.5 + j * 0.12}s`; n.append(li); });
     this.#after('notes', 7, () => { [...n.children].forEach((c) => c.classList.add('out')); this.#after('notes', 0.6, () => { n.innerHTML = ''; }); });
   }
-  task(t, tasks) { if (t.id === 'detected') return; const n = this.e.notes; let li = [...n.children].find((c) => c.dataset.id === t.id && !c.classList.contains('out')); if (!li) { li = el('li', '', t.text); n.append(li); } li.style.animationDelay = '0s'; requestAnimationFrame(() => li.classList.add('done')); this.#after('task' + t.id, 2.6, () => { li.classList.add('out'); this.#after('task' + t.id, 0.5, () => li.remove()); }); }
+  task(t, tasks) { if (t.id === 'detected' || this.bare) return; const n = this.e.notes; let li = [...n.children].find((c) => c.dataset.id === t.id && !c.classList.contains('out')); if (!li) { li = el('li', '', t.text); n.append(li); } li.style.animationDelay = '0s'; requestAnimationFrame(() => li.classList.add('done')); this.#after('task' + t.id, 2.6, () => { li.classList.add('out'); this.#after('task' + t.id, 0.5, () => li.remove()); }); }
   sparks(n, up) { const e = this.e.sparks; e.textContent = `${n} ✦`; if (up) { e.classList.remove('up'); void e.offsetWidth; e.classList.add('up'); } }
-  chainEnd(n, pay) { this.e.chain.className = ''; if (pay) this.say(`${n}×`, `+${pay} ✦`, 'gold'); this.cn = 0; }
+  chainEnd(n, pay) { this.e.chain.className = ''; if (pay) this.say(`${n} in a row`, `+${pay} sparks`, 'gold'); this.cn = 0; }
   scramble(hard) { if (!hard) return; const e = $('#ui'); e.classList.remove('zapped'); void e.offsetWidth; e.classList.add('zapped'); this.#after('zapped', 0.7, () => e.classList.remove('zapped')); }
   /** A word pinned to a place in the world. */
   word(text, x, y, s, cls = '', d = null) { const e = el('span', cls, text); this.words.append(e); this.wordsL.push({ e, x, y, s, t: 0 }); if (this.wordsL.length > 5) this.wordsL.shift().e.remove(); }
@@ -67,7 +70,7 @@ export class UI {
   #speed(g, dt) {
     const st = g.state, on = st === 'fall' || (st === 'birth' && g.beat >= 2) || st === 'decay' || (st === 'discover' && g.t < 5.2) || st === 'counted', e = this.e.speed; if (e.hidden === on) e.hidden = !on; if (!on) return;
     const L = (this.last ??= {}), f = g.fall, b = f.beta, D = this.digits, txt = percent(b, D); if (L.b !== txt) { L.b = txt; this.sb.textContent = txt; }
-    const v = this.ev; if (v) { v.t -= dt; if (v.t <= 0) this.ev = null; } const strata = depthM(g.viewS) > 0 ? strataAt(g.viewS) : ''; if (g.playing && L.st !== strata) { L.st = strata; this.rockT = strata ? 2.5 : 0; } this.rockT = (this.rockT || 0) - dt; const rock = !this.ev && g.playing && this.rockT > 0, cls = this.ev ? (this.ev.up ? 'up' : 'dn') : rock ? 'dn soft' : ''; if (L.sc !== cls) { L.sc = cls; e.className = cls; }
+    const v = this.ev; if (v) { v.t -= dt; if (v.t <= 0) this.ev = null; } const strata = depthM(g.viewS) > 0 ? strataAt(g.viewS) : ''; if (g.playing && L.st !== strata) { L.st = strata; this.rockT = strata ? 2.5 : 0; } this.rockT = (this.rockT || 0) - dt; if (st === 'decay') this.ev = null; const rock = !this.ev && g.playing && this.rockT > 0, cls = this.ev ? (this.ev.up ? 'up' : 'dn') : rock ? 'dn soft' : ''; if (L.sc !== cls) { L.sc = cls; e.className = cls; }
     const note = this.ev ? `${this.ev.why}<em>${this.ev.up ? '+' : '−'}${this.#delta(this.ev.d)}</em>` : rock ? strata : '<small>of light speed</small>'; if (L.sn !== note) { L.sn = note; this.sd.innerHTML = note; }
     this.traceT -= g.playing ? dt : 0; if (this.traceT > 0 && this.trace.length) return; this.traceT = 1 / HZ; if (g.playing || !this.trace.length) this.trace.push(b); if (this.trace.length > SEC * HZ) this.trace.shift();
     const lo = beta(gammaOf(SPEED.FLOOR, f.bonus)), hi = beta(gammaOf(SPEED.CAP * 0.62, f.bonus)), y = (q) => (24 - 22 * sat((q - lo) / (hi - lo))).toFixed(1), n = this.trace.length, x = (i) => (150 - (n - 1 - i) * (150 / (SEC * HZ - 1))).toFixed(1), y0 = y(beta(gammaOf(f.birth, f.bonus)));
@@ -75,9 +78,15 @@ export class UI {
   }
   /** Which one is you: said at the start, and again whenever it changes. */
   #you(g) { const e = this.e.you, k = g.playing ? sat(g.youT * 2.5) : 0; if (this.youK !== k) { this.youK = k; e.style.opacity = k; } if (!k) return; v3.copy(g.lead.pos); v3.y += 1.5; v3.project(g.cam); e.style.transform = `translate(${((v3.x * 0.5 + 0.5) * g.w).toFixed(1)}px,${((0.5 - v3.y * 0.5) * g.cssH).toFixed(1)}px)`; }
+  /** The other one: named where they are, and marked on the scale. */
+  #foe(g) {
+    const e = this.e.foe, r = g.rival, z = g.foeZ, on = z != null && z < -2.5; if (e.hidden === on) e.hidden = !on; if (on) { v3.copy(g.foe.m.pos); v3.y += 1.3; v3.project(g.cam); e.style.transform = `translate(${((v3.x * 0.5 + 0.5) * g.w).toFixed(1)}px,${((0.5 - v3.y * 0.5) * g.cssH).toFixed(1)}px)`; }
+    const a = this.e.foeat, s = g.playing && r ? r.at : null; if (a.hidden !== (s === null)) a.hidden = s === null; if (s === null) return; const y0 = railFrac(g.viewS) * this.H, y1 = railFrac(s) * this.H, y = Math.abs(y1 - y0) < 15 ? y0 + 15 * (s >= g.viewS ? 1 : -1) : y1, d = height(g.viewS) - height(s), t = `them<i>${gap(Math.abs(d))} ${d >= 0 ? 'ahead' : 'behind'}</i>`; if (this.last.foe !== t) { this.last.foe = t; a.innerHTML = t; }
+    a.style.top = `calc(${this.ruleTop ??= this.e.rule.getBoundingClientRect().top}px + ${y.toFixed(1)}px)`; a.style.setProperty('--dy', `${(y1 - y).toFixed(1)}px`);
+  }
   #rule() { const r = this.e.rule; r.innerHTML = ''; const H = r.clientHeight || 500; this.H = H; r.append(svg('line', { x1: 0, x2: 0, y1: 0, y2: H })); for (const [s, n] of [[0, '100 km'], [S.MESO, '85'], [S.STRATO, '50'], [S.TROPO, '12'], [S.GROUND, 'ground'], [S.LZ, 'LZ']]) { const y = railFrac(s) * H; r.append(svg('line', { x1: 0, x2: 5, y1: y, y2: y }), svg('text', { x: 9, y: y + 3.5 }, n)); } }
   frame(g, dt) {
-    this.#tick(dt); this.#words(g, dt); this.#speed(g, dt); this.#you(g); if (!g.playing) return; const L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, lead = g.pack.find((p) => p.m === g.lead), us = lead ? lead.clock.age : 0;
+    this.#tick(dt); this.#words(g, dt); this.#speed(g, dt); this.#you(g); this.#foe(g); if (!g.playing) return; const L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, lead = g.pack.find((p) => p.m === g.lead), us = lead ? lead.clock.age : 0;
     set('us', us.toFixed(2), (v) => { this.e.us.textContent = v; }); set('cx', cx(us).toFixed(1), () => { this.dot.setAttribute('cx', cx(us)); this.dot.setAttribute('cy', cy(us)); this.past.setAttribute('d', curve(Math.min(us, CMAX))); });
     const s = g.viewS, alt = s < S.GROUND ? altitudeKm(s) : 0, d = depthM(s); set('alt', s < S.GROUND ? `${alt < 12 ? alt.toFixed(1) : Math.round(alt)} km` : `−${Math.round(d)} m`, (v) => { this.e.alt.textContent = v; });
     this.e.alt.style.top = `calc(${this.e.rule.getBoundingClientRect ? (this.ruleTop ??= this.e.rule.getBoundingClientRect().top) : 0}px + ${(railFrac(s) * this.H).toFixed(1)}px)`;
@@ -96,7 +105,7 @@ export class UI {
     const left = el('div'), right = el('div');
     left.append(el('h2', '', r.lz ? 'LZ' : r.met ?? 'poof.'), el('p', 'lede', `Moving clocks run slow. ${r.lz || r.met ? 'The fall took' : 'Your longest life was'} ${r.trip.us.toFixed(1)} µs to you, ${r.trip.lab.toFixed(1)} µs on Earth.`));
     const dl = el('dl'), row = (k, v) => dl.append(el('dt', '', k), el('dd', '', v));
-    row('depth', `${km(r.s)}${r.record && r.prev ? ' <em>best</em>' : ''}`); row('lived', r.log.map((q) => q.us.toFixed(1)).join(' · ') + ' µs'); row('top speed', `${percent(beta(r.peak), this.digits)}% of light speed`); if (r.deepest) row('detector', r.deepest.label); row('chain', r.chain); row('to-do', `${r.tasks.count}/${r.tasks.total}${r.tasks.perfect ? ' <em>A++</em>' : ''}`); row('sparks', `+${r.sparks} ✦`); left.append(dl);
+    row('depth', `${km(r.s)}${r.record && r.prev ? ' <em>best</em>' : ''}`); row(r.log.length > 1 ? 'lifetimes' : 'lifetime', r.log.map((q) => q.us.toFixed(1)).join(' · ') + ' µs'); row('top speed', `${percent(beta(r.peak), this.digits)}% of light speed`); if (r.deepest) row('detector', r.deepest.label); row('best chain', `${r.chain} hit${r.chain === 1 ? '' : 's'} in a row`); row('to-do', `${r.tasks.count} of ${r.tasks.total}${r.tasks.perfect ? ' <em>A++</em>' : ''}`); row('sparks', `+${r.sparks} ✦`); left.append(dl);
     const rw = el('p', 'row'); rw.append(this.#btn('again', 'again', 'go'), ...(r.shop ? [this.#btn('shop', 'origins', 'ln')] : []), this.#btn('physics', 'physics', 'ln'), this.#btn('home', 'title', 'ln')); left.append(rw);
     right.append(lifetimes(r.lives, r.log.map((q) => q.us), mean(r.lives))); if (r.photos.length) { const p = el('div', 'pics'); r.photos.slice(-3).forEach((q) => { const f = el('figure'); f.append(q.c, el('figcaption', '', q.caption)); p.append(f); }); right.append(p); } e.append(left, right); e.scrollTop = 0;
   }
@@ -115,12 +124,29 @@ export class UI {
   explain(kind, g, end, won) {
     const lesson = COURSE.indexOf(kind), x = lesson < 0 ? EXPERIMENTS[kind] : LESSONS[kind], life = g.life(), e = this.e.exp, left = el('div'), r = el('p', 'row'); e.classList.toggle('lesson', lesson >= 0); if (end) { this.#clear(); this.#show('exp'); } else this.#open('exp'); e.innerHTML = '';
     left.append(el('h2', '', x.name), ...(x.where ? [el('p', 'sub', x.where)] : []), ...x.text.map((t) => el('p', '', typeof t === 'function' ? t(life) : t))); if (won && kind !== 'lz') left.append(el('p', 'inv', 'That was your first time here. Next time you’ll fly straight through.'));
-    if (end) r.append(this.#btn('again', 'again', 'go'), this.#btn('run', 'this run', 'ln'), this.#btn('home', 'title', 'ln'), won ? el('em', '', `+${won} ✦`) : ''); else r.append(this.#btn('back', 'back', 'go')); left.append(r); e.append(left, drawing(kind, life)); e.scrollTop = 0;
+    if (end) r.append(this.#btn('again', 'again', 'go'), this.#btn('run', 'this run', 'ln'), this.#btn('home', 'title', 'ln'), won ? el('em', '', `+${won} sparks`) : ''); else r.append(this.#btn('back', 'back', 'go')); left.append(r); e.append(left, drawing(kind, life)); e.scrollTop = 0;
   }
+  /** Every page of a race. The code is the only thing on it that shouts. */
+  race(r) {
+    if (r.phase === 'run') return; const e = this.e.race, end = r.phase === 'result'; if (end && e.hidden) { this.#clear(); this.#show('race'); } else if (e.hidden) this.#open('race');
+    const left = el('div'), row = el('p', 'row'), P = (t, c) => left.append(el('p', c || '', t)), H = (t, c) => left.append(el('h2', c || '', t)); e.className = `scr ${r.phase}`; e.innerHTML = '';
+    if (r.phase === 'menu') { H('race'); P('Two phones, one sky.'); const f = el('form', '', '<input id="code" type="text" maxlength="4" placeholder="their code" aria-label="their code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="ln">join</button>'); left.append(f); if (r.note) P(r.note, 'note'); row.append(this.#btn('host', 'host', 'go'), this.#btn('home', 'back', 'ln')); }
+    else if (r.phase === 'host') { P('your code', 'sub'); H(r.code, 'code'); P('waiting for them', 'wait'); row.append(this.#btn('invite', 'send a link', 'ln'), this.#btn('home', 'back', 'ln')); }
+    else if (r.phase === 'joining') { H(r.code, 'code'); P('looking for them', 'wait'); row.append(this.#btn('home', 'back', 'ln')); }
+    else if (r.phase === 'ready') { H('you’re both here'); P('Same sky, same lifetimes. Whoever gets deeper wins. If you both reach LZ, whoever got there first.'); if (r.me) P('waiting for them', 'wait'); else { if (r.them) P('they’re ready', 'note'); row.append(this.#btn('again', 'fall', 'go')); } row.append(this.#btn('home', 'leave', 'ln')); }
+    else {
+      const w = r.result, a = r.state, b = r.rival, where = (q) => (q.e === 2 ? `LZ, ${q.t.toFixed(1)} µs` : q.s < S.GROUND ? `${altitudeKm(q.s).toFixed(1)} km up` : `${Math.round(depthM(q.s))} m down`); H(r.gone ? 'they left' : w === null ? (a.e === 2 ? 'LZ' : 'poof.') : w > 0 ? 'you won' : w < 0 ? 'they won' : 'a tie');
+      const dl = el('dl'); dl.append(el('dt', 'y', 'you'), el('dd', '', where(a)), el('dt', 't', 'them'), el('dd', '', where(b))); dl.lastChild.id = 'live'; left.append(dl); if (w === null) P('they’re still falling', 'wait'); else if (r.shut && !r.gone) P('they left', 'note'); else if (r.me) P('waiting for them', 'wait'); else if (r.them) P('they want another go', 'note');
+      if (!r.shut && w !== null && !r.me) row.append(this.#btn('again', 'again', 'go')); row.append(this.#btn('home', w === null ? 'leave' : 'title', 'ln')); this.where = where; e.append(left); left.append(row); if (w !== null) e.append(falls(r.path.concat([[a.t, a.s]]), b.path, innerWidth < 760)); return;
+    }
+    left.append(row); e.append(left);
+  }
+  raceLive(r) { if (r.result !== null || !this.where) return; const t = this.where(r.rival), q = $('#live'); if (q && q.textContent !== t) q.textContent = t; }
+  nope() { const i = $('#code'); i.classList.remove('no'); void i.offsetWidth; i.classList.add('no'); i.focus(); }
   settings(d) { this.confirm(false); this.opts(d); this.#open('settings'); }
   confirm(on) { const a = this.e.ask; a.innerHTML = ''; if (!on) return void a.append(this.#btn('reset', 'start from scratch', 'ln')); a.append(el('span', '', 'Erase your sparks, origins, detectors and log?'), this.#btn('erase', 'erase', 'ln warn'), this.#btn('keep', 'keep', 'ln')); }
   deny(i) { const li = this.e.shop.querySelectorAll('li')[i]; if (li) { li.classList.remove('no'); void li.offsetWidth; li.classList.add('no'); } }
   shopClosed() { delete this.e.shop.dataset.open; }
-  pause(on, g) { this.stack = []; for (const k of ['physics', 'exp', 'settings']) this.e[k].hidden = true; this.e.pause.hidden = !on; $('#ui').classList.toggle('held', on); if (!on) return; const G = g.fall.gamma; $('#gam').innerHTML = `<b>gamma ${G.toFixed(2)}</b><br>Seen from Earth, your time is ${G.toFixed(1)}× stretched.<br>Seen by you, Earth is ${G.toFixed(1)}× squashed.`; const l = this.e.list; l.innerHTML = ''; TASKS.filter((t) => t.id !== 'detected').forEach((t) => { l.append(el('li', g.tasks.done.has(t.id) ? 'done' : '', t.text)); }); this.opts(g.meta.d); }
+  pause(on, g) { this.stack = []; for (const k of ['physics', 'exp', 'settings']) this.e[k].hidden = true; this.e.pause.hidden = !on; $('#pause h2').textContent = g.duel ? 'still falling' : 'paused'; $('#ui').classList.toggle('held', on); if (!on) return; const G = g.fall.gamma; $('#gam').innerHTML = `<b>gamma ${G.toFixed(2)}</b><br>Seen from Earth, your time is ${G.toFixed(1)}× stretched.<br>Seen by you, Earth is ${G.toFixed(1)}× squashed.`; const l = this.e.list; l.innerHTML = ''; TASKS.filter((t) => t.id !== 'detected').forEach((t) => { l.append(el('li', g.tasks.done.has(t.id) ? 'done' : '', t.text)); }); this.opts(g.meta.d); }
   opts(d) { $('#b-mute').textContent = d.muted ? 'sound off' : 'sound on'; $('#b-calm').textContent = d.calm ? 'motion: calm' : 'motion: full'; for (const k of ['music', 'sound']) { const r = $('#v-' + k); r.value = d[k] * 100; r.style.setProperty('--v', `${d[k] * 100}%`); } }
 }

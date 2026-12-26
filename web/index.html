@@ -21,7 +21,7 @@
     <svg id="rule" aria-hidden="true"></svg>
     <div id="alt" aria-hidden="true"></div>
     <div id="tr"><span id="sparks"></span><button id="b-pause" aria-label="pause">II</button></div>
-    <div id="chain" aria-hidden="true"><b></b><i></i></div>
+    <div id="chain" aria-hidden="true"><b></b><i></i><small>in a row</small></div>
   </section>
 
   <div id="speed" hidden>
@@ -31,6 +31,8 @@
   </div>
 
   <div id="you" aria-hidden="true">you</div>
+  <div id="foe" aria-hidden="true" hidden>them</div>
+  <div id="foeat" aria-hidden="true" hidden></div>
   <div id="card" aria-live="polite"></div>
   <div id="say" aria-live="polite"></div>
   <div id="hint" aria-live="polite"></div>
@@ -44,7 +46,7 @@
     <p class="sub">the (brief) life of a muon</p>
     <p class="key"><span class="up"><i class="tri"></i>faster</span><span class="dn"><i class="tri"></i>slower</span></p>
     <button id="b-fall" class="go">fall</button>
-    <p class="from"><button id="b-origin" class="ln"></button><button data-act="settings" class="ln">settings</button></p>
+    <p class="from"><button id="b-origin" class="ln"></button><button data-act="race" class="ln">race a friend</button><button data-act="settings" class="ln">settings</button></p>
     <p class="how" id="how"></p>
     <footer>made with Claude Code by Lawrence Lee, with support from Tova Holmes <br>University of Tennessee, Knoxville</footer>
   </section>
@@ -52,6 +54,7 @@
   <section id="receipt" class="scr" hidden></section>
   <section id="shop" class="scr" hidden></section>
   <section id="physics" class="scr" hidden></section>
+  <section id="race" class="scr" hidden></section>
   <section id="exp" class="scr" hidden></section>
   <section id="settings" class="scr" hidden>
     <h2>settings</h2>

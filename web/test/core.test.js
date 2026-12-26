@@ -6,6 +6,7 @@ import { compose } from '../src/world/score.js';
 import { SONG, degree } from '../src/audio/song.js';
 import { ABOUT, CORE, FACTS, Lessons, tell } from '../src/core/facts.js';
 import { Meta, TIERS, Tasks, TASKS } from '../src/core/meta.js';
+import { LETTERS, cleanCode, newCode, readState, skyprint, verdict } from '../src/core/duel.js';
 import { S, altitudeKm, depthM, layerAt, railFrac } from '../src/core/atmos.js';
 
 test('springs settle, and one huge step lands where many small ones do', () => {
@@ -166,4 +167,16 @@ test('the physics is short, quotes true numbers, and is told one thing at a time
   for (let t = 0; t < 90; t += 1 / 60) { if (Math.abs(t - 20) < 0.01) L.cue('aurora'); busy -= 1 / 60; const s = L.step(1 / 60, ctx); if (s) { assert.ok(busy <= 0, 'two at once'); busy = s.sec; said.push(s.id); } }
   assert.equal(new Set(said).size, said.length); assert.ok(said.length >= CORE.length); assert.deepEqual(said.filter((k) => CORE.includes(k)), CORE);
   assert.equal(new Lessons(L.seen, 2, 0).step(9, ctx), null); assert.ok(new Lessons(L.seen, 9, 0).step(9, ctx));
+});
+
+test('a race has one winner, and both phones name the same one', () => {
+  const q = (s, t, lz = false) => ({ s, t, lz }), cases = [[q(900, 5), q(800, 9), 1], [q(S.LZ, 40, true), q(S.LZ - 1, 10), 1], [q(S.LZ, 40, true), q(S.LZ, 39, true), -1], [q(500, 1), q(500.2, 2), 0]];
+  for (const [a, b, w] of cases) { assert.equal(verdict(a, b), w); assert.equal(verdict(b, a), w ? -w : 0); }
+});
+
+test('codes survive being typed by a person, and nonsense from the wire is harmless', () => {
+  for (let i = 0; i < 50; i++) { const c = newCode(); assert.equal(c.length, 4); assert.equal(cleanCode(` ${c.toLowerCase().split('').join(' ')}!`), c); }
+  assert.ok(!/[AEIOU01]/.test(LETTERS)); assert.equal(cleanCode(null), '');
+  const r = readState({ s: NaN, x: '<b>', r: Infinity, t: -5, e: 'x' }); assert.deepEqual(r, { s: 0, x: -30, r: 0, t: 0, e: 0 }); assert.equal(readState({ s: 1e9 }).s, S.LZ + 20);
+  assert.equal(skyprint(), skyprint());
 });
