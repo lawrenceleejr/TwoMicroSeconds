@@ -317,10 +317,10 @@ export class Birds extends Thing {
 
 const planeGeo = () => {
   const k = new Kit(), W = '#f2e7d8'; k.add(cyl(1.75, 1.75, 17, 24), W, { r: [0, 0, Math.PI / 2] }).add(new THREE.SphereGeometry(1.75, 24, 14), W, { p: [8.5, 0, 0], s: [1.5, 1, 1] }).add(cyl(1.75, 0.5, 6, 24), W, { p: [-11.4, 0.35, 0], r: [0, 0, -Math.PI / 2 - 0.09] });
-  k.add(cyl(1.78, 1.78, 17, 24), '#d23a2c', { p: [0, -0.02, 0], r: [0, 0, Math.PI / 2], s: [0.22, 1, 1.004] });
-  for (const d of [-1, 1]) { k.add(box(4.2, 0.22, 11), W, { p: [-1.6, -0.7, d * 6.2], r: [0, d * -0.38, 0] }).add(box(1.4, 0.7, 0.16), '#d23a2c', { p: [-4.2, -0.3, d * 11.6] }).add(cyl(0.68, 0.6, 2.4, 16), LILAC, { p: [0.4, -1.4, d * 4.9], r: [0, 0, Math.PI / 2] }).add(box(1.8, 0.16, 4), W, { p: [-12.6, 0.8, d * 2.3], r: [0, d * -0.4, 0] });
+  k.add(cyl(1.78, 1.78, 17, 24), '#f0402f', { p: [0, -0.02, 0], r: [0, 0, Math.PI / 2], s: [0.22, 1, 1.004] });
+  for (const d of [-1, 1]) { k.add(box(4.2, 0.22, 11), W, { p: [-1.6, -0.7, d * 6.2], r: [0, d * -0.38, 0] }).add(box(1.4, 0.7, 0.16), '#f0402f', { p: [-4.2, -0.3, d * 11.6] }).add(cyl(0.68, 0.6, 2.4, 16), LILAC, { p: [0.4, -1.4, d * 4.9], r: [0, 0, Math.PI / 2] }).add(box(1.8, 0.16, 4), W, { p: [-12.6, 0.8, d * 2.3], r: [0, d * -0.4, 0] });
     for (let i = 0; i < 12; i++) k.add(box(0.42, 0.52, 0.08), AMBER, { p: [-6.6 + i * 1.18, 0.55, d * 1.70] }); k.add(box(0.9, 0.5, 0.1), '#2b2350', { p: [9.7, 0.65, d * 1.12], r: [0, d * -0.5, 0] }); }
-  k.add(box(2.6, 4.2, 0.2), '#d23a2c', { p: [-12.8, 2.6, 0], r: [0, 0, 0.35] }); return k.done();
+  k.add(box(2.6, 4.2, 0.2), '#f0402f', { p: [-12.8, 2.6, 0], r: [0, 0, 0.35] }); return k.done();
 };
 /** An airliner crossing your lane. It holds its side, so there is always room
  *  in front of the nose, but not much. */
@@ -331,7 +331,7 @@ export class Airplane extends Thing {
     if (!this.used) { this.x = this.at - this.dir * clamp((this.s - g.s) * 0.05, -20, 26); if (g.playing && this.z(g) > 3) { this.used = true; g.tasks.complete('airplane'); } }
     this.roll.step(dt, 0); this.b.rotation.x = this.roll.x + Math.sin(this.t * 0.6) * 0.03; this.fl = damp(this.fl, 1.1, 0.8, dt); this.m.uniforms.fl.value = this.used && this.fl < 0.9 ? (Math.random() < 0.5 ? 0 : 3) : 1.1;
   }
-  touch(g) { this.used = true; this.fl = 0; this.roll.kick(this.dir * 2.2); g.hazard(80, 'airplane', { x: g.lead.pos.x, y: 0, s: this.s }, ['#f2e7d8', '#d23a2c', AMBER]); this.s += 26; }
+  touch(g) { this.used = true; this.fl = 0; this.roll.kick(this.dir * 2.2); g.hazard(80, 'airplane', { x: g.lead.pos.x, y: 0, s: this.s }, ['#f2e7d8', '#f0402f', AMBER]); this.s += 26; }
 }
 
 // --------------------------------------------------------- underground ----
