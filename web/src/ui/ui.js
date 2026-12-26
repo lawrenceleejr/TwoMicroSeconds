@@ -48,7 +48,7 @@ export class UI {
   pack(n, reset) { const p = this.e.pack; if (reset) p.innerHTML = ''; const live = [...p.children].filter((c) => !c.classList.contains('x')); for (let i = live.length; i < n; i++) p.append(el('s')); for (let i = n; i < live.length; i++) live[i].classList.add('x'); [...p.children].filter((c) => !c.classList.contains('x')).forEach((c, i) => c.classList.toggle('l', i === 0)); }
   handoff(us, n) { this.#note('say', `lived ${us.toFixed(1)} µs`, `you’re the next one, ${n} left`, '', 1.7); }
   /** The last one. Every number says what it is. */
-  lived(us, n, pay) { this.ev = null; this.#note('say', `you lived ${us.toFixed(1)} µs`, pay ? `and hit ${n} things in a row, +${pay} sparks` : '', '', 2.4); }
+  lived(us, n, pay) { this.ev = null; this.wordsL.forEach((w) => w.e.remove()); this.wordsL = []; this.#note('say', `you lived ${us.toFixed(1)} µs`, pay ? `and hit ${n} things in a row, +${pay} sparks` : '', '', 2.4); }
   detected(q, brief) { delete this.t.hint; delete this.t.fact; this.e.hint.innerHTML = this.e.fact.innerHTML = ''; this.#note('say', q.label, brief ? 'detected' : FACTS[q.kind], 'det', brief ? 3 : readTime(FACTS[q.kind])); }
   layer(L, i, tasks, bare) {
     this.#note('card', L.name, '', '', 1.7); const n = this.e.notes, k = i === 0 ? 0 : i; n.innerHTML = ''; if (bare) return;
@@ -132,7 +132,7 @@ export class UI {
     const left = el('div'), row = el('p', 'row'), P = (t, c) => left.append(el('p', c || '', t)), H = (t, c) => left.append(el('h2', c || '', t)); e.className = `scr ${r.phase}`; e.innerHTML = '';
     if (r.phase === 'menu') { H('race'); P('Two phones, one sky.'); const f = el('form', '', '<input id="code" type="text" maxlength="4" placeholder="their code" aria-label="their code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="ln">join</button>'); left.append(f); if (r.note) P(r.note, 'note'); row.append(this.#btn('host', 'host', 'go'), this.#btn('home', 'back', 'ln')); }
     else if (r.phase === 'host') { P('your code', 'sub'); H(r.code, 'code'); P('waiting for them', 'wait'); row.append(this.#btn('invite', 'send a link', 'ln'), this.#btn('home', 'back', 'ln')); }
-    else if (r.phase === 'joining') { H(r.code, 'code'); P('looking for them', 'wait'); row.append(this.#btn('home', 'back', 'ln')); }
+    else if (r.phase === 'joining') { H(r.code, 'code'); P('looking for them', 'wait'); if (r.note) P(r.note, 'note'); row.append(this.#btn('home', 'back', 'ln')); }
     else if (r.phase === 'ready') { H('you’re both here'); P('Same sky, same lifetimes. Whoever gets deeper wins. If you both reach LZ, whoever got there first.'); if (r.me) P('waiting for them', 'wait'); else { if (r.them) P('they’re ready', 'note'); row.append(this.#btn('again', 'fall', 'go')); } row.append(this.#btn('home', 'leave', 'ln')); }
     else {
       const w = r.result, a = r.state, b = r.rival, where = (q) => (q.e === 2 ? `LZ, ${q.t.toFixed(1)} µs` : q.s < S.GROUND ? `${altitudeKm(q.s).toFixed(1)} km up` : `${Math.round(depthM(q.s))} m down`); H(r.gone ? 'they left' : w === null ? (a.e === 2 ? 'LZ' : 'poof.') : w > 0 ? 'you won' : w < 0 ? 'they won' : 'a tie');

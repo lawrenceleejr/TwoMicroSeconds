@@ -7,7 +7,7 @@
 You are a muon, minted by a cosmic ray 100 km up. You live about **2.2 µs**.
 Nothing you do changes that: decay is a real exponential draw, and going faster
 doesn't slow your clock, it **shortens the sky**. You can't brake. You can only
-steer, and let auroras, satellites and lightning throw you further than you had
+steer, and let auroras, solar wind and lightning throw you further than you had
 any right to go: through the ground, past HAWC, IceCube and CMS, and just
 maybe down to LZ.
 
@@ -22,7 +22,7 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 |---|---|---|---|
 | steer | ← → or A D | hold left or right of centre | left stick |
 | zap | space | tap | A |
-| pause, to-do | esc, tab | II | start |
+| pause, to-do | esc, tab | pause button | start |
 | again | R | button | B |
 
 - **You are the gold one with the ring.** Every cosmic ray makes many muons. You
@@ -33,8 +33,11 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 - **Your speed** is always at the top of the screen as a percentage of the
   speed of light, over a trace of the
   last few seconds, with whatever just changed it.
-- **Slower:** airplanes, junk, tumbling rocket stages, meteors, comet dust, volcanic ash,
-  hail, dense ore, lead walls (find the gap), and rock itself.
+- **One rule:** electricity, light and empty space push you (solar wind, auroras,
+  jets, storms, caves, tunnels). Matter costs you. Balloons and birds are the
+  friendly exceptions.
+- **Slower:** satellites, airplanes, junk, tumbling rocket stages, meteors, comet dust, volcanic ash,
+  hail, dense ore, oil, lead walls (find the gap), and rock itself.
 - **Zap is a lasso.** It catches the nearest thing ahead and pulls you to it.
 - **Keep touching the sky.** Each catch plays the next note and multiplies the
   push. Twelve in a row and debris can't touch you. Long chains pay sparks.
@@ -44,6 +47,18 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
   you fly through.
 - **Sparks** buy harder births. Rock slows you, so speed is what gets you deep.
 - **R** starts again at once.
+
+### race a friend
+
+One phone hosts and gets a four-letter code; the other types it in, or opens the
+link. Both get the same sky and the same lifetimes, and nobody can pause. The
+other muon falls in pink. Whoever gets deeper wins; if both reach LZ, the
+earlier one on Earth's clock.
+
+There is no game server. The phones talk directly (WebRTC), introduced by
+[PeerJS](https://peerjs.com)'s free public broker. A direct link lets each phone
+see the other's network address. If two phones can't connect, put them on the
+same Wi-Fi.
 
 The music is yours too. Runs of dots are pickups, in time, into something worth
 hitting; hit it and the next four bars start on that beat with another

@@ -14,8 +14,7 @@ import { TIERS, Tasks } from './core/meta.js';
 import { ABOUT, Lessons } from './core/facts.js';
 import { STEP } from './audio/song.js';
 import { COURSE, EXPERIMENTS } from './core/experiments.js';
-import { rng } from './core/math.js';
-import { clamp, damp, ease, inv, lerp, sat, smooth, Spring } from './core/math.js';
+import { clamp, damp, ease, inv, lerp, rng, sat, smooth, Spring } from './core/math.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // You are gold. Teal and red are spoken for: they mean faster and slower.

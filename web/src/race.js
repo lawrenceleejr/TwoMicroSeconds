@@ -20,7 +20,7 @@ export class Race {
   leave() { if (!this.on) return; this.link?.send({ k: 'bye' }); const l = this.link; this.link = null; setTimeout(() => l?.close(), 200); this.#cut(); this.phase = 'off'; }
   #dial() {
     const mine = (f) => (...a) => { if (this.link === link) f(...a); };
-    const link = this.link = this.wire({ code: this.code, host: this.lead, options: this.options, on: { open: () => queueMicrotask(mine(() => { this.quiet = 0; this.link.send({ k: 'hi', v: this.V }); })), data: mine((m) => this.#hear(m)), close: mine(() => this.#lost('left')), fail: mine((w) => this.menu(w)), taken: mine(() => this.host()) } });
+    const link = this.link = this.wire({ code: this.code, host: this.lead, options: this.options, on: { open: () => queueMicrotask(mine(() => { this.quiet = 0; this.link.send({ k: 'hi', v: this.V }); })), data: mine((m) => this.#hear(m)), close: mine(() => this.#lost('left')), fail: mine((w) => this.menu(w)), taken: mine(() => this.host()), unsure: mine(() => { this.note = 'Nobody there yet. Is the code right?'; this.ui.race(this); }) } });
   }
   #lost(why) { if (this.phase === 'run' || this.phase === 'result') { this.link?.close(); this.link = null; if (this.gone) return; this.gone = !this.rival?.e; this.shut = true; if (this.phase === 'run') this.ui.hint('they left', 3); else this.ui.race(this); } else this.menu(why); }
   #hear(m) {
@@ -42,10 +42,10 @@ export class Race {
   /** 1 you, -1 them, 0 neither, null not yet known. */
   get result() { const a = this.state, b = this.rival; if (this.gone) return 1; return a.e && b?.e ? verdict({ ...a, lz: a.e === 2 }, { ...b, lz: b.e === 2 }) : null; }
   frame(dt) {
-    this.clock = (this.clock || 0) + dt; if (!this.link && !this.rival) return; const g = this.game, r = this.rival;
+    this.clock = (this.clock || 0) + dt; if (!this.link && !this.rival) return; const r = this.rival;
     if (this.link && this.phase !== 'host' && this.phase !== 'joining') { this.quiet = (this.quiet || 0) + dt; if (this.quiet > SILENCE) return this.#lost('left'); this.beat = (this.beat || 0) - dt; this.pingT = (this.pingT || 0) - dt; if (this.pingT <= 0) { this.pingT = 1; this.link.send({ k: 'ping', t: this.clock }); }
       if (r && this.beat <= 0) { const d = 1 / HZ, a = this.state; this.beat = d; this.link.send({ k: 'at', ...a, r: Math.max(0, (a.s - this.s0) / (this.sent || d)) }); this.s0 = a.s; this.sent = 0; if (!this.path.length || a.t - this.path[this.path.length - 1][0] > 0.12) this.path.push([a.t, a.s]); } this.sent = (this.sent || 0) + dt; }
     if (r) { r.age += dt; const v = r.e ? 0 : r.r; r.at += v * dt; r.at = damp(r.at, r.s + v * Math.min(r.age, 0.6), 7, dt); if (Math.abs(r.at - r.s) > 400) r.at = r.s; r.ax = damp(r.ax, r.x, 10, dt); }
-    if (this.phase === 'result') this.ui.raceLive(this); void g;
+    if (this.phase === 'result') this.ui.raceLive(this);
   }
 }

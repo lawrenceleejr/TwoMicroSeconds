@@ -93,6 +93,7 @@ b{font-weight:700}
 #foe{position:absolute;left:0;top:0;width:80px;margin:-32px 0 0 -40px;text-align:center;color:#ff9ddf;font:italic 480 21px/1 Fraun,Georgia,serif;will-change:transform;text-shadow:0 0 3px rgba(18,10,34,.85),0 1px 14px rgba(18,10,34,.9)}
 #foeat{position:absolute;left:calc(var(--l) + 9px);font-size:12px;font-weight:700;white-space:nowrap;color:#ff9ddf;transform:translateY(-50%)}#foeat i{font-style:normal;font-weight:400;margin-left:.6em}#foeat::before{content:'';position:absolute;left:-12px;top:calc(50% + var(--dy,0px));width:7px;height:7px;margin-top:-3.5px;border-radius:9px;background:#ff9ddf}
 @media (max-width:760px),(orientation:portrait){
+  #receipt .plot text{font-size:14px}
   #race.result{grid-template-columns:minmax(0,480px)}#race h2{font-size:60px}
   #title{justify-content:flex-end;padding-bottom:calc(var(--b) + 62px);gap:9px}#title h1{font-size:clamp(48px,16.6vw,124px)}
   #receipt{grid-template-columns:minmax(0,480px);align-content:safe center;gap:16px}#receipt h2{font-size:64px}#rule{top:22%;height:50%}#photo{width:126px;bottom:calc(var(--b) + 104px)}#speed{width:150px;margin-left:-75px}#sp-d{font-size:13px}#speed>b{font-size:38px}#speed>i{font-size:23px}#sp-t{width:112px;height:16px}#clock{width:88px}#clock b{font-size:25px}#curve{width:88px;height:20px}#pack{gap:5px}#pack s{width:7px;height:7px}#hint{bottom:calc(var(--b) + 128px)}
@@ -104,3 +105,4 @@ b{font-weight:700}
 #ui.zapped :is(#speed,#clock,#rule,#alt,#tr){animation:tear .62s steps(1) both}#ui.zapped #clock{animation-delay:.03s}#ui.zapped #tr{animation-delay:.06s}
 @keyframes tear{0%{transform:translate(9px,-3px) skewX(-24deg);text-shadow:-7px 0 #ff3b30,7px 0 #35d8ff}14%{transform:translate(-13px,2px) skewX(12deg);text-shadow:9px 0 #ff3b30,-5px 0 #35d8ff}28%{transform:translate(5px,0) scaleY(1.5);clip-path:inset(20% 0 38% 0)}40%{transform:translate(-6px,3px);clip-path:none;text-shadow:-4px 0 #ff3b30,4px 0 #35d8ff}56%{transform:translate(11px,-1px) skewX(-9deg)}70%{transform:none}82%{transform:translate(-3px,0);text-shadow:3px 0 #ff3b30,-3px 0 #35d8ff}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){#ui.zapped *{animation:none!important}}
+#b-pause{line-height:0;padding:14px;margin:-14px}#b-pause svg{width:16px;height:18px;fill:var(--cream);filter:drop-shadow(0 1px 6px rgba(15,9,30,.6))}
