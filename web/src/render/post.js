@@ -45,12 +45,15 @@ export class Post {
         vec2 uv=vUv;
         if(glitch>.003){ // tape tears, not confetti squares
           float row=floor(uv.y*38.), tk=floor(time*24.); float g=h(vec2(row,tk)); float g2=h(vec2(floor(uv.y*7.),tk+3.));
-          uv.x+=(step(.72,g)*(g-.86)*.28+step(.6,g2)*(g2-.8)*.10)*glitch;
+          uv.x+=(step(.72,g)*(g-.86)*.28+step(.6,g2)*(g2-.8)*.10)*min(glitch,1.);
+          if(glitch>1.){ float w=min(glitch-1.,1.), tb=floor(time*15.); // a machine went: blocks slip, the frame loses its hold
+            vec2 b=floor(uv*vec2(9.*asp,14.)); float n=h(b+tb*7.3), m=h(vec2(floor(uv.y*5.),tb));
+            if(n>.80) uv+=(vec2(h(b+tb+1.),h(b+tb+2.))-.5)*vec2(.34,.12)*w; if(m>.62) uv.x+=(m-.8)*.7*w; uv.y=fract(uv.y+step(.72,h(vec2(tb,4.)))*(h(vec2(tb,8.))-.5)*.22*w); uv.x=abs(1.-abs(1.-uv.x)); }
         }
         vec2 to=(uv-vp)*vec2(asp,1.); float r=length(to);
         // radial speed: nothing at the vanishing point, everything at the edge
         vec3 c; float k=speed*smoothstep(.16,1.05,r);
-        vec2 fr=(uv-.5)*(.0016+.0055*glitch)*fringe*smoothstep(.12,.8,length(uv-.5));
+        vec2 fr=(uv-.5)*(.0016+.0055*glitch)*fringe*smoothstep(.12,.8,length(uv-.5))+vec2(max(glitch-1.,0.)*.022,0.);
         if(k>.004){ c=vec3(0.); float w=0., j=h(gl_FragCoord.xy+fract(time)*61.)-.5;
           for(int i=0;i<7;i++){ float f=(float(i)+j)/7.; vec2 p=uv-(uv-vp)*k*.17*f; float q=1.-f*.55; c+=texture2D(t,p).rgb*q; w+=q; } c/=w;
           c.r=mix(c.r,texture2D(t,uv+fr).r,.4); c.b=mix(c.b,texture2D(t,uv-fr).b,.4);
@@ -68,6 +71,7 @@ export class Post {
         float gr=h(gl_FragCoord.xy+floor(time*18.)*17.)-.5, fb=h(vec2(floor(gl_FragCoord.x*.5),floor(gl_FragCoord.y*.12)))-.5;
         c*=1.+gr*.055+fb*.018; c+=gr*.012;
         c=mix(c,vec3(.965,.93,.86),white); c=mix(c,vec3(.055,.038,.085),fade);
+        if(glitch>1.){ float w=min(glitch-1.,1.), tb=floor(time*15.); c*=1.-.28*w*step(.5,fract(gl_FragCoord.y/(res.y/240.))); vec2 b=floor(vUv*vec2(9.*asp,14.)); float n=h(b+tb*3.1); if(n>.93) c=mix(c,n>.97?1.-c:c.gbr*1.15,.85*w); }
         c*=step(bars*.5,vUv.y)*step(vUv.y,1.-bars*.5);
         gl_FragColor=vec4(c,1.);
       }`, this.u);

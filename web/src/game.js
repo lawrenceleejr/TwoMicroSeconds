@@ -114,6 +114,8 @@ export class Game {
     if (this.chain.phased) return this.#smash(name, t.x, t.y, t.s);
     const d = this.#lose(px * HIT, name); this.lessons.cue(ABOUT[name] ?? 'slow'); this.#endChain(this.chain.break()); this.audio.play('hazard'); this.dir.shake(0.85); this.dir.punch(-50, -5, 0.5 * Math.sign(this.lead.pos.x - t.x || 1)); this.glitch = Math.max(this.glitch, 0.5); this.danger = 1; this.hitstop = 0.09; this.lead.pop(-1.4); this.lead.startle(1.3); this.lead.worry = 1; this.ui.word(name, t.x, t.y + 2, t.s, 'bad', d);
   }
+  /** You went through a machine, and the machine was also the display. */
+  scramble() { this.glitchT = 0.55; this.glitch = 2; this.audio.play('glitch'); this.audio.play('glitch'); this.ui.scramble(!this.dir.calm); }
   graze(t) { this.audio.play('graze'); this.spark(1); this.#chain(1); this.ui.word('+1 ✦', t.x, 1.8, this.viewS + 4, 'gold'); this.dir.shake(0.25); this.lead.startle(0.6); }
   whoosh() { this.dir.shake(0.2); }
   bolt(x, y, s, w = 1) { const o = V((Math.random() - 0.5) * 16, -34, 0); this.bolts.strike(() => V(x, y, this.viewS - s), () => V(x + o.x, y + o.y, this.viewS - s - 10), { life: 0.45, width: 0.4 * w, jag: 2.4 }); }
@@ -206,7 +208,7 @@ export class Game {
     if (st === 'title') { this.viewS += this.fall.rate * dt * 0.25; if (this.viewS > 60) this.viewS = -60; } else if (st === 'birth') this.#birth(raw); else if (st === 'fall') this.#fall(dt, raw); else if (st === 'decay' || (st === 'receipt' && this.ended === 'decay')) this.#decayed(dt); else if (this.met) this.#counting(dt, raw); else if (st === 'discover') this.#epilogue(raw);
     this.#actors(dt, raw); if (this.state !== 'discover' || this.t < 5.2) this.world.update(dt, this); else { this.world.live.forEach((t) => t.root.position.setZ(t.z(this))); this.world.land.update(raw, this); this.world.rocks.update(this.viewS); this.world.dets.forEach((d) => d.update(raw, this)); }
     U.uSquash.value = lerp(1, 0.5, this.speedF); U.uLamp.value = damp(U.uLamp.value, 1 + 0.6 * (this.heat || 0), 8, raw); U.uLampPos.value.copy(this.lead.pos).add(V(0, 0.8, -2.5));
-    this.heat = damp(this.heat || 0, 0, 2.4, raw); this.glitch = damp(this.glitch, 0, 5, raw); this.danger = damp(this.danger, 0, 2.2, raw); this.flashW = damp(this.flashW || 0, 0, 5, raw);
+    this.heat = damp(this.heat || 0, 0, 2.4, raw); if ((this.glitchT = (this.glitchT || 0) - raw) < 0) this.glitch = damp(this.glitch, 0, 5, raw); this.danger = damp(this.danger, 0, 2.2, raw); this.flashW = damp(this.flashW || 0, 0, 5, raw);
     this.fx.update(dt, this.viewS); this.dir.update(raw, this, this.aspect); this.bolts.update(raw, this.cam); this.sky.update(this.viewS, this.cam, this.h || 720, raw);
     const un = this.under, L = layerAt(this.viewS); this.moteC ??= MOTE[0].clone(); this.moteC.lerp(un > 0.5 ? MOTE[this.viewS > S.ICE && this.viewS < S.ROCK ? 2 : 3] : L < 2 ? MOTE[0] : MOTE[1], 1 - Math.exp(-raw * 2)); this.motes.update(this.viewS, st === 'title' || this.state === 'receipt' ? 2 : st === 'discover' ? 10 : this.fall.rate * (dt / raw), 0.35 + 0.55 * this.speedF, this.moteC, this.cam.position.x * 0.8);
     this.#grade(raw); const near = sat(1 - this.pack.length / 3); this.audio.update({ cue: this.playing && !this.slow ? this.world.cue(this) : null, speed: st === 'fall' ? this.speedF : 0, under: un, ride: this.riding > 0 && this.playing ? 0.5 + 0.5 * this.speedF : 0, quiet: this.slow && this.playing ? 0.7 : st === 'decay' ? 0.75 : 0, worry: this.playing ? near : 0, layer: L, chain: this.chain.n, still: this.playing || st === 'birth' ? 0 : 1, drag: this.dragIn > 0 ? 1 : 0 });
@@ -231,7 +233,7 @@ export class Game {
   }
   /** Draw one of everything before the curtain, so no shader compiles mid-fall. */
   warm() { this.world.warm(this, () => this.render()); }
-  resize(w, h, scale) { this.w = w; this.h = h * scale; this.cssH = h; this.aspect = w / h; U.uPx.value = Math.max(1, (h * scale) / 760); this.post.size(w, h, scale); }
+  resize(w, h, scale) { this.w = w; this.h = h * scale; this.cssH = h; this.aspect = w / h; U.uPx.value = Math.max(1, (h * scale) / 760); U.uH.value = h * scale; this.post.size(w, h, scale); }
   render() { this.post.render(this.scene, this.cam); if (this.snap) { this.photos.push(this.ui.polaroid(this.renderer.domElement, this.snap.caption, this)); this.snap = null; if (this.playing) this.lessons.gap = Math.max(this.lessons.gap, 3.3); this.audio.play('snap'); this.flashW = Math.max(this.flashW, 0.3); } }
 }
 const ended = (how, s) => (how === 'lz' ? 'reached LZ, 700 m of rock overhead' : s < S.GROUND ? `${Math.max(0, altitudeKm(s)).toFixed(1)} km up` : `${Math.round(depthM(s))} m underground`);

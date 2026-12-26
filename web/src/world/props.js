@@ -55,6 +55,22 @@ export class Thing {
   free() { this.own.forEach((m) => m.dispose()); this.tags.forEach((q) => q.m.removeFromParent()); }
 }
 
+/** Anything with a switchboard. It carries lamps that blink like they should
+ *  until you go through it; a muon is exactly the kind of thing that flips
+ *  bits, so then they don't, and neither does the picture. */
+class Machine extends Thing {
+  static push = -1;
+  lamps(on, list) {
+    const n = list.length, q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap((l) => l.slice(0, 3)), 3)); q.setAttribute('c', new THREE.Float32BufferAttribute(list.flatMap((l) => lin(l[3]).toArray()), 3)); q.setAttribute('ph', new THREE.Float32BufferAttribute(list.map((l, i) => i / n + (l[4] || 0)), 1)); this.own.push(q);
+    this.lit = this.mat(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...U, hurt: { value: 0 }, t0: { value: this.t } },
+      vertexShader: 'attribute vec3 c; attribute float ph; uniform float uTime,uH,hurt,t0; varying vec3 vC; float r(float n){return fract(sin(n*91.7+ph*37.)*43758.5);} void main(){ float calm=pow(max(0.,sin((uTime*.55+ph+t0)*6.283)),14.)*.9+.16; float mad=step(.42,r(floor(uTime*17.)))*(1.4+1.6*r(floor(uTime*17.)+9.)); float k=mix(calm,mad,step(.02,hurt)); vC=c*k; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_Position.z-=.0006*gl_Position.w; gl_PointSize=clamp((1.5+.5*k)*(1.+hurt*.9)*uH*.5*projectionMatrix[1][1]/max(gl_Position.w,.1),2.,uH*.35); }',
+      fragmentShader: 'varying vec3 vC; void main(){ vec2 p=gl_PointCoord*2.-1.; float r=length(p); float a=exp(-r*r*26.)*2.6+exp(-r*r*5.)*.42+exp(-abs(p.y)*30.)*exp(-p.x*p.x*6.)*.5; gl_FragColor=vec4(vC*a*smoothstep(1.,.7,r),1.); }' }));
+    this.pts = new THREE.Points(q, this.lit); this.pts.renderOrder = 5; on.add(this.pts); this.hurt = 0;
+  }
+  short(g) { this.hurt = 1; g.scramble(); }
+  update(dt, g) { if (this.hurt > 0) this.hurt = Math.max(0.03, this.hurt - dt * 0.35); this.lit.uniforms.hurt.value = this.hurt; super.update(dt, g); }
+}
+
 // ------------------------------------------------------------- pickups ----
 export class Ions extends Thing {
   make() {
@@ -98,8 +114,7 @@ const satGeo = () => {
   k.add(new THREE.SphereGeometry(0.75, 20, 8, 0, TAU, 0, 1.1), CREAM, { p: [0, -0.75, 0.3], r: [Math.PI, 0, 0] }).add(cyl(0.03, 0.03, 1.1, 6), PAPER, { p: [0.5, 1.35, 0] }); return k.done();
 };
 const satMat = () => painted({ gloss: 0.8, side: THREE.DoubleSide });
-export class Satellite extends Thing {
-  static push = -1;
+export class Satellite extends Machine {
   make() {
     this.r = 3.4; this.body = new THREE.Mesh(once('satG', satGeo), once('satM', satMat)); this.root.add(this.body);
     // A sleepy status display. It wakes up when you bother it.
@@ -109,11 +124,12 @@ export class Satellite extends Thing {
         float z=step(wake,.5)*step(abs(v.y+.55),.05)*step(abs(v.x),.12+.1*sin(uTime*2.)); vec3 g=mix(vec3(.10,.75,.55),vec3(1.3,.85,.35),wake); c+=g*(e+z)*(1.3+wake*2.); c*=.8+.2*sin(v.y*40.); gl_FragColor=vec4(c,1.); }` })));
     this.face.position.z = 0.87; this.root.add(this.face); this.root.rotation.set((Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 1.2); this.w = (Math.random() - 0.5) * 0.3;
     this.led = new THREE.Mesh(once('led', () => ball(0.12, 1)), this.mat(ink({ color: '#021', emissive: TEAL }))); this.led.position.set(0.5, 1.95, 0); this.root.add(this.led);
+    this.lamps(this.root, [[4.7, 0, 0.1, '#ff3b30'], [-4.7, 0, 0.1, '#46ff9a'], [0.5, 2.0, 0.1, '#ffffff'], [-0.8, -0.7, 1, '#ffb03a'], [0.8, 0.7, 1, '#7fb8ff']]);
   }
   idle(dt) { if (!this.knock) { this.root.rotation.z += this.w * dt; this.root.rotation.y += this.w * 0.6 * dt; } this.led.material.uniforms.uGlow.value = Math.sin(this.t * (this.used ? 30 : 3)) > 0.6 ? 9 : 0.4; }
   touch(g) {
     this.used = true; this.face.material.uniforms.wake.value = 1; this.punt(g, 1); this.pop.kick(-6);
-    g.hazard(70, 'satellite', this, ['#e7a94a', '#4b45c4', CORAL]); g.glitch = 1;
+    g.hazard(70, 'satellite', this, ['#e7a94a', '#4b45c4', CORAL]); this.short(g);
     g.fx.burst(26, this.x, this.y, this.s, { speed: 26, colors: [AMBER, CREAM, CORAL], shape: SHAPE.STREAK, size: 0.16, life: 0.7, fwd: g.fall.rate });
     g.fx.burst(9, this.x, this.y, this.s, { speed: 12, colors: ['#4b45c4', PAPER, '#e7a94a'], shape: SHAPE.CHIP, size: 0.35, life: 1.4, fwd: g.fall.rate * 1.05, drag: 0.7, glow: 0.7 });
   }
@@ -182,14 +198,14 @@ export class Aurora extends Rail {
   free(g) { this.c.geometry.dispose(); this.haze.geometry.dispose(); super.free(g); }
 }
 
-export class Junk extends Thing {
-  static push = -1;
+export class Junk extends Machine {
   make() {
     this.r = 1.9; const k = once('junkG', () => { const k = new Kit(); k.add(box(2.2, 1.4, 0.12), '#5a4fb0', { r: [0.3, 0.2, 0.5] }).add(box(1.5, 0.12, 1.1), '#c9bfae', { p: [0.9, -0.7, 0.3], r: [0.8, 0, 0.3] }).add(cyl(0.45, 0.45, 1.8, 10), '#b9563f', { p: [-0.9, 0.5, 0], r: [0.4, 0, 1.1] }).add(box(0.1, 2.4, 0.1), PAPER, { p: [0.2, 0.4, -0.4], r: [0, 0, 0.8] }).add(ball(0.35, 1), '#8d8496', { p: [1.3, 0.9, 0] }); return k.done(); });
     this.b = new THREE.Mesh(k, once('junkM', () => painted({ side: THREE.DoubleSide, gloss: 0.4, emissive: '#ff5c4d', glow: 0.0, fragment: 'emit=vec3(1.,.12,.06)*pow(1.-sat(dot(n,v)),3.)*1.2;' }))); this.root.add(this.b);
+    this.lamps(this.b, [[1.0, 0.65, 0.1, '#ff3b30'], [-1.3, 1.1, 0.4, '#ffb03a'], [1.4, -0.7, 0.6, '#7fb8ff']]);
   }
   idle(dt) { this.b.rotation.x += dt * 0.7; this.b.rotation.y += dt * 0.5; }
-  touch(g) { this.used = true; this.punt(g, 0.7); g.hazard(70, 'junk', this, ['#c9bfae', '#5a4fb0', CORAL]); }
+  touch(g) { this.used = true; this.punt(g, 0.7); g.hazard(70, 'junk', this, ['#c9bfae', '#5a4fb0', CORAL]); this.short(g); }
 }
 
 // ---------------------------------------------------------- mesosphere ----
@@ -345,14 +361,15 @@ const planeGeo = () => {
 };
 /** An airliner crossing your lane. It holds its side, so there is always room
  *  in front of the nose, but not much. */
-export class Airplane extends Thing {
-  static push = -1; static tagY = 5.6;
-  make() { this.r = 8.2; this.flat = false; this.dir = this.spec.side; this.at = this.x; this.m = this.mat(painted({ gloss: 0.6, uniforms: { fl: { value: 1 } }, fdecl: 'uniform float fl;', fragment: 'emit=vec3(1.,.62,.22)*step(.75,base.r)*step(.3,base.g)*step(base.b,.12)*fl;' + RIM })); this.b = new THREE.Mesh(once('planeG', planeGeo), this.m); this.b.scale.setScalar(0.72); this.b.rotation.y = this.dir > 0 ? 0 : Math.PI; this.root.add(this.b); this.y = 0.3; this.roll = new Spring(0, 0.8, 0.25); this.fl = 1.1; }
+export class Airplane extends Machine {
+  static tagY = 5.6;
+  make() { this.r = 8.2; this.flat = false; this.dir = this.spec.side; this.at = this.x; this.m = this.mat(painted({ gloss: 0.6, uniforms: { fl: { value: 1 } }, fdecl: 'uniform float fl;', fragment: 'emit=vec3(1.,.62,.22)*step(.75,base.r)*step(.3,base.g)*step(base.b,.12)*fl;' + RIM })); this.b = new THREE.Mesh(once('planeG', planeGeo), this.m); this.b.scale.setScalar(0.72); this.b.rotation.y = this.dir > 0 ? 0 : Math.PI; this.root.add(this.b); this.y = 0.3; this.roll = new Spring(0, 0.8, 0.25);
+    this.lamps(this.b, [[-4.2, -0.2, 11.9, '#ff3b30'], [-4.2, -0.2, -11.9, '#46ff9a'], [-13.6, 4.6, 0, '#ffffff'], [0, 1.95, 0, '#ff3b30'], [10.2, -0.5, 0, '#ffffff', 0.5], [0, -1.95, 0, '#ff3b30']]); }
   idle(dt, g) {
     if (!this.used) { this.x = this.at - this.dir * clamp((this.s - g.s) * 0.05, -20, 26); if (g.playing && this.z(g) > 3) { this.used = true; g.tasks.complete('airplane'); } }
-    this.roll.step(dt, 0); this.b.rotation.x = this.roll.x + Math.sin(this.t * 0.6) * 0.03; this.fl = damp(this.fl, 1.1, 0.8, dt); this.m.uniforms.fl.value = this.used && this.fl < 0.9 ? (Math.random() < 0.5 ? 0 : 3) : 1.1;
+    this.roll.step(dt, 0); this.b.rotation.x = this.roll.x + Math.sin(this.t * 0.6) * 0.03; this.m.uniforms.fl.value = this.hurt > 0.05 ? (Math.sin(this.t * 61) + Math.sin(this.t * 37) > 0.1 ? 3.4 : 0) : 1.1;
   }
-  touch(g) { this.used = true; this.fl = 0; this.roll.kick(this.dir * 2.2); g.hazard(80, 'airplane', { x: g.lead.pos.x, y: 0, s: this.s }, ['#f2e7d8', '#f0402f', AMBER]); this.s += 26; }
+  touch(g) { this.used = true; this.roll.kick(this.dir * 2.2); g.hazard(80, 'airplane', { x: g.lead.pos.x, y: 0, s: this.s }, ['#f2e7d8', '#f0402f', AMBER]); this.short(g); this.s += 26; }
 }
 
 // --------------------------------------------------------- underground ----
@@ -429,15 +446,16 @@ const RIM = 'emit+=vec3(1.,.12,.06)*pow(1.-sat(dot(n,v)),2.5)*1.3;';
 
 /** A spent rocket stage, tumbling across your lane. It is where you are when
  *  you get there, so the trick is to be somewhere else. */
-export class Booster extends Thing {
-  static push = -1; static tagY = 5;
+export class Booster extends Machine {
+  static tagY = 5;
   make() {
     this.r = 3.2; this.flat = false; this.at = this.x; this.from = this.spec.side;
     const k = once('boostG', () => { const k = new Kit(), z = [0, 0, Math.PI / 2]; k.add(cyl(1.25, 1.25, 6.4, 20), '#d9cfbd', { r: z }).add(cyl(1.28, 1.28, 0.5, 20), '#7a3230', { p: [1.9, 0, 0], r: z }).add(cyl(1.28, 1.28, 0.24, 20), '#4a4256', { p: [-1.4, 0, 0], r: z }).add(cyl(0.45, 1.05, 1.6, 18, true), '#5b5266', { p: [-4, 0, 0], r: [0, 0, -Math.PI / 2] }).add(cyl(0.7, 1.25, 0.9, 18), '#b8ad9c', { p: [3.6, 0, 0], r: [0, 0, -Math.PI / 2] }); for (let i = 0; i < 4; i++) k.add(box(1.3, 0.1, 1), '#7a3230', { p: [-2.6, Math.cos(i * 1.571) * 1.6, Math.sin(i * 1.571) * 1.6], r: [i * 1.571 + 1.571, 0, 0] }); return k.done(); });
     this.b = new THREE.Mesh(k, once('boostM', () => painted({ side: THREE.DoubleSide, gloss: 0.5, fragment: RIM }))); this.root.add(this.b);
+    this.lamps(this.b, [[4.2, 0, 0, '#ffffff'], [1.9, 1.35, 0, '#ff3b30'], [1.9, -1.35, 0, '#ff3b30'], [-1.4, 0, 1.35, '#ffb03a'], [-1.4, 0, -1.35, '#ffb03a']]);
   }
   idle(dt, g) { this.b.rotation.z += dt * 0.9 * this.from; this.b.rotation.y += dt * 0.5; if (!this.used) this.x = this.at + this.from * clamp((this.s - g.s) * 0.07, 0, 34); }
-  touch(g) { this.used = true; this.punt(g, 0.8); g.hazard(85, 'rocket', this, ['#d9cfbd', '#7a3230', CORAL]); }
+  touch(g) { this.used = true; this.punt(g, 0.8); g.hazard(85, 'rocket', this, ['#d9cfbd', '#7a3230', CORAL]); this.short(g); }
 }
 
 /** A stretch of stuff. Crossing all of it costs `cost`, whatever your speed, so

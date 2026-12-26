@@ -21,7 +21,7 @@ export const U = {
   uLampPos: { value: new THREE.Vector3() },
   uUnder: { value: 0 },
   uSquash: { value: 1 },
-  uPx: { value: 1 },
+  uPx: { value: 1 }, uH: { value: 760 },
 };
 
 export const COMMON = /* glsl */`
