@@ -61,9 +61,9 @@ into the chase. A test fails the build if the camera ever jumps.
 - Zap became a lasso, catches chain into a melody, and strings of ions lead
   your hand from one event to the next.
 - Pushes are worth less the faster you are, and rock costs you. A simulated
-  player who does nothing gets about 40% of the way to the ground. Tireless
-  bots reach LZ from the weakest origin in roughly 10 to 20% of runs, depending
-  on skill (40 runs each), and from the strongest in about 90%. People will do worse; the bots never miss a cue.
+  player who does nothing gets about a third of the way to the ground. Tireless
+  bots reach LZ from the weakest origin in roughly 5 to 20% of runs, depending
+  on skill (40 runs each), and from the strongest in about 80%. People will do worse; the bots never miss a cue.
 - The ozone task is now a ring to thread. LZ only names the Oh-My-God particle
   if you are one.
 
