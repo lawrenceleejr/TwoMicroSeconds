@@ -5,6 +5,7 @@ import { clamp, lerp } from '../core/math.js';
 import { hz, render, toRate } from './instruments.js';
 import { BAR, FALL, FIGURE, HOME, HOMETUNE, RANK, STEP, TUNE, degree } from './song.js';
 
+const TRIM = { music: 0.27, sound: 0.44 }; // headroom, so loud things can be loud
 const R = Math.random, vary = (k) => 1 + (R() - 0.5) * k;
 export class Audio {
   constructor() { this.ctx = null; this.muted = false; this.vol = { music: 0.8, sound: 0.8 }; this.bank = {}; this.jobs = render(this.bank); this.st = { speed: 0, under: 0, mode: 'fall', layer: 0, chain: 0, worry: 0, still: 1 }; }
@@ -20,9 +21,9 @@ export class Audio {
     // Desk: glue, warmth, ceiling.
     const lim = c.createDynamicsCompressor(); Object.entries({ threshold: -4, knee: 2, ratio: 20, attack: 0.002, release: 0.12 }).forEach(([k, v]) => { lim[k].value = v; }); this.master = G(this.muted ? 0 : 1, c.destination); lim.connect(this.master);
     const sat = c.createWaveShaper(), n = 2049, cv = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; cv[i] = Math.tanh(x * 1.35) / Math.tanh(1.35); } sat.curve = cv; sat.oversample = '2x'; sat.connect(lim);
-    const glue = c.createDynamicsCompressor(); Object.entries({ threshold: -20, knee: 14, ratio: 2.2, attack: 0.018, release: 0.26 }).forEach(([k, v]) => { glue[k].value = v; }); const airy = F('highshelf', 7000, 0.7, 2.5), low = F('highpass', 28); glue.connect(low).connect(airy).connect(sat); const mix = G(1.15, glue);
+    const glue = c.createDynamicsCompressor(); Object.entries({ threshold: -20, knee: 14, ratio: 2.2, attack: 0.018, release: 0.26 }).forEach(([k, v]) => { glue[k].value = v; }); const airy = F('highshelf', 6000, 0.7, 4), low = F('highpass', 28); glue.connect(low).connect(airy).connect(sat); const mix = G(1.15, glue);
     // One room for everything, so it all happens in the same place.
-    this.mv = G(this.vol.music, mix); this.sv = G(this.vol.sound, mix); const room = c.createConvolver(); room.normalize = false; room.buffer = toRate(B.room, c.sampleRate); this.roomLp = F('lowpass', 7000); room.connect(F('highpass', 170)).connect(this.roomLp).connect(G(0.42, mix)); this.mSend = G(this.vol.music, room); this.sSend = G(this.vol.sound, room);
+    this.mv = G(this.vol.music * TRIM.music, mix); this.sv = G(this.vol.sound * TRIM.sound, mix); const room = c.createConvolver(); room.normalize = false; room.buffer = toRate(B.room, c.sampleRate); this.roomLp = F('lowpass', 7000); room.connect(F('highpass', 170)).connect(this.roomLp).connect(G(0.42, mix)); this.mSend = G(this.vol.music * TRIM.music, room); this.sSend = G(this.vol.sound * TRIM.sound, room);
     this.duckG = G(1, this.mv); this.lp = F('lowpass', 14000, 0.5); this.lp.connect(this.duckG);
     const bus = (v, wet, echo = 0) => { const g = G(v, this.lp); if (wet) g.connect(G(wet, this.mSend)); if (echo) g.connect(G(echo, this.echo)); return g; };
     const dl = c.createDelay(2), dr = c.createDelay(2), fb = G(0.36), dlp = F('lowpass', 2600), pl = c.createStereoPanner(), pr = c.createStereoPanner(); dl.delayTime.value = STEP * 3; dr.delayTime.value = STEP * 3; pl.pan.value = -0.7; pr.pan.value = 0.7; this.echo = G(1, dl); dl.connect(pl); dl.connect(dr); dr.connect(pr); dr.connect(dlp).connect(fb).connect(dl); const eo = G(0.5, this.lp, this.mSend); pl.connect(eo); pr.connect(eo);
@@ -37,7 +38,7 @@ export class Audio {
   suspend() { (this.ctx ?? this.early)?.suspend?.()?.catch?.(() => {}); }
   #to(p, v, k = 0.12) { p.setTargetAtTime(v, this.ctx.currentTime, k); }
   mute(v) { this.muted = v; if (this.ctx) this.#to(this.master.gain, v ? 0 : 1, 0.05); }
-  volume(music, sound) { this.vol = { music, sound }; if (!this.ctx) return; for (const g of [this.mv, this.mSend]) this.#to(g.gain, music, 0.04); for (const g of [this.sv, this.sSend]) this.#to(g.gain, sound, 0.04); }
+  volume(music, sound) { this.vol = { music, sound }; if (!this.ctx) return; for (const g of [this.mv, this.mSend]) this.#to(g.gain, music * TRIM.music, 0.04); for (const g of [this.sv, this.sSend]) this.#to(g.gain, sound * TRIM.sound, 0.04); }
   mode(m) { if (this.st.mode === m) return; this.st.mode = m; this.i = 0; if (this.ctx) { this.next = Math.max(this.ctx.currentTime + 0.08, this.next); if (m === 'fall') this.#to(this.b.drums.gain, 0); } }
   /** The music steps back for a moment, so a hit has room. */
   duck(to, t, back) { const g = this.duckG.gain; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.012); g.setTargetAtTime(1, t + 0.09, back); }
@@ -56,8 +57,8 @@ export class Audio {
   }
   /** Strings: three players a note, none of them quite together. */
   strings(ch, t, len, v, bright) {
-    const c = this.ctx; ch.forEach((m, i) => { const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.setValueAtTime(bright * 0.55, t); f.frequency.linearRampToValueAtTime(bright, t + len * 0.55); f.frequency.linearRampToValueAtTime(bright * 0.6, t + len * 1.2); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + len * 0.32); g.gain.setValueAtTime(v, t + len * 0.8); g.gain.linearRampToValueAtTime(0, t + len * 1.3); f.connect(g).connect(this.b.pad);
-      for (let k = -1; k <= 1; k++) { const o = c.createOscillator(), p = c.createStereoPanner(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = k * 7 + (R() - 0.5) * 4; l.frequency.value = 4.3 + R() * 1.4; lg.gain.value = 3.5; l.connect(lg).connect(o.detune); p.pan.value = clamp(k * 0.75 + (i - 1.5) * 0.12, -1, 1); o.connect(p).connect(f); for (const q of [o, l]) { q.start(t); q.stop(t + len * 1.32); } } });
+    const c = this.ctx, lfo = [4.3, 5.2, 4.8].map((f) => { const l = c.createOscillator(), g = c.createGain(); l.frequency.value = f + R() * 0.5; g.gain.value = 3.5; l.connect(g); l.start(t); l.stop(t + len * 1.32); return g; }); ch.forEach((m, i) => { const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.setValueAtTime(bright * 0.55, t); f.frequency.linearRampToValueAtTime(bright, t + len * 0.55); f.frequency.linearRampToValueAtTime(bright * 0.6, t + len * 1.2); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + len * 0.32); g.gain.setValueAtTime(v, t + len * 0.8); g.gain.linearRampToValueAtTime(0, t + len * 1.3); f.connect(g).connect(this.b.pad);
+      for (let k = -1; k <= 1; k++) { const o = c.createOscillator(), p = c.createStereoPanner(), lg = lfo[k + 1]; o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = k * 7 + (R() - 0.5) * 4; lg.connect(o.detune); p.pan.value = clamp(k * 0.75 + (i - 1.5) * 0.12, -1, 1); o.connect(p).connect(f); o.start(t); o.stop(t + len * 1.32); } });
   }
   /** A single bowed line that leans into its notes. */
   bow(m, t, len, v) {
@@ -78,7 +79,7 @@ export class Audio {
   #sixteenth(i, t0) {
     const s = this.st, q = i % 16, bar = Math.floor(i / 16) % 16, ch = FALL[bar], beat = q / 4, t = t0 + R() * 0.007 + (q % 2 ? 0.012 : 0), L = s.still ? 0 : s.layer, deep = L >= 5, I = s.still ? 0 : s.speed, B = this.b, second = Math.floor(i / 256) % 2;
     if (q === 0) {
-      this.strings(deep ? ch.slice(1, 4).map((m) => m - 12) : ch.slice(1), t0, BAR, deep ? 0.055 : 0.036 + 0.008 * Math.min(L, 3), [1500, 1700, 2000, 2700, 2700, 900][L] * (1 + 0.5 * I)); this.osc(hz(ch[0]), t0, { v: 0.32, a: 0.05, d: 2.6, bus: B.bass }); this.osc(hz(ch[0] + 12), t0, { type: 'triangle', v: 0.09, a: 0.03, d: 1.8, bus: B.bass, lp: 420 });
+      this.strings(deep ? ch.slice(1, 4).map((m) => m - 12) : ch.slice(1), t0, BAR, deep ? 0.055 : (0.026 + 0.007 * Math.min(L, 3)) * (1 + 0.6 * I), [1500, 1700, 2000, 2700, 2700, 900][L] * (1 + 0.5 * I)); this.osc(hz(ch[0]), t0, { v: 0.32, a: 0.05, d: 2.6, bus: B.bass }); this.osc(hz(ch[0] + 12), t0, { type: 'triangle', v: 0.09, a: 0.03, d: 1.8, bus: B.bass, lp: 420 });
       if (L < 2 || deep) this.key('glass', degree(5 + ((bar * 3) % 5)), t0 + STEP * 6, { v: 0.35, bus: B.glass, pan: R() - 0.5 });
     }
     // Rhythm section: how fast you are.

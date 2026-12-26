@@ -66,6 +66,6 @@ export function* render(bank) {
 }
 /** A large, dark, slightly uneven space. Highs die first, as they do in air. */
 function room() {
-  const b = blank(3.6), pre = Math.floor(0.019 * SR); b.forEach((o, c) => { let l = 0; for (let i = pre; i < o.length; i++) { const t = (i - pre) / SR; l += (noise() - l) * (0.06 + 0.62 * Math.exp(-t * 1.5)); o[i] = l * Math.exp(-t * 2.05) * Math.min(1, t * 34) * (1 + 0.25 * Math.exp(-t)); } for (let k = 0; k < 9; k++) { const at = Math.floor((0.009 + rnd() * 0.062) * SR); o[at] += (c ? 1 : -1) ** k * 0.5 * Math.exp(-k * 0.16); } });
+  const b = blank(2.9), pre = Math.floor(0.019 * SR); b.forEach((o, c) => { let l = 0; for (let i = pre; i < o.length; i++) { const t = (i - pre) / SR; l += (noise() - l) * (0.06 + 0.62 * Math.exp(-t * 1.5)); o[i] = l * Math.exp(-t * 2.05) * Math.min(1, t * 34) * (1 + 0.25 * Math.exp(-t)); } for (let k = 0; k < 9; k++) { const at = Math.floor((0.009 + rnd() * 0.062) * SR); o[at] += (c ? 1 : -1) ** k * 0.5 * Math.exp(-k * 0.16); } });
   let e = 0; for (const o of b) for (const v of o) e += v * v; const g = 1 / Math.sqrt(e / 2); b.forEach((o) => { for (let i = 0; i < o.length; i++) o[i] *= g; }); return b;
 }

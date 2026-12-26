@@ -9,7 +9,7 @@ import { clamp } from './math.js';
 export const TAU_US = 2.2;            // mean proper lifetime
 export const SECONDS_PER_US = 12;     // game seconds per proper microsecond
 export const SPEED = { BIRTH: 430, TIER: 26, FLOOR: 330, CAP: 1250, REF: 470 };
-const BOOST = 0.225;
+const BOOST = 0.232;
 const GAMMA_K = 2.2, CONTRACT = 0.5, CONTRACT_CAP = 7, UNITS_PER_PX = 0.1;
 
 export const birthSpeed = (tier) => SPEED.BIRTH + SPEED.TIER * tier;
