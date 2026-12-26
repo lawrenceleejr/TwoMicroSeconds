@@ -2,7 +2,7 @@
 // would like to be; the director owns the only real camera, blends between
 // live shots on authored curves, and layers operator motion on top.
 import * as THREE from 'three';
-import { Spring, clamp, damp, ease, lerp, noise1, sat, smooth, DEG } from '../core/math.js';
+import { Spring, clamp, damp, ease, lerp, noise1, sat, smooth, DEG, TAU } from '../core/math.js';
 
 const pose = () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), fov: 50, roll: 0, dof: 0, focus: 10 });
 const mix = (o, a, b, k) => {
@@ -72,12 +72,16 @@ export function shotList(d) {
     o.p.set(foll.x, m.y * 0.6 + up, back); o.t.set(foll.x * 0.86 + m.x * 0.10 + foll.lead, m.y * 0.4 + lerp(0.9, 0.75, sp) + foll.surf * 0.4 - un * 0.3, -18);
     o.fov = lerp(55, 80, sp ** 1.3); o.roll = foll.bank * (1 + foll.surf * 0.6); o.dof = 0; o.focus = back;
   });
-  // The detector shot: time stops, the camera doesn't. It swings from behind
-  // to in front, so you see the face and what it is flying out of.
-  d.add('orbit', (o, g, t) => {
-    const m = g.lead.pos, k = ease.sine(sat(t / g.orbitT)), a = lerp(0.12, g.orbitDir * Math.PI * 0.86, k), r = lerp(8.4, 5.4, Math.sin(k * Math.PI));
-    o.p.set(m.x + Math.sin(a) * r, m.y + lerp(2.6, -0.5, Math.sin(k * Math.PI * 0.9)) + 0.5, Math.cos(a) * r); o.t.set(m.x, m.y + 0.35, lerp(-3, 0, sat(k * 3)));
-    o.fov = lerp(62, 50, k); o.roll = g.orbitDir * -0.16 * Math.sin(k * Math.PI); o.dof = 0.14; o.focus = r;
+  // The detector shot: time stops, the camera doesn't. It swings round to the
+  // face, hangs there, then completes the circle as the world lets go, so it
+  // arrives back in the chase already moving.
+  const ch = pose();
+  d.add('orbit', (o, g, t, dt) => {
+    d.shots.chase.fn(ch, g, t, dt);
+    const m = g.lead.pos, k = ease.sine(sat(t / g.orbitT)), b = ease.sine(sat((t - g.orbitT) / g.orbitBack)), lift = Math.sin(k * Math.PI * 0.9);
+    const a = g.orbitDir * lerp(lerp(0.02, Math.PI * 0.86, k), TAU, b), far = Math.hypot(ch.p.x - m.x, ch.p.z - m.z), r = lerp(lerp(8.4, 5.4, Math.sin(k * Math.PI)), far, b);
+    o.p.set(m.x + Math.sin(a) * r, lerp(m.y + lerp(2.6, -0.5, lift) + 0.5, ch.p.y, b), m.z + Math.cos(a) * r); o.t.set(m.x, m.y + 0.35, m.z + lerp(-3, 0, sat(k * 3))).lerp(ch.t, smooth(0.62, 1, b));
+    o.fov = lerp(lerp(62, 50, k), ch.fov, b); o.roll = g.orbitDir * (-0.16 * Math.sin(k * Math.PI) * (1 - b) + 0.16 * Math.sin(b * Math.PI)); o.dof = 0.14 * (1 - b); o.focus = r;
   });
   // Decay: hold where it happened. Drift, don't cut.
   d.add('decay', (o, g, t) => {

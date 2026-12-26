@@ -21,7 +21,7 @@ export class Muon {
     this.worry = 0; this.focus = 0; this.vel = new THREE.Vector3(0, 0, -1); this.scale = new Spring(1, 3, 0.45); this.t = seed * 7;
     this.u = {
       ...U, uBody: { value: lin(color) }, uRim: { value: lin(rim) }, uFace: { value: new THREE.Vector3(0, 0, 1) }, uRight: { value: new THREE.Vector3(1, 0, 0) },
-      uVel: { value: this.vel }, uSt: { value: 1 }, uWob: { value: 0 }, uLid: { value: 1 }, uBrow: { value: 0 }, uWide: { value: 1 }, uHeat: { value: 0 }, uHit: { value: 0 },
+      uVel: { value: this.vel }, uSt: { value: 1 }, uWob: { value: 0 }, uLid: { value: 1 }, uBrow: { value: 0 }, uWide: { value: 1 }, uHeat: { value: 0 }, uJoy: { value: 0 }, uHit: { value: 0 },
     };
     this.mesh = new THREE.Mesh(GEO, new THREE.ShaderMaterial({
       uniforms: this.u,
@@ -30,19 +30,21 @@ export class Muon {
           float w=1.+uWob*(sin(a*3.4+uTime*9.)*.5+cos(n.x*3.+n.y*4.+uTime*13.)*.35)+.012*sin(uTime*2.3+n.y*3.);
           vec3 p=(par*uSt*(1.+.10*max(-a,0.)*(uSt-1.)*3.)+per*q*(1.-.12*max(-a,0.)*(uSt-1.)*3.))*w;
           vN=normalize(mat3(modelMatrix)*(par/uSt+per/q)); vec4 W=modelMatrix*vec4(p,1.); vW=W.xyz; gl_Position=projectionMatrix*viewMatrix*W; }`,
-      fragmentShader: /* glsl */`${COMMON} uniform vec3 uBody,uRim,uFace,uRight; uniform float uLid,uBrow,uWide,uHeat,uHit; varying vec3 vN,vW,vO;
+      fragmentShader: /* glsl */`${COMMON} uniform vec3 uBody,uRim,uFace,uRight; uniform float uLid,uBrow,uWide,uHeat,uHit,uJoy; varying vec3 vN,vW,vO;
         float cap(vec2 p,float h,float r){ p.y-=clamp(p.y,-h,h); return length(p)-r; }
         void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vW); float nv=sat(dot(n,v)), l=dot(n,uSun)*.5+.5;
           vec2 g=mat2(.866,.5,-.5,.866)*gl_FragCoord.xy/(3.6*uPx); float dt=(sin(g.x*PI)*sin(g.y*PI))*.5+.5;
-          float sh=smoothstep(.62,.28,l)*(1.-uUnder*.8); vec3 c=uBody*mix(1.05,.70,sh); c=mix(c,uBody*mix(uRim,vec3(.55,.42,.75),.55)*.85,smoothstep(.25,.75,sh-dt*.35)*.55);
+          float sh=smoothstep(.62,.28,l)*(1.-uUnder*.8); vec3 c=uBody*mix(.92,.62,sh); c=mix(c,uBody*mix(uRim,vec3(.55,.42,.75),.55)*.85,smoothstep(.25,.75,sh-dt*.35)*.55);
           float fr=pow(1.-nv,2.6); c+=uRim*fr*(1.1+uHeat*2.2); c+=uBody*pow(nv,3.)*(.10+.25*uHeat);
           c+=vec3(1.,.95,.85)*pow(sat(dot(reflect(-v,n),normalize(uSun+vec3(-.3,.9,.6)))),60.)*.55;
           // face: two dashes, painted on the sphere, so they foreshorten as it turns
           vec3 up=normalize(cross(uFace,uRight)); vec3 o=normalize(vO); float f=dot(o,uFace); vec2 p=vec2(dot(o,uRight),dot(o,up));
-          float side=sign(p.x); vec2 e=vec2(abs(p.x)-.29,p.y-.06); float ang=uBrow*.5; e=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*e;
-          e.y/=max(uLid,.12); e/=uWide; float d=cap(e,.115,.066); float aa=fwidth(d)+.004;
+          float side=sign(p.x); vec2 e=vec2(abs(p.x)-.29,p.y-.06); float ang=uBrow*.5; vec2 je=e; e=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*e;
+          e.y/=max(uLid,.12); e/=uWide; float d=cap(e,.115,.066);
+          // Joy: the dashes fold into two little arches.
+          float jy=je.y+.045; float arc=abs(length(vec2(je.x,jy))-.125)-.040; arc=max(arc,-jy-.012); d=mix(d,arc,uJoy); float aa=fwidth(d)+.004;
           float eye=smoothstep(aa,-aa,d)*step(0.,f); c=mix(c,INK*.55,eye);
-          vec2 hl=e-vec2(.018*side,.10); c+=eye*smoothstep(.034,.018,length(hl))*.75*step(.6,uLid);
+          vec2 hl=e-vec2(.018*side,.10); c+=eye*smoothstep(.034,.018,length(hl))*.75*step(.6,uLid)*(1.-uJoy);
           float blush=exp(-dot(e-vec2(.12,-.27),e-vec2(.12,-.27))*42.)*step(0.,f); c=mix(c,uBody*uRim*1.15,blush*.38);
           c=mix(c,vec3(1.8,1.6,1.4),uHit); gl_FragColor=vec4(c,1.); }`,
     }));
@@ -73,7 +75,7 @@ export class Muon {
     this.blinkIn -= dt;
     if (this.blinkIn < 0) { this.blinkT = 0; this.blinkIn = (Math.random() < 0.18 ? 0.22 : 2.2 + Math.random() * 3.2) * (this.worry > 0.5 ? 0.6 : 1); }
     let lid = 1 - 0.28 * this.focus - 0.10 * this.worry;
-    if (this.mood === 'joy') lid = 0.34; if (this.mood === 'sleep') lid = 0.12;
+    if (this.mood === 'sleep') lid = 0.12;
     this.lid.step(dt, lid);
     let shut = 1; if (this.blinkT >= 0) { this.blinkT += dt; const b = this.blinkT / 0.17; shut = b >= 1 ? 1 : Math.abs(b * 2 - 1) ** 1.5; if (b >= 1) this.blinkT = -1; }
     this.brow.step(dt, this.worry * 0.75 - this.focus * 0.45); this.wide.step(dt, 1 + 0.12 * this.worry);
@@ -85,7 +87,7 @@ export class Muon {
     u.uRight.value.copy(right).addScaledVector(up, lean); u.uRight.value.addScaledVector(u.uFace.value, -u.uRight.value.dot(u.uFace.value)).normalize();
     u.uSt.value = clamp(this.sx.x, 0.45, 2.1); u.uWob.value = clamp(this.wob.x, -0.22, 0.22) + this.worry * 0.012 * Math.sin(t * 40);
     u.uLid.value = clamp(this.lid.x, 0.05, 1.3) * shut; u.uBrow.value = this.brow.x; u.uWide.value = clamp(this.wide.x, 0.7, 1.5);
-    u.uHeat.value = heat; u.uHit.value = damp(u.uHit.value, 0, 12, dt);
+    u.uJoy.value = damp(u.uJoy.value, this.mood === 'joy' ? 1 : 0, 18, dt); u.uHeat.value = heat; u.uHit.value = damp(u.uHit.value, 0, 12, dt);
     this.halo.material.uniforms.k.value = (0.75 + heat * 1.1) * (1 + 0.08 * Math.sin(t * 5.3 + this.seed)) * sat(this.scale.x);
     this.group.position.copy(this.pos); this.mesh.scale.setScalar(this.r * Math.max(this.scale.x, 0.001));
   }
@@ -105,7 +107,7 @@ export class Trail {
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, premultipliedAlpha: true, uniforms: this.u,
       vertexShader: 'varying vec2 vUv; varying float vD; void main(){ vUv=uv; vec4 m=viewMatrix*vec4(position,1.); vD=-m.z; gl_Position=projectionMatrix*m; }',
       fragmentShader: /* glsl */`${COMMON} uniform vec3 a,b,c; uniform float k; varying vec2 vUv; varying float vD;
-        void main(){ float t=vUv.x, y=abs(vUv.y*2.-1.); float core=exp(-y*y*14.), soft=pow(1.-y,2.);
+        void main(){ float t=clamp(vUv.x,0.,1.), y=min(1.,abs(vUv.y*2.-1.)); float core=exp(-y*y*14.), soft=pow(1.-y,2.);
           float f=pow(1.-t,1.5)*smoothstep(2.,10.,vD); vec3 col=mix(mix(a,b,smoothstep(.0,.10,t)),c,smoothstep(.12,.7,t));
           float fil=.75+.25*sin(t*60.-uTime*30.+y*3.); gl_FragColor=vec4((col*soft*.75*fil+mix(a,b,.35)*core*.55*pow(1.-t,3.))*f*k,0.); }`,
     }));

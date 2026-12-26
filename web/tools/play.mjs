@@ -30,7 +30,7 @@ async function person(name, view, touch) {
 /** The director: a fixed clock, a fixed sky, every beat. */
 async function director(name, view) {
   const { page, bad, shot } = await open('?test&scale=0.75', view); const run = (f, a) => page.evaluate(f, a);
-  await run(() => { const { game: g, input, step, tick, audio } = window.__game; g.seedFn = () => 42; g.fusionU = () => 0.9; audio.start(); window.go = (n) => { step(1 / 60, n); tick(1 / 60); }; window.keep = () => g.pack.forEach((p) => { p.clock.life = 99; });
+  await run(() => { const { game: g, input, step, tick, audio } = window.__game; g.seedFn = () => 42; g.fusionU = () => 0.9; audio.start(); window.go = (n) => { for (let i = 0; i < n; i++) { step(1 / 60); if (g.snap) g.render(); } tick(1 / 60); }; window.keep = () => g.pack.forEach((p) => { p.clock.life = 99; });
     window.to = (s) => { g.slow = null; g.dir.to('chase'); g.fall.s = g.viewS = s; g.world.live.forEach((t) => { t.end = true; }); g.world.list.forEach((e) => { if (e.s < s - 5) e.up = true; }); }; input.bot = () => 0; go(60); });
   await page.waitForTimeout(1200); await shot(`${name}-01-title`);
   await run(() => { __game.act.start(); go(80); }); await shot(`${name}-02-birth`); await run(() => { go(200); keep(); go(30); }); assert.equal(await run(() => __game.game.state), 'fall'); await shot(`${name}-03-thermosphere`);
@@ -53,7 +53,8 @@ async function director(name, view) {
 async function dolly() {
   const { page } = await open('?test&scale=0.1', { viewport: { width: 320, height: 180 } });
   const worst = await page.evaluate(() => { const { game: g, act, step } = __game; g.seedFn = () => 42; g.dir.shake = () => {}; act.start(); let w = { d: 0 }, p = null, q = null; const run = (n) => { for (let i = 0; i < n; i++) { g.pack.forEach((m) => { m.clock.life = 99; }); step(1 / 60); const c = g.cam.position, a = g.cam.quaternion; if (p) { const d = c.distanceTo(p), r = a.angleTo(q); if (d > w.d) w = { ...w, d, at: `${g.state}/${g.dir.name}@${g.s | 0}` }; if (r > (w.r || 0)) w = { ...w, r, rAt: `${g.state}/${g.dir.name}@${g.s | 0}` }; } p = c.clone(); q = a.clone(); } }; run(60 * 9); g.fall.s = g.viewS = 6700; run(60 * 20); return w; });
-  console.log('fastest camera move per frame', worst); assert.ok(worst.d < 1.6 && worst.r < 0.16, 'camera jumped'); await page.close();
+  console.log('fastest camera move per frame', worst); assert.ok(worst.d < 1.6 && worst.r < 0.12, 'camera jumped'); await page.close();
 }
-const all = [['person, desktop', () => person('desk', wide)], ['person, phone', () => person('phone', phone, true)], ['director, wide', () => director('wide', wide)], ['director, tall', () => director('tall', phone)], ['camera', dolly]];
+const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : "";
+const all = [['person, desktop', () => person('desk', wide)], ['person, phone', () => person('phone', phone, true)], ['director, wide', () => director('wide', wide)], ['director, tall', () => director('tall', phone)], ['camera', dolly]].filter(([n]) => n.includes(only));
 const res = await Promise.allSettled(all.map(([, f]) => f())); await browser.close(); let ok = true; res.forEach((r, i) => { console.log(r.status === 'fulfilled' ? 'ok  ' : 'FAIL', all[i][0], r.reason?.stack?.slice(0, 1200) || ''); ok &&= r.status === 'fulfilled'; }); process.exit(ok ? 0 : 1);

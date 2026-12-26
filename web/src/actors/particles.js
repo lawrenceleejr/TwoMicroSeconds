@@ -23,7 +23,7 @@ export class Particles {
           if(sh>.5&&sh<1.5){ vec2 u=L>1e-4?d/L:vec2(0.,1.); float len=1.+min(L,9.)*2.2; p=u*position.y*iA.w*len+vec2(u.y,-u.x)*position.x*iA.w*.42; }
           else if(sh>2.5&&sh<3.5){ float a=iB.x*3.+iB.y; p=mat2(cos(a),sin(a),-sin(a),cos(a))*(p*vec2(1.,abs(cos(iB.z))*.9+.1)); }
           m.xy+=p; gl_Position=projectionMatrix*m; c.a*=smoothstep(.8,3.,-m.z); }`,
-      fragmentShader: /* glsl */`varying vec2 v; varying vec4 c; varying float sh; varying float th; void main(){ float r=length(v),a; float add=1.;
+      fragmentShader: /* glsl */`varying vec2 v; varying vec4 c; varying float sh; varying float th; void main(){ vec2 v0=v; vec2 v=clamp(v0,-1.,1.); float r=length(v),a; float add=1.;
           if(sh<.5) a=exp(-r*r*4.5)*(1.-r*step(1.,r)); else if(sh<1.5) a=exp(-v.x*v.x*5.)*smoothstep(1.,.0,abs(v.y)); else if(sh<2.5) a=smoothstep(th,.0,abs(r-.86)); else if(sh<3.5){ a=step(max(abs(v.x),abs(v.y)),.9); add=0.; } else { float q=pow(abs(v.x),.55)+pow(abs(v.y),.55); a=smoothstep(1.,.72,q); }
           a*=c.a; if(a<.003||r>1.42) discard; gl_FragColor=vec4(c.rgb*a,a*(1.-add)); }`,
     }));
@@ -72,7 +72,7 @@ export class Motes {
         void main(){ v=uv*2.-1.; float z=mod(i.z*170.+uS*(.75+.5*i.w),170.)-158.; vec3 c=vec3(i.x+uX,i.y+sin(uTime*.7+i.w*9.)*.3,z+position.y*uLen);
           vec4 m=viewMatrix*vec4(c,1.); vec4 m2=viewMatrix*vec4(c+vec3(0.,0.,.5),1.); vec2 d=normalize((m2.xy/-m2.z)-(m.xy/-m.z)+1e-5); float w=.020+.028*i.w;
           m.xy+=vec2(d.y,-d.x)*position.x*w*(1.+.02*-m.z)*2.; gl_Position=projectionMatrix*m; f=smoothstep(158.,96.,-z)*smoothstep(1.,6.,-m.z); }`,
-      fragmentShader: 'varying vec2 v; varying float f; uniform vec3 uCol; uniform float uK; void main(){ float a=(1.-v.x*v.x)*(1.-abs(v.y)); gl_FragColor=vec4(uCol*a*f*uK,0.); }',
+      fragmentShader: 'varying vec2 v; varying float f; uniform vec3 uCol; uniform float uK; void main(){ float a=max(0.,1.-v.x*v.x)*max(0.,1.-abs(v.y)); gl_FragColor=vec4(uCol*a*f*uK,0.); }',
     }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 2;
   }

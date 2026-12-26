@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Spring, damp, rng } from '../src/core/math.js';
-import { Fall, Chain, chainPay, drawLifetime, TAU_US, SECONDS_PER_US } from '../src/core/physics.js';
+import { Chain, Clock, Fall, SECONDS_PER_US, TAU_US, beta, chainPay, drawLifetime, fallRate, gammaOf, shownGamma, survival } from '../src/core/physics.js';
+import { compose } from '../src/world/score.js';
 import { Meta, TIERS, Tasks, TASKS } from '../src/core/meta.js';
 import { S, altitudeKm, depthM, layerAt, railFrac } from '../src/core/atmos.js';
 
@@ -84,4 +85,19 @@ test('chains grow, expire, pay out, and cap', () => {
   assert.equal(c.mult, 2); assert.ok(c.phased); assert.equal(c.step(1), 0);
   assert.equal(c.step(Chain.WINDOW), 30); assert.equal(c.n, 0); assert.equal(c.best, 30);
   assert.deepEqual([3, 7, 14, 24].map(chainPay), [0, 1, 2, 3]);
+});
+
+test('a score is reproducible, ordered, reachable, and holds everything the list asks for', () => {
+  for (let seed = 1; seed < 60; seed++) {
+    const pace = 1 + (seed % 10) / 11, a = compose(seed, pace); assert.deepEqual(a, compose(seed, pace));
+    const has = new Set(a.map((e) => e.k)), late = new Set(a.filter((e) => e.s > S.GROUND).map((e) => e.k));
+    for (const k of ['aurora', 'satellite', 'radio', 'star', 'noctilucent', 'balloon', 'ozone', 'birds', 'airplane', 'storm', 'tomb', 'oil', 'tunnel']) assert.ok(has.has(k), `seed ${seed} has no ${k}`);
+    assert.ok(!late.has('sibling'), 'no strays in the rock');
+    a.forEach((e, i) => { assert.ok(i === 0 || e.s >= a[i - 1].s); assert.ok(Number.isFinite(e.x) && e.s < S.LZ); if (!['cloud', 'fossil'].includes(e.k)) assert.ok(Math.abs(e.x) <= 15); });
+  }
+});
+
+test('every muon in a shower keeps its own clock, and logging them is unbiased', () => {
+  let sum = 0; const n = 20000; for (let i = 0; i < n; i++) sum += new Clock((i + 0.5) / n).life; assert.ok(Math.abs(sum / n - TAU_US) < 0.02);
+  const c = new Clock(0.5); for (let i = 0; i < 60 * 60; i++) c.step(1 / 60, 3); assert.equal(c.alive, false); assert.equal(c.age, c.life); assert.ok(Math.abs(c.lab / c.life - 3) < 0.05);
 });

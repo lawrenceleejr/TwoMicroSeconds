@@ -120,8 +120,10 @@ export function light({ vertex = '', vdecl = '', fragment = '', fdecl = '', unif
         vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*n); gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */`${COMMON} uniform float uFar, uA; varying vec2 vUv; varying vec3 vW, vN, vL; ${fdecl}
       void main(){ float dist=length(cameraPosition-vW); vec3 v=normalize(cameraPosition-vW); vec3 col=vec3(1.); float a=1.;
+        // MSAA extrapolates past thin edges; unclamped, light would subtract.
+        vec2 uv0=vUv; vec2 vUv=clamp(uv0,0.,1.);
         ${fragment}
         a*=uA*smoothstep(uFar,uFar*.6,dist)*smoothstep(1.,5.,dist);
-        gl_FragColor=vec4(col*a, ${blending === THREE.AdditiveBlending ? '0.' : 'a'}); }`,
+        a=max(a,0.); gl_FragColor=vec4(col*a, ${blending === THREE.AdditiveBlending ? '0.' : 'a'}); }`,
   });
 }

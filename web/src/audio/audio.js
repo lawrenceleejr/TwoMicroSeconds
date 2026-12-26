@@ -18,7 +18,7 @@ export class Audio {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = (this.ctx = new C({ latencyHint: 'interactive' }));
     const G = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -15; comp.ratio.value = 4; comp.release.value = 0.22; comp.connect(c.destination);
-    this.master = G(this.muted ? 0 : 0.85, comp); this.sfxB = G(0.75, this.master);
+    this.master = G(this.muted ? 0 : 1.4, comp); this.sfxB = G(0.75, this.master);
     this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 9000; this.lp.connect(this.master);
     this.music = G(0.8, this.lp); this.pads = G(0.9, this.music); this.arpB = G(0.5, this.music); this.leadB = G(0.8, this.music); this.beat = G(0, this.music);
     const len = 3.4 * c.sampleRate, ir = c.createBuffer(2, len, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lpz = 0; for (let i = 0; i < len; i++) { const t = i / len; lpz += (Math.random() * 2 - 1 - lpz) * lerp(0.7, 0.12, t); d[i] = lpz * (1 - t) ** 3.2; } }
@@ -31,7 +31,7 @@ export class Audio {
     this.resume();
   }
   resume() { if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); }
-  mute(v) { this.muted = v; if (this.ctx) this.master.gain.setTargetAtTime(v ? 0 : 0.85, this.ctx.currentTime, 0.05); }
+  mute(v) { this.muted = v; if (this.ctx) this.master.gain.setTargetAtTime(v ? 0 : 1.4, this.ctx.currentTime, 0.05); }
   mode(m) { if (this.st.mode === m) return; this.st.mode = m; this.step = 0; if (this.ctx) this.next = Math.max(this.ctx.currentTime + 0.05, this.next); }
 
   // ---- voices

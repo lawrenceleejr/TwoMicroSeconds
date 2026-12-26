@@ -1,5 +1,68 @@
 # two microseconds
 
+*the (brief) life of a muon*
+
+![Four muons fall past an aurora toward a dawn horizon](docs/img/aurora.jpg)
+
+You are a muon, minted by a cosmic ray 100 km up. You live about **2.2 µs**.
+Nothing you do changes that: decay is a real exponential draw, and going faster
+doesn't slow your clock, it **shortens the sky**. You can't brake. You can only
+steer, and let auroras, satellites and lightning throw you further than you had
+any right to go: through the ground, past HAWC, IceCube and CMS, and just
+maybe down to LZ.
+
+There are two versions here. **`web/`** is the current game, rebuilt in
+three.js. The original Godot game is untouched in the rest of the repo and
+documented [below](#the-original-godot). Why it was rebuilt, and what changed:
+[docs/AUDIT.md](docs/AUDIT.md).
+
+## how to play
+
+| | keyboard | touch | gamepad |
+|---|---|---|---|
+| steer | ← → or A D | hold left or right of centre | left stick |
+| zap | space | tap | A |
+| pause, to-do | esc, tab | II | start |
+| again | R | button | B |
+
+- **You are a shower.** Every cosmic ray makes many muons. You fall with three
+  others, each on its own clock. When you decay, you are the next one along.
+  Pick up strays on the way down.
+- **Zap is a lasso.** It catches the nearest thing ahead and pulls you to it.
+- **Keep touching the sky.** Each catch plays the next note and multiplies the
+  push. Twelve in a row and debris can't touch you. Long chains pay sparks.
+- **Ride** auroras, radio waves and mine tunnels from end to end.
+- **Sparks** buy harder births. Rock slows you, so speed is what gets you deep.
+- **R** starts again at once.
+
+## run it
+
+```sh
+cd web
+npm install
+npm run dev        # play while you edit
+npm test           # rules, score and save
+npm run build      # one self-contained dist/index.html, about 850 KB
+node tools/play.mjs --out shots   # plays the whole game headlessly
+```
+
+CI tests, builds and plays every push. Only `main` is published to
+[GitHub Pages](https://lawrenceleejr.github.io/TwoMicroSeconds/).
+
+```
+web/src/
+  core/     the rules: physics, layout, saves, springs. no rendering, all tested
+  world/    score.js writes a run; world.js streams it; props.js, detectors.js
+  actors/   the muon, its trail, particles, lightning
+  render/   sky and planet shader, house material, cameras, final grade
+  audio/    the synthesised score and every sound
+  ui/       type, and the one plot
+```
+
+---
+
+# the original (Godot)
+
 [![build-macos](https://github.com/lawrenceleejr/TwoMicroSeconds/actions/workflows/build-macos.yml/badge.svg)](https://github.com/lawrenceleejr/TwoMicroSeconds/actions/workflows/build-macos.yml)
 
 *the (brief) life of a muon* — a small game with Untitled Goose Game mischief
@@ -24,7 +87,7 @@ that rises alone to space, and a mystery that stays open. Every death is
 logged: a persistent histogram of proper lifetimes converges on 2.2 µs as
 you play, with the γ-stretched lab-frame distribution underneath.
 
-## how to play
+## how to play the original
 
 | input | action |
 |---|---|
@@ -72,20 +135,6 @@ acceleration) → pulsar wind nebula → magnetar flare → active galactic
 nucleus → and a final tier the shop only shows as **? ? ?** — carry it all
 the way down to LZ and the epilogue tells you what you were (Utah, 1991,
 3×10²⁰ eV) and why that should have been impossible.
-
-## play in the browser
-
-Every push deploys a web build to GitHub Pages:
-
-**https://lawrenceleejr.github.io/TwoMicroSeconds/**
-
-(Single-threaded WASM via Godot's web export — audio may crackle slightly
-compared to the native build; save data lives in your browser's storage.)
-
-Works on phones and tablets: hold and slide left or right to steer (you're
-always falling — you only angle it), and the muon auto-zaps whatever it
-passes. Tap the title chips for the origin shop, tap the end screen to go
-again.
 
 ## download (macOS)
 
