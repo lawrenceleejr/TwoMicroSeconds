@@ -70,7 +70,7 @@ export class Ions extends Thing {
     for (let i = this.next; i < this.n; i++) {
       const p = this.pts[i], z = this.z(g) - p.s; if (z < -g.fall.rate * dt - 1.5) break;
       this.next = i + 1; const hit = !p.cut && g.playing && Math.abs(this.x + p.x - g.lead.pos.x) < 2.3;
-      if (hit) { p.got = 1; this.hits = (this.hits || 0) + 1; g.collectIon(this.x + p.x, this.s + p.s, i, this.spec.tune); if (this.hits === this.live && i === this.n - 1) g.threaded(this.x + p.x, this.s + p.s, this.spec.tune); }
+      if (hit) { p.got = 1; this.hits = (this.hits || 0) + 1; g.collectIon(this.x + p.x, this.s + p.s, i, this.spec); if (this.hits === this.live && i === this.n - 1) g.threaded(this.x + p.x, this.s + p.s, this.spec); }
       else p.got = 2;
     }
     for (let i = 0; i < this.n; i++) { const p = this.pts[i]; this.o.position.set(p.x, Math.sin(this.t * 2.4 + i * 0.7) * 0.22, -p.s); this.o.scale.setScalar(p.got === 1 || p.cut ? 0.0001 : 0.92 + 0.14 * Math.sin(this.t * 5 + i)); this.o.updateMatrix(); this.im.setMatrixAt(i, this.o.matrix); }
@@ -131,8 +131,8 @@ class Rail extends Thing {
     const c = this.x + this.px(u), d = Math.abs(g.lead.pos.x - c), on = d < this.w * (this.on ? 1.35 : 1);
     if (on) {
       if (!this.on) { this.on = true; g.surfing++; this.enter(g); }
-      this.rode += dt; g.magnet(c, this.pull ?? 3.2); this.note -= dt; g.ride(dt, this.gain ?? 62, this.name, this.kind);
-      if (this.note <= 0) { this.note = 0.17; g.arp(this.kind); }
+      this.rode += dt; g.magnet(c, this.pull ?? 3.2); g.ride(dt, this.gain ?? 62, this.name, this.kind);
+      const n = Math.floor(g.pulse); if (n !== this.note) { this.note = n; g.arp(this.kind, n); } // a note every sixteenth, on the grid
       this.spray(g, dt);
     } else if (this.on) this.off(g);
   }

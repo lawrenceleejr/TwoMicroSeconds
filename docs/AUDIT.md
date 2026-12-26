@@ -91,6 +91,10 @@ bars that ask and answer. It starts nearly alone and moves on only when you earn
 every run of dots is a pickup, placed so each dot arrives on a sixteenth, and the
 thing it leads to lands on a beat. Hit it and that thud is the downbeat of the next
 four bars, with one more part playing. Miss it and the same four bars repeat.
+Fourteen sections move by fifths from D minor to D major, all pentatonic, and
+parts keep joining until about the sixteenth hit. The run-ups come from 19
+written shapes and their inversions, simple ones first. Below ground a steep
+low-pass covers music and effects together.
 Every catch is tuned to the chord. The music ducks
 for hits.
 

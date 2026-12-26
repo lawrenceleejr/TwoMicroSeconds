@@ -48,6 +48,8 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 The music is yours too. Runs of dots are pickups, in time, into something worth
 hitting; hit it and the next four bars start on that beat with another
 instrument. Miss and the same four bars come round again.
+The harmony climbs from D minor to D major on the way down, the dots never play
+the same tune twice in a row, and in the rock everything goes muffled.
 
 Your first five runs each end with a lesson: what a muon is, cosmic rays, time
 dilation, length contraction, muon tomography. The first four are tuned to end

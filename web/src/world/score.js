@@ -4,35 +4,38 @@
 // something worth hitting. Pure data, so the shape of a run can be tested.
 import { clamp, rng } from '../core/math.js';
 import { S } from '../core/atmos.js';
+import { CELLS, PICKUPS } from '../audio/song.js';
 
 const GAP = 13; // about a sixteenth note at the speed you are born with
-/** Run-ups. Each is a rhythm (sixteenths before the downbeat) and a tune
- *  (degrees of the scale) that wants to resolve on the thing it leads to. */
-export const PICKUPS = [
-  { at: [-8, -6, -4, -3, -2, -1], tune: [0, 1, 2, 1, 3, 4] }, { at: [-9, -8, -6, -5, -3, -2], tune: [0, 2, 1, 3, 2, 4] }, { at: [-8, -7, -6, -4, -3, -2], tune: [0, 1, 2, 2, 3, 4] },
-  { at: [-10, -8, -6, -4, -2, -1], tune: [2, 1, 0, 2, 3, 4] }, { at: [-8, -6, -5, -4, -2, -1], tune: [1, 0, 1, 2, 3, 4] },
-];
 const run = (a, n) => Array.from({ length: n }, (_, i) => a + i);
 export function compose(seed, pace = 1) {
   const r = rng(seed), out = [], G = GAP * pace; let s = 170, x = 0;
   const put = (k, at, px, o = {}) => out.push({ k, s: at, x: clamp(px, -15, 15), seed: r(), side: r.sign(), ...o });
   const step = (max = 8) => clamp(x + r.range(-max, max) - x * 0.25, -13, 13);
+  // One line of melody runs through the whole fall: every run starts close to
+  // where the last one stopped, inside two octaves of the scale.
+  let mel = 2, met = 0; const books = [[], [], []], heard = [];
+  const place = (shape) => { const lo = Math.min(...shape), hi = Math.max(...shape), at = clamp(mel + r.pick([-1, 1, 1, 2]) - shape[0], -lo, 10 - hi), out = shape.map((q) => q + at); mel = out.at(-1); return out; };
+  const figure = (n) => { const [cell, by] = r.pick(CELLS), up = mel < 3 ? 1 : mel > 7 ? -1 : r.sign(), q = Array.from({ length: n }, (_, i) => up * (cell[i % cell.length] + by * Math.floor(i / cell.length))), lo = Math.min(...q), hi = Math.max(...q); return place(hi - lo > 10 ? q.map((v) => Math.round((v * 10) / (hi - lo))) : q); };
+  /** The next run-up, dealt from the book for this far down; none comes round
+   *  again until its book is used up. Some come upside down. */
+  const pickup = () => { const k = met < 3 ? 0 : met < 9 ? 1 : r() < 0.7 ? 2 : 1; met++; if (books[k].length < 5) { const b = PICKUPS[k].flatMap(([at, q]) => [{ at, q }, { at, q: q.map((v) => -v) }]); while (b.length) books[k].unshift(b.splice(r.int(b.length), 1)[0]); } const id = (u) => u.at + '|' + u.q; let j = books[k].length - 1; while (j > 0 && heard.includes(id(books[k][j]))) j--; const [{ at, q }] = books[k].splice(j, 1); heard.push(id({ at, q })); if (heard.length > 6) heard.shift(); return { at, tune: place(q) }; };
   /** Dots at the given sixteenths around a beat `ph`. While you fall, the world
    *  slides `ph` so that it reaches you on that beat; everything that belongs
    *  to the phrase carries `ph` and moves with it. */
-  const dots = (ph, at, px, o = {}) => put('ions', ph.s + at[0] * G, px, { n: at.length, dx: 0, gap: G, at, ph, ...o });
+  const dots = (ph, at, px, o = {}) => put('ions', ph.s + at[0] * G, px, { n: at.length, dx: 0, gap: G, at, ph, tune: o.tune ?? figure(at.length), ...o });
   const beat = (before) => { const ph = { s: s + before * G, lo: s, off: 0 }; s = ph.s; return ph; };
   const lead = (nx, n) => { const ph = beat(n); dots(ph, run(-n, n), x, { dx: nx - x }); x = nx; return ph; };
   const phrase = {
     /** The one that matters: a tune in dots, and a thud on the downbeat. */
-    hit: (k, o) => { const u = r.pick(PICKUPS), ph = beat(-u.at[0]), nx = step(); dots(ph, u.at, x, { dx: nx - x, tune: u.tune }); x = nx; put(k, s, x, { ...o, ph, cue: true }); s += (o?.after ?? 34) * pace; },
+    hit: (k, o) => { const u = pickup(), ph = beat(-u.at[0]), nx = step(); dots(ph, u.at, x, { dx: nx - x, tune: u.tune, pick: true }); x = nx; put(k, s, x, { ...o, ph, cue: true }); s += (o?.after ?? 34) * pace; },
     dodge: (k) => { const side = r.sign(), ph = beat(4); dots(ph, run(-4, 9), x, { curve: 6.4 * side }); put(k, s, x, { ph }); if (r() < 0.45) put(k, s + 6, x - side * r.range(5, 9), { ph, d: 6 }); s += 5 * G + 16; },
     // Something to go around: it sits in your lane, the dots show the way past.
     zone: (k, len) => { const zx = x, nx = x + (x > 0 ? -10 : 10), ph = lead(nx, 5); put(k, s + 6, zx, { len, ph, d: 6 }); dots(ph, run(0, Math.max(4, Math.round(len / G))), nx); s += len + 32 * pace; },
     cross: (k) => { const side = r.sign(), ph = beat(4); dots(ph, run(-4, 9), x, { curve: 7 * side }); put(k, s, x, { side: -side, ph }); s += 5 * G + 16; },
     // As wide as half the sky. It comes in from the far side of the safe lane.
     wide: (k) => { const zx = x, side = x > 0 ? -1 : 1, nx = x + 12 * side, ph = beat(8); dots(ph, run(-8, 5), x, { dx: nx - x }); dots(ph, run(-2, 5), nx); put(k, s, zx, { side, ph }); x = nx; s += 2.5 * G + 34 * pace; },
-    gate: (k) => { const nx = step(11), ph = beat(8); dots(ph, PICKUPS[0].at, x, { dx: nx - x, tune: PICKUPS[0].tune }); x = nx; put(k, s, x, { ph, cue: true }); s += 44 * pace; },
+    gate: (k) => { const nx = step(11), u = pickup(), ph = beat(-u.at[0]); dots(ph, u.at, x, { dx: nx - x, tune: u.tune, pick: true }); x = nx; put(k, s, x, { ph, cue: true }); s += 44 * pace; },
     rail: (k, len, o) => { const ph = lead(step(6), 6); put(k, s, x, { len, ph, ...o }); s += len + 22 * pace; },
     fall: (k, n) => { for (let i = 0; i < n; i++) { put(k, s, 0, { aim: i ? r.range(-7, 7) : r.range(-2, 2) }); s += 58 * pace; } s += 60 * pace; },
     star: () => { put('star', s, 0); s += 90 * pace; },
@@ -56,17 +59,17 @@ export function compose(seed, pace = 1) {
   layer(S.TROPO - 120, [['hit', 'balloon'], ['hit', 'ozone', { after: 44 }], ['hit', 'ozone', { after: 20 }], ['hit', 'balloon']], [['hit', 'balloon'], ['hit', 'ozone', { after: 26 }], ['hit', 'jet'], ['rail', 'aurora', 200]], [['zone', 'ash', 120], ['fall', 'meteor', 2], ['dodge', 'junk']]);
   s = Math.max(s, S.TROPO);
   layer(S.CLOUDS - 70, [['hit', 'birds'], ['hit', 'storm', { after: 50 }]], [['hit', 'birds'], ['hit', 'storm', { after: 50 }]], [['zone', 'hail', 90]]);
-  s = S.CLOUDS + 70;
+  s = Math.max(s, S.CLOUDS + 70);
   layer(S.GROUND - 190, [['hit', 'birds'], ['wide', 'airplane'], ['hit', 'storm', { after: 50 }]], [['hit', 'birds'], ['hit', 'storm', { after: 50 }]], [['wide', 'airplane'], ['zone', 'ash', 110], ['zone', 'hail', 90]]);
   // Scenery: clouds you never touch, for parallax.
   for (let c = S.TROPO + 60; c < S.GROUND - 160; c += r.range(26, 62)) { const d = r.sign(), size = r.range(0.9, 2.6); out.push({ k: 'cloud', s: c, x: d * (24 + size * 11 + r() * 60), y: r.range(-22, 8), seed: r(), side: d, size }); }
   // underground
   const clear = (a, b) => (q) => q > a && q < b;
-  s = S.GROUND + 55; x *= 0.4; phrase.hit('tomb'); s = S.ICE + 40; lead(step(5), 6);
+  s = S.GROUND + 55; x *= 0.4; phrase.hit('tomb'); s = Math.max(s, S.ICE + 40); lead(step(5), 6);
   s = S.ROCK - 60; lead(0, 4); s = S.CMS + 80; lead(step(5), 6);
   s = S.DEEP;
   layer(S.LZ - 330, [['hit', 'oil', { after: 50 }], ['rail', 'tunnel', 200], ['hit', 'tomb', { after: 50 }]], [['hit', 'oil', { after: 50 }], ['hit', 'tomb', { after: 50 }], ['rail', 'tunnel', 200]], [['dodge', 'ore'], ['gate', 'lead']]);
-  s = S.LZ - 290; lead(0, 12);
+  s = Math.max(s, S.LZ - 290); { const n = Math.min(12, Math.floor((S.LZ - 14 - s) / G)); if (n > 3) lead(0, n); }
   for (let c = S.ROCK + 330; c < S.LZ - 340; c += r.range(150, 260)) { const d = r.sign(); out.push({ k: 'fossil', s: c, x: d * r.range(15, 21), y: r.range(-3, 5), seed: r(), side: d, kind: r.int(2) }); }
   for (let c = S.GROUND + 26; c < S.LZ - 320; c += r.range(70, 130)) if (!clear(S.CMS - 60, S.CMS + 60)(c)) out.push({ k: 'sheet', s: c, x: 0, seed: r(), side: 1, color: c > S.ICE && c < S.ROCK ? '#6fd6ff' : c < 8600 ? '#ffb27a' : '#8b7dff' });
   return out.filter((e) => e.k === 'cloud' || Math.abs(e.s - S.CMS) > 48).sort((a, b) => a.s - b.s);

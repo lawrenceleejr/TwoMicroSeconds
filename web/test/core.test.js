@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Spring, damp, rng } from '../src/core/math.js';
 import { Chain, Clock, Fall, SECONDS_PER_US, TAU_US, beta, betaDigits, chainPay, drawLifetime, fallRate, gammaOf, percent, shownGamma, survival } from '../src/core/physics.js';
 import { compose } from '../src/world/score.js';
+import { SONG, degree } from '../src/audio/song.js';
 import { ABOUT, CORE, FACTS, Lessons, tell } from '../src/core/facts.js';
 import { Meta, TIERS, Tasks, TASKS } from '../src/core/meta.js';
 import { S, altitudeKm, depthM, layerAt, railFrac } from '../src/core/atmos.js';
@@ -109,6 +110,27 @@ test('every thud has a tune in dots leading up to it, on the beat', () => {
   for (let seed = 1; seed < 40; seed++) {
     const a = compose(seed), cues = a.filter((e) => e.cue); assert.ok(cues.length > 20);
     for (const c of cues) { const d = a.find((e) => e.k === 'ions' && e.ph === c.ph); assert.ok(d?.tune, c.k); assert.equal(d.tune.length, d.n); assert.ok(d.at.every((k, i) => Number.isInteger(k) && k < 0 && (!i || k > d.at[i - 1])), 'sixteenths before the downbeat'); assert.ok(Math.abs(d.x + d.dx - c.x) < 0.01, 'the dots lead to it'); }
+  }
+});
+
+test('the piece hangs together: chords, scales and tunes agree', () => {
+  assert.ok(SONG.length >= 12); const pc = (m) => m % 12;
+  SONG.forEach(([scale, chords, tune], n) => {
+    assert.equal(new Set(scale).size, 5); assert.equal(chords.length, 4); assert.equal(tune.length, 4);
+    // five notes, no semitones between them: nothing the dots play can grate
+    const s = [...scale].sort((a, b) => a - b); s.forEach((p, i) => assert.ok((i < 4 ? s[i + 1] : s[0] + 12) - p >= 2, `section ${n}`));
+    chords.forEach((ch, bar) => { assert.equal(ch.length, 5); assert.ok(ch[0] >= 29 && ch[0] <= 41 && ch.slice(1).every((m, i, a) => m >= 55 && m <= 74 && (!i || m > a[i - 1])), `section ${n} bar ${bar}`); const on = tune[bar].find(([b]) => b === 0); assert.ok(ch.some((m) => pc(m) === pc(on[1])) || scale.includes(pc(on[1])), `section ${n} bar ${bar}: the tune leans on a wrong note`); tune[bar].forEach(([b, m, l]) => assert.ok(b + l <= 4 && m >= 60 && m <= 88)); });
+  });
+  for (let i = 0; i < 11; i++) SONG.forEach(([scale]) => assert.ok(degree(i + 1, 62, scale) > degree(i, 62, scale) && degree(i, 62, scale) >= 62)); assert.equal(degree(5, 62), 74);
+});
+
+test('the dots play a different tune every time, over two octaves', () => {
+  for (let seed = 1; seed < 40; seed++) {
+    const runs = compose(seed).filter((e) => e.k === 'ions'), cues = runs.filter((e) => e.pick), shape = (e) => e.at.join() + '|' + e.tune.map((v) => v - e.tune[0]).join();
+    for (const e of runs) assert.ok(e.tune.length === e.n && e.tune.every((v) => Number.isInteger(v) && v >= 0 && v <= 10), `seed ${seed}: ${e.tune}`);
+    cues.forEach((e, i) => assert.ok(!cues.slice(Math.max(0, i - 4), i).some((q) => shape(q) === shape(e)), `seed ${seed}: a run-up came straight back`));
+    assert.ok(new Set(cues.map(shape)).size >= 18, 'too few tunes'); assert.ok(new Set(cues.flatMap((e) => e.tune)).size >= 9, 'too narrow');
+    const up = cues.filter((e) => e.tune.at(-1) > e.tune[0]).length / cues.length; assert.ok(up > 0.2 && up < 0.85, `seed ${seed}: ${up} of them climb`);
   }
 });
 

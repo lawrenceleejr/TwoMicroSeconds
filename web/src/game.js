@@ -75,7 +75,7 @@ export class Game {
 
   // ----------------------------------------------------- what props call ----
   sfx(n, o) { this.audio.play(n, o); }
-  arp(kind) { this.rideN++; this.audio.play('ride', { i: (this.rideN * (kind === 'radio' ? 2 : 1)) % 11, pan: Math.sin(this.rideN) * 0.4 }); }
+  arp(kind, n) { this.rideN++; const f = kind === 'radio' ? [0, 3, 1, 4, 2, 5] : kind === 'tunnel' ? [0, 2, 4, 6, 5, 3, 1] : [0, 2, 4, 5, 7, 5, 4, 2, 1, 3]; this.audio.play('ride', { i: f[this.rideN % f.length] + (Math.floor(n / 16) % 3), pan: Math.sin(this.rideN) * 0.4 }); }
   #pan(x) { return clamp((x - this.lead.pos.x) / 12, -0.8, 0.8); }
   spark(n) { this.meta.earn(n); this.runSparks += n; this.ui.sparks(this.meta.d.sparks, n); }
   #chain(n) { const was = this.chain.phased; this.chain.add(n); if (!was && this.chain.phased) { this.ui.say('phased', '', 'teal'); this.audio.play('launch'); this.dir.punch(30, 2); this.lead.pop(1); } }
@@ -84,18 +84,18 @@ export class Game {
   #gain(px, why) { const a = this.fall.beta; this.fall.boost(px); const d = this.fall.beta - a; this.ui.sped(d, why); return d; }
   #lose(px, why) { const a = this.fall.beta; this.fall.slow(px); const d = this.fall.beta - a; this.ui.sped(d, why, true); return d; }
   reward(px, name, t, { spark = 0, glitch = 0, hit = 0, chain = 1 } = {}) {
-    const d = this.#gain(px * this.chain.mult, name); this.lessons.cue(ABOUT[name] ?? 'gain'); this.#chain(chain); this.#rush(t.x, t.y, t.s); this.audio.play('note', { i: hit ? 5 : this.chain.n - 1, pan: this.#pan(t.x) }); if (hit) { this.audio.play('thump'); this.lift++; this.audio.advance(this.lift); } this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(26 + px * 0.35, 1.5 + hit * 5, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
+    const d = this.#gain(px * this.chain.mult, name); this.lessons.cue(ABOUT[name] ?? 'gain'); this.#chain(chain); this.#rush(t.x, t.y, t.s); if (!hit) this.audio.play('note', { pan: this.#pan(t.x) }); else { this.audio.play('thump'); this.lift++; this.audio.advance(this.lift); } this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(26 + px * 0.35, 1.5 + hit * 5, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
     this.lead.pop(0.5 + hit); this.lead.mood = 'joy'; this.joy = 0.7; this.glitch = Math.max(this.glitch, glitch); if (glitch) this.audio.play('glitch'); if (spark) this.ui.sparks(this.meta.d.sparks, spark); this.ui.word(name, t.x, t.y + 2.2, t.s, 'teal', d); this.heat = 1;
   }
   /** What the numbers are right now, for sentences that quote them. */
   get frameOfMind() { return { beta: this.fall.beta, gamma: shownGamma(this.fall.gamma) }; }
   #rush(x, y, s) { const r = this.fall.rate; this.fx.burst(12, x, y, s, { speed: 9, colors: [TEAL, '#d8fff4'], shape: SHAPE.STREAK, size: 0.15, life: 0.55, fwd: r * 1.5, glow: 2 }); this.fx.emit({ x, y, s, vs: r, color: TEAL, shape: SHAPE.RING, size: 1.2, grow: 17, life: 0.4, glow: 1.4, drag: 0 }); }
-  collectIon(x, s, i, tune) {
-    this.#gain(5 * this.chain.mult, 'ions'); this.ionN = (this.ionN || 0) + 1; if (this.chain.n) this.chain.t = Math.max(this.chain.t, 0.9); this.audio.play('ion', { i: tune ? tune[i] : [0, 2, 1, 3][i % 4], k: tune ? i / tune.length : 0, pan: this.#pan(x) }); this.lead.sx.kick(1.1); this.heat = Math.max(this.heat || 0, 0.5);
+  collectIon(x, s, i, { tune, at, pick }) {
+    this.#gain(5 * this.chain.mult, 'ions'); this.ionN = (this.ionN || 0) + 1; if (this.chain.n) this.chain.t = Math.max(this.chain.t, 0.9); this.audio.play('ion', { i: tune?.[i] ?? i % 5, k: pick ? 0.25 + (0.75 * i) / tune.length : 0, strong: at?.[i] % 4 === 0, pan: this.#pan(x) }); this.lead.sx.kick(1.1); this.heat = Math.max(this.heat || 0, 0.5);
     this.fx.burst(4, x, 0, s, { speed: 9, colors: [TEAL, '#eafff6'], size: 0.2, life: 0.4, fwd: this.fall.rate * 0.95 }); this.fx.emit({ x, y: 0, s, vs: this.fall.rate * 0.97, color: TEAL, shape: SHAPE.RING, size: 0.8, grow: 9, life: 0.28, glow: 1.2 });
   }
   /** Every ion on a string, none missed. */
-  threaded(x, s, tune) { this.#chain(1); const d = this.#gain(18 * this.chain.mult, 'ions'); if (!tune) this.audio.play('note', { i: this.chain.n - 1, pan: this.#pan(x) }); this.lead.pop(0.5); this.ui.word('ions', x, 1.8, s, 'teal', d); this.dir.punch(18, 1.5); }
+  threaded(x, s, { pick }) { this.#chain(1); const d = this.#gain(18 * this.chain.mult, 'ions'); if (!pick) this.audio.play('note', { pan: this.#pan(x) }); this.lead.pop(0.5); this.ui.word('ions', x, 1.8, s, 'teal', d); this.dir.punch(18, 1.5); }
   magnet(x, pull) { this.pull = { x, k: pull }; }
   surfStart(kind) { this.rode0 = this.fall.beta; this.lessons.cue(kind); this.audio.play('launch'); this.dir.punch(24, 2); this.#chain(1); }
   ride(dt, gain, name) { this.#gain(gain * dt * this.chain.mult, name); this.rideT += dt; this.riding = 0.15; this.heat = Math.max(this.heat || 0, 0.7); if (this.rideT > 0.8) { this.rideT = 0; this.#chain(1); } if (this.chain.n) this.chain.t = Math.max(this.chain.t, Chain.WINDOW * 0.9); }
