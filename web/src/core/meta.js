@@ -62,7 +62,7 @@ export const TASKS = [
   { id: 'balloon', layer: 2, text: 'startle a weather balloon' },
   { id: 'ozone', layer: 2, text: 'thread a ring of ozone' },
   { id: 'birds', layer: 3, text: 'join a flock of birds' },
-  { id: 'airplane', layer: 3, text: 'fly through an airplane' },
+  { id: 'airplane', layer: 3, text: 'dodge an airplane' },
   { id: 'rain', layer: 3, text: 'make a cloud rain' },
   { id: 'detected', layer: 4, text: 'get counted by a detector' },
   { id: 'tomb', layer: 5, text: 'disturb an ancient tomb' },

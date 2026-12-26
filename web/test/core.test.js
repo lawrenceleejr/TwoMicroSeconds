@@ -103,7 +103,7 @@ test('a score is reproducible, ordered, reachable, and holds everything the list
 });
 
 test('hazards come in every layer, and the ions always show a safe way past', () => {
-  const bad = { junk: 1.9, ore: 2.2, booster: 3.2, dust: 5.4, ash: 5.4, hail: 5.4 };
+  const bad = { junk: 1.9, ore: 2.2, booster: 3.2, dust: 5.4, ash: 5.4, hail: 5.4, airplane: 8.2 };
   for (let seed = 1; seed < 80; seed++) {
     const a = compose(seed, 1 + (seed % 10) / 11), haz = a.filter((e) => bad[e.k] || e.k === 'meteor' || e.k === 'lead');
     for (const [lo, hi] of [[0, S.MESO], [S.MESO, S.STRATO], [S.STRATO, S.TROPO], [S.TROPO, S.GROUND], [S.DEEP, S.LZ]]) assert.ok(haz.some((e) => e.s >= lo && e.s < hi), `seed ${seed}: nothing in the way at ${lo}`);

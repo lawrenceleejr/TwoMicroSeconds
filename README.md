@@ -32,7 +32,7 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
   marks float over things in the world and sit beside your speed.
 - **Your speed** is always on screen as a fraction of *c*, over a trace of the
   last few seconds, with whatever just changed it.
-- **Slower:** junk, tumbling rocket stages, meteors, comet dust, volcanic ash,
+- **Slower:** airplanes, junk, tumbling rocket stages, meteors, comet dust, volcanic ash,
   hail, dense ore, lead walls (find the gap), and rock itself.
 - **Zap is a lasso.** It catches the nearest thing ahead and pulls you to it.
 - **Keep touching the sky.** Each catch plays the next note and multiplies the

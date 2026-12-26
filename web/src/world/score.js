@@ -18,6 +18,8 @@ export function compose(seed, pace = 1) {
     // Something to go around: it sits in your lane, the ions show the way past.
     zone: (k, len) => { const zx = x, nx = x + (x > 0 ? -10 : 10); lead(nx, 4); s += 8; put(k, s, zx, { len }); put('ions', s, nx, { n: Math.max(4, Math.round(len / (GAP * pace))), dx: 0, gap: GAP * pace }); s += len + 26 * pace; },
     cross: (k) => { const n = 9, side = r.sign(), gap = GAP * pace; put('ions', s, x, { n, dx: 0, gap, curve: 7 * side }); put(k, s + (n * gap) / 2, x, { side: -side }); s += n * gap + 16; },
+    // As wide as half the sky. It comes in from the far side of the safe lane.
+    wide: (k) => { const zx = x, side = x > 0 ? -1 : 1, nx = x + 12 * side; lead(nx, 5); s += 10; put('ions', s, nx, { n: 5, dx: 0, gap: GAP * pace }); s += 2.5 * GAP * pace; put(k, s, zx, { side }); s += 2.5 * GAP * pace + 34 * pace; },
     gate: (k) => { lead(step(11), 6); s += 16; put(k, s, x); s += 44 * pace; },
     rail: (k, len, o) => { const nx = step(6); lead(nx, 5); s += 14; put(k, s, nx, { len, ...o }); s += len + 22 * pace; },
     fall: (k, n) => { for (let i = 0; i < n; i++) { put(k, s, 0, { aim: i ? r.range(-7, 7) : r.range(-2, 2) }); s += 58 * pace; } s += 60 * pace; },
@@ -30,7 +32,7 @@ export function compose(seed, pace = 1) {
     while (s < end) {
       if (s > stray) { put('sibling', s, clamp(x + r.sign() * r.range(5, 8), -14, 14)); s += 30 * pace; stray = s + r.range(1900, 2700) * pace; }
       if (owe-- <= 0 && (i >= deck.length || end - s > (deck.length - i) * 215 * pace)) { owe = 1 + r.int(2); const [fn, ...a] = foul[j++ % foul.length]; phrase[fn](...a); continue; }
-      const [fn, ...a] = i < deck.length ? deck[i++] : (r() < 0.45 ? r.pick(must) : r.pick(more)); phrase[fn](...a);
+      const [fn, ...a] = i < deck.length ? deck[i++] : r.pick(r() < 0.45 ? must.filter((p) => p[0] !== 'wide') : more); phrase[fn](...a);
     }
   };
   // thermosphere
@@ -42,7 +44,7 @@ export function compose(seed, pace = 1) {
   s = Math.max(s, S.TROPO);
   layer(S.CLOUDS - 70, [['hit', 'birds'], ['hit', 'storm', { after: 50 }]], [['hit', 'birds'], ['hit', 'storm', { after: 50 }]], [['zone', 'hail', 90]]);
   s = S.CLOUDS + 70;
-  layer(S.GROUND - 190, [['hit', 'airplane', { after: 60 }], ['hit', 'birds'], ['hit', 'storm', { after: 50 }]], [['hit', 'birds'], ['hit', 'airplane', { after: 60 }], ['hit', 'storm', { after: 50 }]], [['zone', 'ash', 110], ['zone', 'hail', 90]]);
+  layer(S.GROUND - 190, [['hit', 'birds'], ['wide', 'airplane'], ['hit', 'storm', { after: 50 }]], [['hit', 'birds'], ['hit', 'storm', { after: 50 }]], [['wide', 'airplane'], ['zone', 'ash', 110], ['zone', 'hail', 90]]);
   // Scenery: clouds you never touch, for parallax.
   for (let c = S.TROPO + 60; c < S.GROUND - 160; c += r.range(26, 62)) { const d = r.sign(), size = r.range(0.9, 2.6); out.push({ k: 'cloud', s: c, x: d * (24 + size * 11 + r() * 60), y: r.range(-22, 8), seed: r(), side: d, size }); }
   // underground
