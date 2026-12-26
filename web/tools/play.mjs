@@ -1,0 +1,59 @@
+// Plays the built game in headless Chromium and fails if anything is wrong:
+// real clicks, keys and touches first, then every beat of a run on a fixed
+// clock, then both endings. Screenshots go to --out.
+import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const out = process.argv[process.argv.indexOf('--out') + 1] || 'shots', url = new URL('../dist/index.html', import.meta.url).href; mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+
+async function open(q, view) {
+  const page = await browser.newPage(view), bad = []; page.on('pageerror', (e) => bad.push(e.stack)); page.on('console', (m) => { if (m.type() === 'error' || /THREE|shader|WebGL.*(INVALID|error)/i.test(m.text())) bad.push(m.text()); });
+  await page.goto(url + q); await page.waitForFunction(() => document.querySelector('#title:not([hidden])')); return { page, bad, shot: (n) => page.screenshot({ path: `${out}/${n}.png` }) };
+}
+const wide = { viewport: { width: 1280, height: 720 } }, phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
+
+/** A person: only the real UI, on the real clock. */
+async function person(name, view, touch) {
+  const { page, bad, shot } = await open('?scale=0.3', view); await page.waitForTimeout(500);
+  await (touch ? page.tap('#b-origin') : page.click('#b-origin')); await page.waitForSelector('#shop:not([hidden])'); await page.click('#shop [data-act=home]'); await page.waitForSelector('#title:not([hidden])');
+  await (touch ? page.tap('#b-fall') : page.click('#b-fall')); await page.waitForSelector('#hud:not([hidden])'); await page.waitForTimeout(400);
+  if (touch) await page.touchscreen.tap(300, 500); else await page.keyboard.press('Enter'); // skip the birth
+  await page.waitForFunction(() => +document.getElementById('us').textContent > 0, null, { timeout: 20000 });
+  if (!touch) { await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(400); await page.keyboard.up('ArrowLeft'); await page.keyboard.press('Space'); }
+  await page.click('#b-pause'); await page.waitForSelector('#pause:not([hidden])'); const a = await page.textContent('#us'); await page.waitForTimeout(500); assert.equal(await page.textContent('#us'), a, 'the clock must stop when paused'); await page.waitForTimeout(700); await shot(`${name}-pause`);
+  await page.click('#b-mute'); await page.click('#b-calm'); await page.click('#b-resume'); await page.waitForTimeout(400); await page.click('#b-pause'); await page.click('#b-quit'); await page.waitForSelector('#title:not([hidden])'); assert.deepEqual(bad, []); await page.close();
+}
+
+/** The director: a fixed clock, a fixed sky, every beat. */
+async function director(name, view) {
+  const { page, bad, shot } = await open('?test&scale=0.75', view); const run = (f, a) => page.evaluate(f, a);
+  await run(() => { const { game: g, input, step, tick, audio } = window.__game; g.seedFn = () => 42; g.fusionU = () => 0.9; audio.start(); window.go = (n) => { step(1 / 60, n); tick(1 / 60); }; window.keep = () => g.pack.forEach((p) => { p.clock.life = 99; });
+    window.to = (s) => { g.slow = null; g.dir.to('chase'); g.fall.s = g.viewS = s; g.world.live.forEach((t) => { t.end = true; }); g.world.list.forEach((e) => { if (e.s < s - 5) e.up = true; }); }; input.bot = () => 0; go(60); });
+  await page.waitForTimeout(1200); await shot(`${name}-01-title`);
+  await run(() => { __game.act.start(); go(80); }); await shot(`${name}-02-birth`); await run(() => { go(200); keep(); go(30); }); assert.equal(await run(() => __game.game.state), 'fall'); await shot(`${name}-03-thermosphere`);
+  const beats = [['04-mesosphere', 1500, 60], ['05-stratosphere', 3300, 60], ['06-clouds', 5120, 60], ['07-ground', 6480, 60], ['08-hawc', 6815, 130], ['09-icecube', 7150, 120], ['10-cms', 7380, 90], ['11-deep', 8600, 60]];
+  for (const [n, s, k] of beats) { await run(([s, k]) => { to(s); keep(); go(k); }, [s, k]); await page.waitForTimeout(350); await shot(`${name}-${n}`); }
+  // Every kind of thing can be met, touched, zapped and thrown away.
+  const kinds = await run(() => { const { game: g, step } = __game, seen = new Set(); to(200); for (const e of g.world.list) { if (seen.has(e.k)) continue; seen.add(e.k); const t = g.world.spawn({ ...e, s: g.s + 14, aim: 0, x: g.x }, g); if (t.zapped) t.zapped(g); g.zap(); step(1 / 60, 40); keep(); } return [...seen]; }); assert.ok(kinds.length >= 20, `only ${kinds}`);
+  // Hand-off, then the end.
+  await run(() => { to(3000); keep(); go(20); __game.game.pack.find((p) => p.m === __game.game.lead).clock.life = 0; go(25); }); await shot(`${name}-12-handoff`);
+  await run(() => { const g = __game.game; for (let i = 0; i < 6 && g.state === 'fall'; i++) { g.pack.forEach((p) => { p.clock.life = 1 + Math.random(); p.clock.age = p.clock.life; }); step2(); } function step2() { __game.step(1 / 60, 3); } go(20); }); assert.equal(await run(() => __game.game.state), 'decay'); await shot(`${name}-13-decay`);
+  await run(() => go(300)); assert.equal(await run(() => __game.game.state), 'receipt'); await page.waitForTimeout(1200); await shot(`${name}-14-receipt`);
+  await run(() => { __game.meta.d.sparks = 60; for (let i = 1; i < 7; i++) __game.meta.choose(i); __game.act.shop(); go(2); }); await page.waitForTimeout(1200); await shot(`${name}-15-origins`);
+  // The finale, as the particle it was always about.
+  await run(() => { __game.act.start(); go(200); keep(); to(10780); keep(); go(110); }); assert.equal(await run(() => __game.game.state), 'discover'); await shot(`${name}-16-lz`);
+  for (const [n, k] of [['17-rise', 480], ['18-sky', 480], ['19-space', 420]]) { await run((k) => go(k), k); await page.waitForTimeout(500); await shot(`${name}-${n}`); } await run(() => go(700)); assert.equal(await run(() => __game.game.state), 'receipt'); assert.ok(await run(() => __game.meta.d.discovered)); await page.waitForTimeout(1000); await shot(`${name}-20-counted`);
+  assert.deepEqual(bad, []); await page.close();
+}
+
+/** The camera never teleports, except on an authored cut. */
+async function dolly() {
+  const { page } = await open('?test&scale=0.1', { viewport: { width: 320, height: 180 } });
+  const worst = await page.evaluate(() => { const { game: g, act, step } = __game; g.seedFn = () => 42; g.dir.shake = () => {}; act.start(); let w = { d: 0 }, p = null, q = null; const run = (n) => { for (let i = 0; i < n; i++) { g.pack.forEach((m) => { m.clock.life = 99; }); step(1 / 60); const c = g.cam.position, a = g.cam.quaternion; if (p) { const d = c.distanceTo(p), r = a.angleTo(q); if (d > w.d) w = { ...w, d, at: `${g.state}/${g.dir.name}@${g.s | 0}` }; if (r > (w.r || 0)) w = { ...w, r, rAt: `${g.state}/${g.dir.name}@${g.s | 0}` }; } p = c.clone(); q = a.clone(); } }; run(60 * 9); g.fall.s = g.viewS = 6700; run(60 * 20); return w; });
+  console.log('fastest camera move per frame', worst); assert.ok(worst.d < 1.6 && worst.r < 0.16, 'camera jumped'); await page.close();
+}
+const all = [['person, desktop', () => person('desk', wide)], ['person, phone', () => person('phone', phone, true)], ['director, wide', () => director('wide', wide)], ['director, tall', () => director('tall', phone)], ['camera', dolly]];
+const res = await Promise.allSettled(all.map(([, f]) => f())); await browser.close(); let ok = true; res.forEach((r, i) => { console.log(r.status === 'fulfilled' ? 'ok  ' : 'FAIL', all[i][0], r.reason?.stack?.slice(0, 1200) || ''); ok &&= r.status === 'fulfilled'; }); process.exit(ok ? 0 : 1);

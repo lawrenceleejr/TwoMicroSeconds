@@ -15,7 +15,7 @@ export function lifetimes(all, now, avg) {
   let d = ''; for (let i = 0; i <= 60; i++) { const u = (last * i) / 60; d += `${i ? 'L' : 'M'}${f(x(u))} ${f(y(ex(u)))}`; } h += `<path d="${d}" fill="none" stroke="#ffb03a" stroke-width="1.1"/>`;
   const lx = 5.2; h += `<text x="${f(x(lx))}" y="${f(y(ex(lx)) - 9)}" style="fill:#ffb03a">what physics expects</text>`;
   const far = Math.min(Math.max(...all, 2.2), last); h += `<line x1="${f(x(0))}" x2="${f(x(far))}" y1="${base + 5}" y2="${base + 5}" stroke="#efe7d6" stroke-width="1"/>`; for (const u of [0, 2.2, 5, 10]) if (u <= far + 0.01) h += `<line x1="${f(x(u))}" x2="${f(x(u))}" y1="${base + 5}" y2="${base + 9}" stroke="#efe7d6"/><text x="${f(x(u))}" y="${base + 21}" text-anchor="${u ? 'middle' : 'start'}">${u === 10 || u === 5 ? u : u || '0'}${u === (far >= 10 ? 10 : far >= 5 ? 5 : 2.2) ? ' µs' : ''}</text>`;
-  if (over) h += `<text x="${W - 6}" y="${base - 6}" text-anchor="end" class="q">${over} beyond →</text>`;
+  if (over) h += `<text x="${W - 6}" y="28" text-anchor="end" class="q">${over} outlived this axis</text>`;
   h += `<text x="${L}" y="13">${n === 1 ? 'the first muon you’ve been' : `every muon you’ve been, all ${n}`}</text><text x="${L}" y="28" class="q">mean ${avg.toFixed(2)} µs. nature’s is 2.20.</text>`; if (mine.some(Boolean)) h += `<text x="${W - 6}" y="13" text-anchor="end" class="c">this run</text>`;
   s.innerHTML = h; return s;
 }

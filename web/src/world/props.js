@@ -363,7 +363,7 @@ export class Fossil extends Thing { // scenery: what else is down here
 /** A bedding plane: a contour map you punch through. */
 export class Sheet extends Thing {
   make() {
-    this.r = 0; this.flat = false; this.hit = -1; this.m = this.mat(light({ uniforms: { hit: { value: -1 }, hx: { value: 0 }, c: { value: lin(this.spec.color || CORAL) }, sd: { value: this.spec.seed * 40 } }, fdecl: 'uniform float hit,hx,sd; uniform vec3 c;', fragment: 'vec2 q=vL.xy; float r=length(q); float f=vn(q*.030+sd)*8.+vn(q*.09+sd)*2.; float w=fwidth(f)*1.1; float ln=smoothstep(w*1.6,w*.3,abs(fract(f)-.5)); col=c; a=ln*.55*smoothstep(130.,30.,r)*smoothstep(1.5,.2,w); if(hit>=0.){ float k=length(q-vec2(hx,0.))-hit*95.; a+=exp(-k*k*.02)*exp(-hit*2.6)*(.05+ln*2.2); }' }));
+    this.r = 0; this.flat = false; this.hit = -1; this.m = this.mat(light({ uniforms: { hit: { value: -1 }, hx: { value: 0 }, c: { value: lin(this.spec.color || CORAL) }, sd: { value: this.spec.seed * 40 } }, fdecl: 'uniform float hit,hx,sd; uniform vec3 c;', fragment: 'vec2 q=vL.xy; float r=length(q); float f=vn(q*.030+sd)*8.+vn(q*.09+sd)*2.; float w=fwidth(f)*1.1; float ln=smoothstep(w*1.6,w*.3,abs(fract(f)-.5)); col=c; a=ln*.40*smoothstep(130.,30.,r)*smoothstep(1.5,.2,w); if(hit>=0.){ float k=length(q-vec2(hx,0.))-hit*95.; a+=exp(-k*k*.02)*exp(-hit*2.6)*(.05+ln*2.2); }' }));
     const p = new THREE.Mesh(once('sheetG', () => new THREE.PlaneGeometry(260, 260)), this.m); p.rotation.x = -Math.PI / 2; this.root.add(p);
   }
   idle(dt, g) { this.root.quaternion.setFromUnitVectors(Y, U.uUp.value); const h = this.m.uniforms.hit; if (h.value < 0 && this.z(g) > -3) { h.value = 0; this.m.uniforms.hx.value = g.lead.pos.x; g.sfx('strata'); } else if (h.value >= 0) h.value += dt; }

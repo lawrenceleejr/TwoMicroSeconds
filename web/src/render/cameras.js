@@ -57,7 +57,7 @@ export function shotList(d) {
   d.add('title', (o, g, t) => {
     const a = 0.34 + Math.sin(t * 0.11) * 0.16, r = 5.1 + Math.sin(t * 0.17) * 0.3, tall = g.aspect < 1;
     o.p.set(Math.sin(a) * r, 0.35 + Math.sin(t * 0.13) * 0.25, Math.cos(a) * r);
-    o.t.set(tall ? 0.05 : -2.15, tall ? 0.95 : 0.5, -1.2); o.fov = 42; o.roll = -0.055 + Math.sin(t * 0.09) * 0.02; o.dof = 0.45; o.focus = r;
+    o.t.set(tall ? -0.25 : -2.15, tall ? -1.95 : 0.5, -1.2); o.fov = 42; o.roll = -0.055 + Math.sin(t * 0.09) * 0.02; o.dof = 0.45; o.focus = r;
   });
   // Lift off the muon, find a streak among the stars, and follow it down.
   d.add('birth', (o, g, t) => {
