@@ -21,6 +21,20 @@ export const LESSONS = {
 };
 export const COURSE = Object.keys(LESSONS);
 
+// The first time you hit one of these, that run ends with what it has to do
+// with you. Keyed by the name the game calls it.
+export const ENCOUNTERS = {
+  satellite: { name: 'bit flips', text: [
+    'You just went through a satellite. One cosmic ray can turn a 0 into a 1 in its memory.',
+    'So satellites get toughened chips, and memory that checks itself for mistakes.'] },
+  lightning: { name: 'lightning', text: [
+    'A storm’s electric field looks too weak to make a spark. Something has to start it.',
+    'It may be cosmic rays: they knock electrons loose, and the storm drives them into an avalanche. That’s still being tested.'] },
+  airplane: { name: 'flying', text: [
+    'There’s less air above a plane to stop cosmic rays. An hour up there is about 100 hours on the ground.',
+    'Pilots and flight attendants count as radiation workers. In Europe, airlines have to work out their dose and plan rosters to keep it down.'] },
+};
+
 // The detectors. Real numbers; what the game bends, the physics page admits.
 export const EXPERIMENTS = {
   hawc: { name: 'HAWC', where: 'Sierra Negra, Mexico, 4,100 m up', text: [

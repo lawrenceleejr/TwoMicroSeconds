@@ -6,6 +6,7 @@ import { compose } from '../src/world/score.js';
 import { SONG, degree } from '../src/audio/song.js';
 import { ABOUT, CORE, FACTS, Lessons, tell } from '../src/core/facts.js';
 import { Meta, TIERS, Tasks, TASKS } from '../src/core/meta.js';
+import { Pace } from '../src/core/pace.js';
 import { LETTERS, cleanCode, newCode, readState, skyprint, verdict } from '../src/core/duel.js';
 import { DETECTORS, S, altitudeKm, burden, depthM, layerAt, railFrac } from '../src/core/atmos.js';
 
@@ -185,4 +186,12 @@ test('codes survive being typed by a person, and nonsense from the wire is harml
   assert.ok(!/[AEIOU01]/.test(LETTERS)); assert.equal(cleanCode(null), '');
   const r = readState({ s: NaN, x: '<b>', r: Infinity, t: -5, e: 'x' }); assert.deepEqual(r, { s: 0, x: -30, r: 0, t: 0, e: 0 }); assert.equal(readState({ s: 1e9 }).s, S.LZ + 20);
   assert.equal(skyprint(), skyprint());
+});
+
+test('quality survives a hitch, comes back, and is not spent on a frame cap', () => {
+  const feed = (p, ms, n) => { for (let i = 0; i < n; i++) p.step(typeof ms === 'function' ? ms(p.quality) : ms); return p.quality; };
+  const a = new Pace(); feed(a, 16.7, 30); feed(a, 80, 6); assert.equal(feed(a, 16.7, 200), 1, 'a hitch cost resolution');
+  const b = new Pace(); assert.ok(feed(b, (q) => (q > 0.7 ? 33.3 : 16.7), 400) < 0.7); assert.equal(feed(b, 16.7, 60 * 90), 1, 'it never came back');
+  const c = new Pace(); feed(c, 33.3, 400); assert.equal(c.quality, 1, 'cut pixels for a 30 fps cap'); let low = 0; for (let i = 0; i < 9000; i++) { c.step(33.3); low += c.quality < 1; } assert.ok(low / 9000 < 0.15);
+  const d = new Pace(); let n = 0; for (let i = 0; i < 60 * 300; i++) n += d.step(d.quality > 0.9 ? 25 : 16.7); assert.ok(n < 14, `kept flapping: ${n}`);
 });

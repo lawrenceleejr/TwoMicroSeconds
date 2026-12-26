@@ -311,14 +311,16 @@ export class Ozone extends Thing {
 }
 
 // --------------------------------------------------------- troposphere ----
-const puffGeo = () => once('puffG', () => lump(1, 14, 0.10, 2));
+// Three levels of detail: a puff a few pixels wide doesn't need 4,500 triangles.
+const puffGeo = (d = 4) => once('puffG' + d, () => lump(1, d, 0.10, 2));
+const detail = (im, z, size = 1) => { const q = Math.abs(z) / size, d = q < 34 ? 14 : q < 110 ? 7 : 4; if (im.lod !== d) { im.lod = d; im.geometry = puffGeo(d); } };
 export const puffMat = () => once('puffM', () => ink({ color: '#f1dcd2', near: 13, far: 950, uniforms: { uZap: { value: 0 } }, vertex: 'float dd=vn(position.xy*2.3+position.z*3.)*.20+vn(position.yz*5.+position.x*4.+7.)*.09; p+=n*dd; n=normalize(n+.35*(vec3(vn(position.yz*4.+1.),vn(position.zx*4.+2.),vn(position.xy*4.+3.))-.5));', fragment: 'if(sat(dot(n,v))*2.1<ign(gl_FragCoord.xy+3.)*.9) discard; float bl=smoothstep(.45,-.7,dot(n,uUp)); base=mix(base,base*vec3(.36,.27,.55),bl*.9); emit=uKey*pow(sat(dot(-v,uSun)),5.)*pow(1.-sat(dot(n,v)),2.)*.55;' }));
 export function puffs(r, n, w, h, d, flatBase = true) {
   const L = []; for (let i = 0; i < n; i++) { const a = r() * TAU, q = Math.sqrt(r()), x = Math.cos(a) * q * w, z = Math.sin(a) * q * d, k = 1 - q * 0.62; L.push({ p: [x, r.range(0, h) * k + (flatBase ? 0 : r.range(-h, 0) * 0.4 * k), z], r: [r() * 6, r() * 6, r() * 6], s: [r.range(3.4, 5.4) * (0.45 + k * 0.7), r.range(2.8, 4.4) * (0.45 + k * 0.7), r.range(3.4, 5.4) * (0.45 + k * 0.7)] }); } return L.concat(L.map((l, i) => ({ p: [l.p[0] * 1.12 + Math.sin(i * 5) * 2.4, l.p[1] * 1.25 + 1.2 + Math.cos(i * 3), l.p[2] + Math.sin(i * 7) * 2], r: l.r, s: l.s.map((q) => q * 0.55) })));
 }
 export class Cloud extends Thing { // decorative cumulus, kept clear of the lane
   make(g) { this.r = 0; this.flat = false; const q = this.spec.size || 1; this.im = many(puffGeo(), puffMat(), puffs(g.world.r, 13, 9.5, 6, 6)); this.im.scale.setScalar(q); this.root.add(this.im); this.len = 20 * q; }
-  idle() { this.root.quaternion.setFromUnitVectors(Y, U.uUp.value); }
+  idle(dt, g) { this.root.quaternion.setFromUnitVectors(Y, U.uUp.value); detail(this.im, this.z(g), this.spec.size); }
 }
 const Y = new THREE.Vector3(0, 1, 0);
 export class Storm extends Thing {
@@ -329,7 +331,7 @@ export class Storm extends Thing {
     this.im = many(puffGeo(), this.m, puffs(g.world.r, 14, 9, 6, 6)); this.root.add(this.im); this.rain = 0;
   }
   idle(dt, g) {
-    this.root.quaternion.setFromUnitVectors(Y, U.uUp.value); if (Math.random() < dt * 1.4) this.flick = 0.6; this.flick = damp(this.flick, 0, 7, dt); this.m.uniforms.zap.value = this.flick * (0.6 + 0.4 * Math.random());
+    detail(this.im, this.z(g)); this.root.quaternion.setFromUnitVectors(Y, U.uUp.value); if (Math.random() < dt * 1.4) this.flick = 0.6; this.flick = damp(this.flick, 0, 7, dt); this.m.uniforms.zap.value = this.flick * (0.6 + 0.4 * Math.random());
     if (this.rain > 0) { this.rain -= dt; for (let i = 0; i < 4; i++) g.fx.emit({ x: this.x + (Math.random() - 0.5) * 18, y: this.y - 2, s: this.s + (Math.random() - 0.5) * 10, vy: -34, vs: g.fall.rate * 0.4, color: '#a9c4ff', shape: SHAPE.STREAK, size: 0.12, life: 0.8, drag: 0.1, glow: 0.9 }); }
   }
   touch(g) { this.zapped(g); }

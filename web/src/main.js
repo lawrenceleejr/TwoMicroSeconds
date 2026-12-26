@@ -6,6 +6,7 @@ import { Input } from './input.js';
 import { Meta } from './core/meta.js';
 import { Race } from './race.js';
 import { cleanCode } from './core/duel.js';
+import { Pace } from './core/pace.js';
 import { clamp } from './core/math.js';
 
 const q = new URLSearchParams(location.search), canvas = document.getElementById('gl'), test = q.has('test');
@@ -17,10 +18,9 @@ const ui = new UI(), audio = new Audio(), input = new Input(canvas), game = new 
 const race = new Race({ game, ui, audio, begin: (duel) => { setPause(false); ui.shopClosed(); game.begin(duel); } }); game.onDuel = () => race.finish();
 
 // ---- size and quality: hold the frame rate, spend what is left on pixels
-let quality = 1, ema = 16, calm = 0; const dprMax = () => Math.min(devicePixelRatio || 1, 2) * quality;
+const rate = new Pace(), dprMax = () => Math.min(devicePixelRatio || 1, 2) * rate.quality;
 function resize() { const w = innerWidth, h = innerHeight; let s = q.has('scale') ? +q.get('scale') : dprMax(); s = Math.min(s, Math.sqrt(4.2e6 / (w * h))); renderer.setSize(Math.round(w * s), Math.round(h * s), false); game.resize(w, h, s); ui.resized(); }
 addEventListener('resize', resize); resize(); game.warm();
-function pace(ms) { ema += (Math.min(ms, 80) - ema) * 0.05; calm = ema < 13 || (ema < 17.4 && ms < 17.4) ? calm + ms : 0; if (ema > 21 && quality > 0.42) { quality = Math.max(0.42, quality * 0.86); ema = 16; calm = 0; resize(); } else if (calm > 9000 && quality < 1 && ema < 12) { quality = Math.min(1, quality * 1.1); calm = 0; resize(); } }
 
 // ---- actions
 const act = {
@@ -50,7 +50,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(() => location.reload(), 400); });
 
 // ---- the loop
-let last = 0; const frame = (now) => { requestAnimationFrame(frame); const ms = last ? now - last : 16; last = now; if (ms > 250) { return; } if (!test) pace(ms); tick(clamp(ms / 1000, 0.001, 1 / 20)); };
+let last = 0; const frame = (now) => { requestAnimationFrame(frame); const ms = last ? now - last : 16; last = now; if (ms > 250) { return; } if (!test && rate.step(ms)) resize(); tick(clamp(ms / 1000, 0.001, 1 / 20)); };
 function tick(dt) { race.frame(dt); if (!game.paused) game.update(dt); else { game.post.u.fade.value += ((ui.stack.length ? 0.84 : 0.5) - game.post.u.fade.value) * 0.2; audio.update({ quiet: 1 }); } game.render(); }
 document.fonts?.ready?.then(() => ui.resized());
 { const code = cleanCode(q.get('race')); if (code.length === 4) { history.replaceState(null, '', location.pathname); race.menu(); race.join(code); } }

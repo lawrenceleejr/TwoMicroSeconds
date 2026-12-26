@@ -12,7 +12,7 @@ export const TIERS = [
   { name: 'active galactic nucleus', flavor: 'launched by a feeding supermassive black hole', energy: '10 EeV', gamma: 9, cost: 400 },
   { name: 'the Oh-My-God particle', flavor: 'Utah, 1991. 3×10²⁰ eV. oh. my. god.', energy: '320 EeV', gamma: 14, cost: 600 },
 ];
-const blank = () => ({ sparks: 0, tier: 0, owned: 0, discovered: false, seenIntro: false, lives: [], labs: [], best: 0, muted: false, calm: false, facts: {}, runs: 0, met: {}, lesson: 0, music: 0.8, sound: 0.8 });
+const blank = () => ({ sparks: 0, tier: 0, owned: 0, discovered: false, seenIntro: false, lives: [], labs: [], best: 0, muted: false, calm: false, facts: {}, runs: 0, met: {}, hits: {}, lesson: 0, music: 0.8, sound: 0.8 });
 
 export class Meta {
   constructor(store) { this.store = store; this.d = { ...blank(), ...this.#read() }; this.#sanitize(); }
@@ -22,7 +22,7 @@ export class Meta {
     d.sparks = n(d.sparks); d.owned = Math.min(n(d.owned), top); d.tier = Math.min(n(d.tier), d.owned);
     d.lives = Array.isArray(d.lives) ? d.lives.filter(Number.isFinite) : [];
     d.labs = Array.isArray(d.labs) ? d.labs.filter(Number.isFinite) : [];
-    d.facts = d.facts && typeof d.facts === 'object' && !Array.isArray(d.facts) ? d.facts : {}; d.runs = n(d.runs); d.lesson = Math.min(n(d.lesson), 5); d.met = d.met && typeof d.met === 'object' && !Array.isArray(d.met) ? d.met : {};
+    d.facts = d.facts && typeof d.facts === 'object' && !Array.isArray(d.facts) ? d.facts : {}; d.runs = n(d.runs); d.lesson = Math.min(n(d.lesson), 5); d.met = d.met && typeof d.met === 'object' && !Array.isArray(d.met) ? d.met : {}; d.hits = d.hits && typeof d.hits === 'object' && !Array.isArray(d.hits) ? d.hits : {};
     for (const k of ['music', 'sound']) d[k] = Number.isFinite(d[k]) ? Math.min(1, Math.max(0, d[k])) : 0.8;
     d.best = Number.isFinite(d.best) ? d.best : 0;
   }

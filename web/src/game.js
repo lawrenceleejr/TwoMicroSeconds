@@ -13,7 +13,7 @@ import { DETECTORS, LAYERS, S, X_LIMIT, burden, depthM, layerAt, underground, al
 import { TIERS, Tasks } from './core/meta.js';
 import { ABOUT, Lessons } from './core/facts.js';
 import { STEP } from './audio/song.js';
-import { COURSE, EXPERIMENTS } from './core/experiments.js';
+import { COURSE, ENCOUNTERS, EXPERIMENTS } from './core/experiments.js';
 import { clamp, damp, ease, inv, lerp, rng, sat, smooth, Spring } from './core/math.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -87,6 +87,7 @@ export class Game {
   #gain(px, why) { const a = this.fall.beta; this.fall.boost(px); const d = this.fall.beta - a; this.ui.sped(d, why); return d; }
   #lose(px, why) { const a = this.fall.beta; this.fall.slow(px); const d = this.fall.beta - a; this.ui.sped(d, why, true); return d; }
   reward(px, name, t, { spark = 0, glitch = 0, hit = 0, chain = 1 } = {}) {
+    this.#touched(name);
     const d = this.#gain(px * this.chain.mult, name); this.lessons.cue(ABOUT[name] ?? 'gain'); this.#chain(chain); this.#rush(t.x, t.y, t.s); if (!hit) this.audio.play('note', { pan: this.#pan(t.x) }); else { this.audio.play('thump'); this.lift++; this.audio.advance(this.lift); } this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(26 + px * 0.35, 1.5 + hit * 5, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
     this.lead.pop(0.5 + hit); this.lead.mood = 'joy'; this.joy = 0.7; this.glitch = Math.max(this.glitch, glitch); if (glitch) this.audio.play('glitch'); if (spark) this.ui.sparks(this.meta.d.sparks, spark); this.ui.word(name, t.x, t.y + 2.2, t.s, 'teal', d); this.heat = 1;
   }
@@ -112,7 +113,16 @@ export class Game {
   }
   dragged(t) { this.ui.word(t.name, this.lead.pos.x, 2, this.viewS + 8, 'bad', t.lost); }
   #smash(name, x, y, s) { this.audio.play('smash'); this.dir.shake(0.4); this.dir.punch(40, 3); const d = this.#gain(24, name); this.#chain(1); this.hitstop = 0.05; this.ui.word(name, x, y + 2, s, 'teal', d); }
+  /** Remember a first meeting until there is a quiet moment to explain it. */
+  #touched(name) { if (ENCOUNTERS[name] && !this.duel && !this.meta.d.hits[name]) this.meta.d.hits[name] = 1; }
+  /** What this run ends with: who you are, then whatever you ran into, then
+   *  the next lesson. A lesson that has to wait comes after the next run. */
+  #lesson() {
+    const d = this.meta.d, hit = d.lesson && Object.keys(ENCOUNTERS).find((k) => d.hits[k] === 1);
+    if (hit) { d.hits[hit] = 2; return hit; } return COURSE[d.lesson] && COURSE[d.lesson++];
+  }
   hazard(px, name, t, colors) {
+    this.#touched(name);
     this.fx.burst(24, t.x, t.y, t.s, { speed: 20, colors, shape: SHAPE.CHIP, size: 0.4, life: 1.1, fwd: this.fall.rate, glow: 0.9 });
     if (this.chain.phased) return this.#smash(name, t.x, t.y, t.s);
     const d = this.#lose(px * HIT, name); this.lessons.cue(ABOUT[name] ?? 'slow'); this.#endChain(this.chain.break()); this.audio.play('hazard'); this.dir.shake(0.85); this.dir.punch(-50, -5, 0.5 * Math.sign(this.lead.pos.x - t.x || 1)); this.glitch = Math.max(this.glitch, 0.5); this.danger = 1; this.hitstop = 0.09; this.lead.pop(-1.4); this.lead.startle(1.3); this.lead.worry = 1; this.ui.word(name, t.x, t.y + 2, t.s, 'bad', d);
@@ -183,7 +193,7 @@ export class Game {
     }
     this.state = 'decay'; this.t = 0; this.after = this.fall.rate; const run = this.chain.break(); this.#endChain(run); this.ui.lived(p.clock.life, run, this.lastPay); this.ended = 'decay'; this.lead = p.m; this.dir.to('decay', 0.9, ease.outCubic); this.ui.hush();
   }
-  #decayed(dt) { this.t += dt; this.after = damp(this.after, 0, 5.5, dt); this.viewS += this.after * dt; this.graveX.z = 0; if (this.t > 1.9 && this.state === 'decay') { this.state = 'receipt'; if (this.duel) return this.onDuel?.(); const n = this.meta.d.lesson, sum = this.summary(); this.meta.d.seenIntro = true; if (n < COURSE.length) this.meta.d.lesson++; this.meta.save(); if (n < COURSE.length) this.ui.explain(COURSE[n], this, true); else this.ui.receipt(sum); } }
+  #decayed(dt) { this.t += dt; this.after = damp(this.after, 0, 5.5, dt); this.viewS += this.after * dt; this.graveX.z = 0; if (this.t > 1.9 && this.state === 'decay') { this.state = 'receipt'; if (this.duel) return this.onDuel?.(); const sum = this.summary(), k = this.#lesson(); this.meta.d.seenIntro = true; this.meta.save(); if (k) this.ui.explain(k, this, true); else this.ui.receipt(sum); } }
   /** The life worth talking about: your longest, on both clocks. */
   life() { const b = this.log?.length ? this.log.reduce((a, q) => (q.us > a.us ? q : a)) : { us: 2.2, lab: 2.2 * this.fall.gamma }; return { ...b, g: b.lab / b.us }; }
   quit() { if (this.playing || this.state === 'birth') { this.pack.forEach((p) => this.playing && this.#log(p)); this.toTitle(); } else this.toTitle(); }

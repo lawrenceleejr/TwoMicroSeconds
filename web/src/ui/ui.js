@@ -6,7 +6,7 @@ import { MARKS, S, altitudeKm, depthM, railFrac, strataAt } from '../core/atmos.
 import { Chain, SPEED, beta, betaDigits, gammaOf, percent, survival } from '../core/physics.js';
 import { TASKS, TIERS, mean } from '../core/meta.js';
 import { FACTS, INVENTED, readTime, tell } from '../core/facts.js';
-import { COURSE, EXPERIMENTS, LESSONS } from '../core/experiments.js';
+import { COURSE, ENCOUNTERS, EXPERIMENTS, LESSONS } from '../core/experiments.js';
 import { drawing } from './drawings.js';
 import { sat } from '../core/math.js';
 import { falls, lifetimes } from './plot.js';
@@ -120,11 +120,11 @@ export class UI {
   /** Everything you have been told so far, to read at your own pace. */
   physics(g) {
     this.#open('physics');
-    const e = this.e.physics, ul = el('ul'); e.innerHTML = ''; Object.keys(FACTS).filter((k) => k in g.meta.d.facts).forEach((k) => ul.append(el('li', '', tell(k, g.frameOfMind)))); ul.append(el('li', 'inv', INVENTED)); const r = el('p', 'row'); r.append(this.#btn('back', 'back', 'go')); const all = { ...LESSONS, ...EXPERIMENTS }; [...COURSE.slice(0, g.meta.d.lesson), ...Object.keys(EXPERIMENTS).filter((k) => g.meta.d.met[k])].forEach((k) => { const b = this.#btn('detector', all[k].name, 'ln'); b.dataset.k = k; r.append(b); }); e.append(el('h2', '', 'physics'), ul, r); e.scrollTop = 0;
+    const e = this.e.physics, ul = el('ul'); e.innerHTML = ''; Object.keys(FACTS).filter((k) => k in g.meta.d.facts).forEach((k) => ul.append(el('li', '', tell(k, g.frameOfMind)))); ul.append(el('li', 'inv', INVENTED)); const r = el('p', 'row'); r.append(this.#btn('back', 'back', 'go')); const all = { ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS }; [...COURSE.slice(0, g.meta.d.lesson), ...Object.keys(ENCOUNTERS).filter((k) => g.meta.d.hits[k] === 2), ...Object.keys(EXPERIMENTS).filter((k) => g.meta.d.met[k])].forEach((k) => { const b = this.#btn('detector', all[k].name, 'ln'); b.dataset.k = k; r.append(b); }); e.append(el('h2', '', 'physics'), ul, r); e.scrollTop = 0;
   }
   /** A detector: what it is for, what it saw of you, what it has found. */
   explain(kind, g, end, won) {
-    const lesson = COURSE.indexOf(kind), x = lesson < 0 ? EXPERIMENTS[kind] : LESSONS[kind], life = g.life(), e = this.e.exp, left = el('div'), r = el('p', 'row'); e.classList.toggle('lesson', lesson >= 0); if (end) { this.#clear(); this.#show('exp'); } else this.#open('exp'); e.innerHTML = '';
+    const lab = EXPERIMENTS[kind], x = lab ?? LESSONS[kind] ?? ENCOUNTERS[kind], life = g.life(), e = this.e.exp, left = el('div'), r = el('p', 'row'); e.classList.toggle('lesson', !lab); if (end) { this.#clear(); this.#show('exp'); } else this.#open('exp'); e.innerHTML = '';
     left.append(el('h2', '', x.name), ...(x.where ? [el('p', 'sub', x.where)] : []), ...x.text.map((t) => el('p', '', typeof t === 'function' ? t(life) : t))); if (won && kind !== 'lz') left.append(el('p', 'inv', 'Next time you’ll fly straight through.'));
     if (end) r.append(this.#btn('again', 'again', 'go'), this.#btn('run', 'this run', 'ln'), this.#btn('home', 'title', 'ln'), won ? el('em', '', `+${won} sparks`) : ''); else r.append(this.#btn('back', 'back', 'go')); left.append(r); e.append(left, drawing(kind, life)); e.scrollTop = 0;
   }
