@@ -8,7 +8,7 @@ import { Muon, Trail } from './actors/muon.js';
 import { Motes, Particles, SHAPE } from './actors/particles.js';
 import { Bolts } from './actors/bolt.js';
 import { World } from './world/world.js';
-import { Chain, Clock, Fall, shownGamma, LEARNING, SHOWER, SHOWER_MAX, chainPay } from './core/physics.js';
+import { Chain, Clock, Fall, shownGamma, LEARNING, siblings, SHOWER_MAX, chainPay } from './core/physics.js';
 import { DETECTORS, LAYERS, S, X_LIMIT, burden, depthM, layerAt, underground, altitudeKm, AMBER, CORAL, CREAM, TEAL } from './core/atmos.js';
 import { TIERS, Tasks } from './core/meta.js';
 import { ABOUT, Lessons } from './core/facts.js';
@@ -53,7 +53,7 @@ export class Game {
   /** Restart is instant: same hands, new dice. */
   begin(duel = null) {
     if (this.playing) this.pack.forEach((p) => this.#log(p)); // walking away still counts
-    this.audio.start(); this.duel = duel; this.#blank(); const tier = duel ? 0 : this.meta.d.tier; this.lives = duel && rng(duel.seed ^ 0x5bd1e995); this.prevBest = this.meta.d.best; this.seed = duel?.seed ?? this.seedFn(); this.state = 'birth'; this.t = 0; this.viewS = -150; this.scale.snap(1); const easy = duel ? null : LEARNING[this.meta.d.lesson]; this.shower = easy?.shower ?? SHOWER; this.fall = new Fall({ tier, bonus: TIERS[tier].gamma, immortal: true, push: easy?.push ?? 1, start: easy?.start ?? 0 }); this.pace = clamp(Math.sqrt(this.fall.rate / 61), 1, 1.9); this.world.load(this.seed, this.pace, this); if (easy) this.world.list = this.world.list.filter((e) => e.k !== 'sibling'); this.fall.s = 0;
+    this.audio.start(); this.duel = duel; this.#blank(); const tier = duel ? 0 : this.meta.d.tier; this.lives = duel && rng(duel.seed ^ 0x5bd1e995); this.prevBest = this.meta.d.best; this.seed = duel?.seed ?? this.seedFn(); this.state = 'birth'; this.t = 0; this.viewS = -150; this.scale.snap(1); const easy = duel ? null : LEARNING[this.meta.d.lesson]; this.shower = easy?.shower ?? siblings(this.seed); this.fall = new Fall({ tier, bonus: TIERS[tier].gamma, immortal: true, push: easy?.push ?? 1, start: easy?.start ?? 0 }); this.pace = clamp(Math.sqrt(this.fall.rate / 61), 1, 1.9); this.world.load(this.seed, this.pace, this); if (easy) this.world.list = this.world.list.filter((e) => e.k !== 'sibling'); this.fall.s = 0;
     this.pack = []; this.lead = this.pool[0].m; this.lead.pos.set(0, 0, 0); this.birth.k = 0; this.birth.pos.set(-34, 46, -170); this.beat = 0; this.dir.to('birth', 0.5, ease.outCubic); this.ui.birth(this.meta.view(tier)); this.audio.mode('fall'); this.lift = 0; this.pulse = 0; this.audio.rewind(); this.audio.play('streak'); this.first = !this.meta.d.seenIntro; this.meta.d.runs++; this.lessons = new Lessons(this.meta.d.facts, this.meta.d.runs, this.first ? 9.5 : 2.5);
   }
   /** In a race the dice are shared: the nth muon lives as long on both phones. */

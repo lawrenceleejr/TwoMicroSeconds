@@ -4,7 +4,7 @@
 // always ticks at one rate and decay is a coin already tossed. What energy does
 // is length-contract the sky, so the ground arrives sooner. That is the whole
 // progression mechanic, and it is also just special relativity.
-import { clamp } from './math.js';
+import { clamp, rng } from './math.js';
 
 export const TAU_US = 2.2;            // mean proper lifetime
 export const SECONDS_PER_US = 12;     // game seconds per proper microsecond
@@ -66,7 +66,10 @@ export class Fall {
 /** A cosmic-ray shower makes many muons, never one. You steer the lead; each
  *  sibling carries its own independently drawn clock. When the lead decays you
  *  are the next one. Nothing about any single lifetime is bent. */
-export const SHOWER = 3, SHOWER_MAX = 6;
+export const SHOWER_MAX = 6;
+/** How many come with you: usually three, sometimes two or four. Drawn from the
+ *  run's seed, so two phones in a race start with the same company. */
+export const siblings = (seed) => { const u = rng(seed ^ 0x2f6e2b1)(); return u < 0.25 ? 2 : u < 0.75 ? 3 : 4; };
 /** The first runs each end in a lesson, and should end before the first
  *  detector: fewer companions, no strays, less speed, weaker pushes. Lifetimes are never
  *  touched. After these, the full game. */

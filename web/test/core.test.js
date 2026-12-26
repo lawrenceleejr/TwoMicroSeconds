@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Spring, damp, rng } from '../src/core/math.js';
-import { Chain, Clock, Fall, SECONDS_PER_US, TAU_US, beta, betaDigits, chainPay, drawLifetime, fallRate, gammaOf, percent, shownGamma, survival } from '../src/core/physics.js';
+import { Chain, Clock, Fall, SECONDS_PER_US, TAU_US, beta, betaDigits, chainPay, drawLifetime, fallRate, gammaOf, percent, shownGamma, siblings, survival } from '../src/core/physics.js';
 import { compose } from '../src/world/score.js';
 import { SONG, degree } from '../src/audio/song.js';
 import { ABOUT, CORE, FACTS, Lessons, tell } from '../src/core/facts.js';
@@ -194,4 +194,9 @@ test('quality survives a hitch, comes back, and is not spent on a frame cap', ()
   const b = new Pace(); assert.ok(feed(b, (q) => (q > 0.7 ? 33.3 : 16.7), 400) < 0.7); assert.equal(feed(b, 16.7, 60 * 90), 1, 'it never came back');
   const c = new Pace(); feed(c, 33.3, 400); assert.equal(c.quality, 1, 'cut pixels for a 30 fps cap'); let low = 0; for (let i = 0; i < 9000; i++) { c.step(33.3); low += c.quality < 1; } assert.ok(low / 9000 < 0.15);
   const d = new Pace(); let n = 0; for (let i = 0; i < 60 * 300; i++) n += d.step(d.quality > 0.9 ? 25 : 16.7); assert.ok(n < 14, `kept flapping: ${n}`);
+});
+
+test('you start with two to four siblings, three on average, the same for a given seed', () => {
+  const n = 20000, c = {}; let sum = 0; for (let i = 0; i < n; i++) { const k = siblings((i * 49999) | 0); c[k] = (c[k] || 0) + 1; sum += k; assert.equal(k, siblings((i * 49999) | 0)); }
+  assert.deepEqual(Object.keys(c), ['2', '3', '4']); assert.ok(Math.abs(sum / n - 3) < 0.03); assert.ok(c[3] > c[2] && c[3] > c[4]);
 });
