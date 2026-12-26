@@ -9,7 +9,7 @@ import { clamp } from './core/math.js';
 const q = new URLSearchParams(location.search), canvas = document.getElementById('gl'), test = q.has('test');
 let store = null; try { store = window.localStorage; } catch { /* sandboxed */ }
 const meta = new Meta(test ? null : store); if (!store?.getItem?.('two-microseconds-v2') && matchMedia('(prefers-reduced-motion: reduce)').matches) meta.d.calm = true;
-let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); } catch { document.getElementById('ui').innerHTML = '<p style="position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center">this game needs WebGL 2, and this browser won’t give it any.</p>'; throw new Error('no webgl'); }
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); } catch { document.getElementById('ui').innerHTML = '<p style="position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center">needs WebGL 2</p>'; throw new Error('no webgl'); }
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.setPixelRatio(1);
 const ui = new UI(), audio = new Audio(), input = new Input(canvas), game = new Game({ renderer, ui, audio, input, meta }); audio.mute(meta.d.muted); game.paused = false;
 

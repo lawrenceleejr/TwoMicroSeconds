@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Spring, damp, rng } from '../src/core/math.js';
-import { Chain, Clock, Fall, SECONDS_PER_US, TAU_US, beta, chainPay, drawLifetime, fallRate, gammaOf, shownGamma, survival } from '../src/core/physics.js';
+import { Chain, Clock, Fall, SECONDS_PER_US, TAU_US, beta, betaDigits, chainPay, drawLifetime, fallRate, gammaOf, shownGamma, survival } from '../src/core/physics.js';
 import { compose } from '../src/world/score.js';
 import { Meta, TIERS, Tasks, TASKS } from '../src/core/meta.js';
 import { S, altitudeKm, depthM, layerAt, railFrac } from '../src/core/atmos.js';
@@ -94,6 +94,23 @@ test('a score is reproducible, ordered, reachable, and holds everything the list
     for (const k of ['aurora', 'satellite', 'radio', 'star', 'noctilucent', 'balloon', 'ozone', 'birds', 'airplane', 'storm', 'tomb', 'oil', 'tunnel']) assert.ok(has.has(k), `seed ${seed} has no ${k}`);
     assert.ok(!late.has('sibling'), 'no strays in the rock');
     a.forEach((e, i) => { assert.ok(i === 0 || e.s >= a[i - 1].s); assert.ok(Number.isFinite(e.x) && e.s < S.LZ); if (!['cloud', 'fossil'].includes(e.k)) assert.ok(Math.abs(e.x) <= 15); });
+  }
+});
+
+test('hazards come in every layer, and the ions always show a safe way past', () => {
+  const bad = { junk: 1.9, ore: 2.2, booster: 3.2, dust: 5.4, ash: 5.4, hail: 5.4 };
+  for (let seed = 1; seed < 80; seed++) {
+    const a = compose(seed, 1 + (seed % 10) / 11), haz = a.filter((e) => bad[e.k] || e.k === 'meteor' || e.k === 'lead');
+    for (const [lo, hi] of [[0, S.MESO], [S.MESO, S.STRATO], [S.STRATO, S.TROPO], [S.TROPO, S.GROUND], [S.DEEP, S.LZ]]) assert.ok(haz.some((e) => e.s >= lo && e.s < hi), `seed ${seed}: nothing in the way at ${lo}`);
+    for (const e of a.filter((q) => q.k === 'ions')) for (let i = 0; i < e.n; i++) { const t = i / Math.max(1, e.n - 1), s = e.s + i * e.gap, x = e.x + e.dx * t + Math.sin(t * Math.PI) * (e.curve || 0); for (const h of haz) if (bad[h.k] && s > h.s - 1 && s < h.s + (h.len || 1)) assert.ok(Math.abs(x - h.x) > bad[h.k] + 0.55, `seed ${seed}: ions lead into ${h.k}`); }
+  }
+});
+
+test('speed reads as a fraction of c, never reaches it, and shows every hit', () => {
+  for (const [tier, t] of TIERS.entries()) {
+    const f = new Fall({ tier, bonus: t.gamma }), d = betaDigits(f.gamma), b0 = f.beta; assert.ok(Math.abs(b0 - beta(f.gamma)) < 1e-12);
+    f.slow(70); const b1 = f.beta; assert.ok((b0 - b1) * 10 ** d >= 0.9, `tier ${tier}: a hit must move the last digit`); f.boost(90); assert.ok(f.beta > b1);
+    f.speed = 1250; assert.ok(f.beta < 1 && +(Math.floor(f.beta * 10 ** d) / 10 ** d).toFixed(d) < 1);
   }
 });
 

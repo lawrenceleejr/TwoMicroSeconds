@@ -6,8 +6,8 @@ import { compose } from './score.js';
 import { S } from '../core/atmos.js';
 import { rng } from '../core/math.js';
 
-const CAST = { ions: P.Ions, sibling: P.Sibling, satellite: P.Satellite, aurora: P.Aurora, junk: P.Junk, radio: P.Radio, star: P.ShootingStar, noctilucent: P.Noctilucent, sprite: P.RedSprite, meteor: P.Meteor, balloon: P.Balloon, ozone: P.Ozone, cloud: P.Cloud, storm: P.Storm, birds: P.Birds, airplane: P.Airplane, tomb: P.Tomb, oil: P.Oil, tunnel: P.Tunnel, ore: P.Ore, fossil: P.Fossil, sheet: P.Sheet };
-const AHEAD = { star: 0, meteor: 0, sheet: 230, fossil: 260, ore: 300, tomb: 300, oil: 300, tunnel: 260, cloud: 900 };
+const CAST = { ions: P.Ions, sibling: P.Sibling, satellite: P.Satellite, aurora: P.Aurora, junk: P.Junk, radio: P.Radio, star: P.ShootingStar, noctilucent: P.Noctilucent, jet: P.Jet, booster: P.Booster, dust: P.Dust, ash: P.Ash, hail: P.Hail, lead: P.Lead, meteor: P.Meteor, balloon: P.Balloon, ozone: P.Ozone, cloud: P.Cloud, storm: P.Storm, birds: P.Birds, airplane: P.Airplane, tomb: P.Tomb, oil: P.Oil, tunnel: P.Tunnel, ore: P.Ore, fossil: P.Fossil, sheet: P.Sheet };
+const AHEAD = { star: 0, meteor: 0, sheet: 230, fossil: 260, ore: 300, lead: 300, tomb: 300, oil: 300, tunnel: 260, cloud: 900 };
 
 export class World {
   constructor() {
@@ -22,7 +22,7 @@ export class World {
   warm(g, draw) {
     const seen = new Set(), all = []; for (const e of compose(3)) { if (seen.has(e.k)) continue; seen.add(e.k); const t = new CAST[e.k]({ ...e, x: 0, aim: 0 }, g); t.root.position.set(0, 0, -70); this.root.add(t.root); all.push(t); }
     const hid = [this.land.root, this.rocks.mesh, ...this.dets.map((d) => d.root)]; hid.forEach((o) => { o.visible = true; o.position.z = -120; }); draw(); hid.forEach((o) => { o.visible = false; o.position.z = 0; });
-    all.forEach((t) => { t.root.removeFromParent(); t.mark?.removeFromParent(); }); this.kept = all; // held on purpose: keeps their programs alive
+    all.forEach((t) => { t.root.removeFromParent(); t.mark?.removeFromParent(); t.tags.forEach((q) => q.m.removeFromParent()); }); this.kept = all; // held on purpose: keeps their programs alive
   }
   update(dt, g) {
     // At most a couple a frame, so nothing arrives with a hitch.

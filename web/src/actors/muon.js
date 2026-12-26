@@ -11,7 +11,7 @@ const V = () => new THREE.Vector3();
 const tmp = V(), look = V(), right = V();
 
 export class Muon {
-  constructor({ radius = 0.62, color = '#fff3dc', rim = '#ff6a55', seed = 0 } = {}) {
+  constructor({ radius = 0.62, color = '#fff3dc', rim = '#ffc06a', seed = 0 } = {}) {
     this.r = radius; this.seed = seed; this.pos = V(); this.group = new THREE.Group();
     this.sx = new Spring(1, 3.4, 0.28);          // stretch along travel
     this.wob = new Spring(0, 5.2, 0.16);         // jelly ring-down

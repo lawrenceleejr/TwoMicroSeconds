@@ -17,13 +17,18 @@
   <section id="hud" hidden>
     <div id="clock"><b id="us">0.00</b><i>µs</i>
       <svg id="curve" viewBox="0 0 150 34" aria-hidden="true"><path id="cv-all"/><path id="cv-past"/><circle id="cv-dot" r="2.6"/></svg>
-      <div id="surv"></div><div id="pack" aria-hidden="true"></div></div>
+      <div id="pack" aria-hidden="true"></div></div>
     <svg id="rule" aria-hidden="true"></svg>
     <div id="alt" aria-hidden="true"></div>
     <div id="tr"><span id="sparks"></span><button id="b-pause" aria-label="pause">II</button></div>
     <div id="chain" aria-hidden="true"><b></b><i></i></div>
-    <div id="gam"></div>
   </section>
+
+  <div id="speed" hidden>
+    <div id="sp-d" aria-hidden="true"></div>
+    <b id="sp-b"></b><i>c</i>
+    <svg id="sp-t" viewBox="0 0 150 26" aria-hidden="true"><line x1="0" x2="150"/><path/><circle r="2.6"/></svg>
+  </div>
 
   <div id="card" aria-live="polite"></div>
   <div id="say" aria-live="polite"></div>
@@ -35,7 +40,7 @@
   <section id="title" class="scr" hidden>
     <h1>two<br>microseconds</h1>
     <p class="sub">the (brief) life of a muon</p>
-    <p class="tag">you can’t slow a muon down.<br>only the sky can speed you up.</p>
+    <p class="key"><span class="up"><i class="tri"></i>faster</span><span class="dn"><i class="tri"></i>slower</span></p>
     <button id="b-fall" class="go">fall</button>
     <p class="from"><button id="b-origin" class="ln"></button></p>
     <p class="how" id="how"></p>
@@ -45,9 +50,9 @@
   <section id="receipt" class="scr" hidden></section>
   <section id="shop" class="scr" hidden></section>
   <section id="pause" class="scr" hidden>
-    <h2>paused</h2><p class="sub">the universe can wait</p>
+    <h2>paused</h2>
     <ul id="list"></ul>
-    <p class="row"><button id="b-resume" class="go">resume</button><button id="b-quit" class="ln">give up, back to title</button></p>
+    <p class="row"><button id="b-resume" class="go">resume</button><button id="b-quit" class="ln">quit</button></p>
     <p class="row small"><button id="b-mute" class="ln"></button><button id="b-calm" class="ln"></button><button id="b-full" class="ln">fullscreen</button></p>
   </section>
 </div>

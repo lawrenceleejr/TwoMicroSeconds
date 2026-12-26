@@ -60,5 +60,7 @@ export function railFrac(s) {
 }
 
 // Riso night: a handful of print inks on warm paper.
+// Two of them are a promise: teal always speeds you up, red always slows you
+// down. Nothing that helps is ever red.
 export const INK = '#171226', PAPER = '#e9e1cf', CREAM = '#efe7d6', CORAL = '#ff5c4d', TEAL = '#3ecfb2',
   AMBER = '#ffb03a', VIOLET = '#6a5cff', LILAC = '#9b93c9', RAIN = '#6f8fc9';

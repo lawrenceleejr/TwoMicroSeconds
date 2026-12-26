@@ -14,7 +14,8 @@ import { TIERS, Tasks } from './core/meta.js';
 import { clamp, damp, ease, inv, lerp, sat, smooth, Spring } from './core/math.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const RIMS = ['#ff6a55', '#3ecfb2', '#ffb03a', '#8d7dff', '#ff8fb0', '#6fc9ff'];
+// You are gold. Teal and red are spoken for: they mean faster and slower.
+const RIMS = ['#ffc06a', '#7fb8ff', '#e6d3ff', '#8d7dff', '#ffdcb8', '#6fc9ff'];
 const SLOTS = [[-3.3, 0.5, -2.2], [3.3, 0.3, -2.8], [-5.6, 1.2, -5.2], [5.6, 1.0, -5.8], [0.2, 2.3, -7.5]];
 const MOTE = [lin('#cfd6ff'), lin('#ffd9b8'), lin('#9fe4ff'), lin('#ffb47a')];
 
@@ -34,9 +35,9 @@ export class Game {
 
   // ------------------------------------------------------------- states ----
   #blank() {
-    this.world.clear(this); this.surfing = 0; this.chain = new Chain(); this.vx = 0; this.x = 0; this.lasso = null; this.zapCd = 0; this.back = 0; this.glitch = 0; this.danger = 0; this.white = 0; this.runSparks = 0; this.log = []; this.shown = -1; this.photos = []; this.marks = new Set(); this.slow = null; this.rideN = 0; this.missT = 0; this.deepest = null; this.ended = null; this.phasedOn = false; this.rideT = 0; this.rise = 0; this.after = 0;
+    this.world.clear(this); this.surfing = 0; this.chain = new Chain(); this.vx = 0; this.x = 0; this.lasso = null; this.zapCd = 0; this.back = 0; this.glitch = 0; this.danger = 0; this.white = 0; this.runSparks = 0; this.log = []; this.shown = -1; this.dragIn = 0; this.photos = []; this.marks = new Set(); this.slow = null; this.rideN = 0; this.missT = 0; this.deepest = null; this.ended = null; this.phasedOn = false; this.rideT = 0; this.rise = 0; this.after = 0;
     this.pool.forEach((p) => { p.m.group.visible = p.t.mesh.visible = false; p.t.clear(); p.live = false; p.m.mood = 'calm'; p.m.worry = 0; p.dx.snap(0); p.dy.snap(0); p.z.snap(0); }); this.dir.reset?.();
-    this.tasks = new Tasks((t) => { this.ui.task(t, this.tasks); this.audio.play('task'); if (this.tasks.perfect && !this.marks.has('perfect')) { this.marks.add('perfect'); this.spark(5); this.ui.say('a perfect sheet', 'everything the sky had to offer', 'gold'); } });
+    this.tasks = new Tasks((t) => { this.ui.task(t, this.tasks); this.audio.play('task'); if (this.tasks.perfect && !this.marks.has('perfect')) { this.marks.add('perfect'); this.spark(5); this.ui.say('all of it', '+5 ✦', 'gold'); } });
   }
   toTitle(first) {
     this.#blank(); this.state = 'title'; this.viewS = -60; this.fall = new Fall({ tier: 0, immortal: true }); this.fall.rate = 5; this.pack = [this.#join(this.pool[0], new Clock(0.5))]; this.lead = this.pool[0].m; this.lead.pos.set(0, 0, 0);
@@ -71,37 +72,51 @@ export class Game {
   arp(kind) { this.rideN++; this.audio.play('ride', { i: (this.rideN * (kind === 'radio' ? 2 : 1)) % 11, pan: Math.sin(this.rideN) * 0.4 }); }
   #pan(x) { return clamp((x - this.lead.pos.x) / 12, -0.8, 0.8); }
   spark(n) { this.meta.earn(n); this.runSparks += n; this.ui.sparks(this.meta.d.sparks, n); }
-  #chain(n) { const was = this.chain.phased; this.chain.add(n); if (!was && this.chain.phased) { this.ui.say('phased', 'nothing can touch you', 'teal'); this.audio.play('launch'); this.dir.punch(30, 2); this.lead.pop(1); } }
+  #chain(n) { const was = this.chain.phased; this.chain.add(n); if (!was && this.chain.phased) { this.ui.say('phased', '', 'teal'); this.audio.play('launch'); this.dir.punch(30, 2); this.lead.pop(1); } }
+  /** Every change of speed goes through these two, so the display never
+   *  misses one. They return the change in v/c. */
+  #gain(px, why) { const a = this.fall.beta; this.fall.boost(px); const d = this.fall.beta - a; this.ui.sped(d, why); return d; }
+  #lose(px, why) { const a = this.fall.beta; this.fall.slow(px); const d = this.fall.beta - a; this.ui.sped(d, why, true); return d; }
   reward(px, name, t, { spark = 0, glitch = 0, hit = 0, chain = 1 } = {}) {
-    this.fall.boost(px * this.chain.mult); this.#chain(chain); this.audio.play('note', { i: this.chain.n - 1, pan: this.#pan(t.x) }); if (hit) this.audio.play('thump'); this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(26 + px * 0.35, 1.5 + hit * 5, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
-    this.lead.pop(0.5 + hit); this.lead.mood = 'joy'; this.joy = 0.7; this.glitch = Math.max(this.glitch, glitch); if (glitch) this.audio.play('glitch'); if (spark) this.ui.sparks(this.meta.d.sparks, spark); this.ui.word(name, t.x, t.y + 2.2, t.s, spark ? 'gold' : ''); this.heat = 1;
+    const d = this.#gain(px * this.chain.mult, name); this.#chain(chain); this.#rush(t.x, t.y, t.s); this.audio.play('note', { i: this.chain.n - 1, pan: this.#pan(t.x) }); if (hit) this.audio.play('thump'); this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(26 + px * 0.35, 1.5 + hit * 5, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
+    this.lead.pop(0.5 + hit); this.lead.mood = 'joy'; this.joy = 0.7; this.glitch = Math.max(this.glitch, glitch); if (glitch) this.audio.play('glitch'); if (spark) this.ui.sparks(this.meta.d.sparks, spark); this.ui.word(name, t.x, t.y + 2.2, t.s, 'teal', d); this.heat = 1;
   }
+  #rush(x, y, s) { const r = this.fall.rate; this.fx.burst(12, x, y, s, { speed: 9, colors: [TEAL, '#d8fff4'], shape: SHAPE.STREAK, size: 0.15, life: 0.55, fwd: r * 1.5, glow: 2 }); this.fx.emit({ x, y, s, vs: r, color: TEAL, shape: SHAPE.RING, size: 1.2, grow: 17, life: 0.4, glow: 1.4, drag: 0 }); }
   collectIon(x, s, i) {
-    this.fall.boost(5 * this.chain.mult); this.ionN = (this.ionN || 0) + 1; if (this.chain.n) this.chain.t = Math.max(this.chain.t, 0.9); this.audio.play('ion', { i, pan: this.#pan(x) }); this.lead.sx.kick(1.1); this.heat = Math.max(this.heat || 0, 0.5);
+    this.#gain(5 * this.chain.mult, 'ions'); this.ionN = (this.ionN || 0) + 1; if (this.chain.n) this.chain.t = Math.max(this.chain.t, 0.9); this.audio.play('ion', { i, pan: this.#pan(x) }); this.lead.sx.kick(1.1); this.heat = Math.max(this.heat || 0, 0.5);
     this.fx.burst(4, x, 0, s, { speed: 9, colors: [TEAL, '#eafff6'], size: 0.2, life: 0.4, fwd: this.fall.rate * 0.95 }); this.fx.emit({ x, y: 0, s, vs: this.fall.rate * 0.97, color: TEAL, shape: SHAPE.RING, size: 0.8, grow: 9, life: 0.28, glow: 1.2 });
   }
   /** Every ion on a string, none missed. */
-  threaded(x, s) { this.#chain(1); this.fall.boost(18 * this.chain.mult); this.audio.play('note', { i: this.chain.n - 1, pan: this.#pan(x) }); this.lead.pop(0.5); this.ui.word('clean', x, 1.8, s, 'teal'); this.dir.punch(18, 1.5); }
+  threaded(x, s) { this.#chain(1); const d = this.#gain(18 * this.chain.mult, 'ions'); this.audio.play('note', { i: this.chain.n - 1, pan: this.#pan(x) }); this.lead.pop(0.5); this.ui.word('ions', x, 1.8, s, 'teal', d); this.dir.punch(18, 1.5); }
   magnet(x, pull) { this.pull = { x, k: pull }; }
-  surfStart(kind) { this.audio.play('launch'); this.dir.punch(24, 2); this.#chain(1); }
-  ride(dt, gain) { this.fall.boost(gain * dt * this.chain.mult); this.rideT += dt; this.riding = 0.15; this.heat = Math.max(this.heat || 0, 0.7); if (this.rideT > 0.8) { this.rideT = 0; this.#chain(1); } if (this.chain.n) this.chain.t = Math.max(this.chain.t, Chain.WINDOW * 0.9); }
-  launch(name) { this.audio.play('launch'); this.dir.punch(38, 3); this.lead.pop(0.9); this.ui.word(name, this.lead.pos.x, 2.4, this.viewS + 6); }
+  surfStart(kind) { this.rode0 = this.fall.beta; this.audio.play('launch'); this.dir.punch(24, 2); this.#chain(1); }
+  ride(dt, gain, name) { this.#gain(gain * dt * this.chain.mult, name); this.rideT += dt; this.riding = 0.15; this.heat = Math.max(this.heat || 0, 0.7); if (this.rideT > 0.8) { this.rideT = 0; this.#chain(1); } if (this.chain.n) this.chain.t = Math.max(this.chain.t, Chain.WINDOW * 0.9); }
+  launch(name) { this.audio.play('launch'); this.dir.punch(38, 3); this.lead.pop(0.9); const d = this.fall.beta - this.rode0; this.ui.word(name, this.lead.pos.x, 2.4, this.viewS + 6, d > 0 ? 'teal' : '', d > 0 ? d : null); }
+  /** Inside something that slows you. Returns what it took. */
+  drag(px, t, dt) {
+    if (this.chain.phased) { t.used = true; this.#smash(t.name, this.lead.pos.x, 0, this.viewS + 8); return 0; }
+    if (this.dragIn <= 0) { this.audio.play('hazard'); this.lead.pop(-0.9); this.lead.startle(1); this.dir.punch(-30, -3); this.grind = 0; }
+    this.dragIn = 0.18; this.danger = Math.max(this.danger, 0.62); this.lead.worry = 1; this.dir.shake(dt * 2.2); this.grind = (this.grind || 0) - dt; if (this.grind <= 0) { this.grind = 0.13; this.audio.play('grind'); this.fx.burst(3, this.lead.pos.x, this.lead.pos.y, this.viewS + 0.5, { speed: 11, colors: [CORAL, '#ff2f22'], shape: SHAPE.STREAK, size: 0.13, life: 0.4, glow: 1.8 }); }
+    return this.#lose(px, t.name);
+  }
+  dragged(t) { this.ui.word(t.name, this.lead.pos.x, 2, this.viewS + 8, 'bad', t.lost); }
+  #smash(name, x, y, s) { this.audio.play('smash'); this.dir.shake(0.4); this.dir.punch(40, 3); const d = this.#gain(24, name); this.#chain(1); this.hitstop = 0.05; this.ui.word(name, x, y + 2, s, 'teal', d); }
   hazard(px, name, t, colors) {
     this.fx.burst(24, t.x, t.y, t.s, { speed: 20, colors, shape: SHAPE.CHIP, size: 0.4, life: 1.1, fwd: this.fall.rate, glow: 0.9 });
-    if (this.chain.phased) { this.audio.play('smash'); this.dir.shake(0.4); this.dir.punch(40, 3); this.fall.boost(24); this.#chain(1); this.hitstop = 0.05; this.ui.word('straight through', t.x, t.y + 2, t.s, 'teal'); return; }
-    this.fall.slow(px); this.#endChain(this.chain.break()); this.audio.play('hazard'); this.dir.shake(0.85); this.dir.punch(-50, -5, 0.5 * Math.sign(this.lead.pos.x - t.x || 1)); this.glitch = Math.max(this.glitch, 0.5); this.danger = 1; this.hitstop = 0.09; this.lead.pop(-1.4); this.lead.startle(1.3); this.lead.worry = 1; this.ui.word(name, t.x, t.y + 2, t.s, 'bad');
+    if (this.chain.phased) return this.#smash(name, t.x, t.y, t.s);
+    const d = this.#lose(px, name); this.#endChain(this.chain.break()); this.audio.play('hazard'); this.dir.shake(0.85); this.dir.punch(-50, -5, 0.5 * Math.sign(this.lead.pos.x - t.x || 1)); this.glitch = Math.max(this.glitch, 0.5); this.danger = 1; this.hitstop = 0.09; this.lead.pop(-1.4); this.lead.startle(1.3); this.lead.worry = 1; this.ui.word(name, t.x, t.y + 2, t.s, 'bad', d);
   }
-  graze(t) { this.audio.play('graze'); this.spark(1); this.#chain(1); this.ui.word('close', t.x, 1.8, this.viewS + 4, 'gold'); this.dir.shake(0.25); this.lead.startle(0.6); }
+  graze(t) { this.audio.play('graze'); this.spark(1); this.#chain(1); this.ui.word('+1 ✦', t.x, 1.8, this.viewS + 4, 'gold'); this.dir.shake(0.25); this.lead.startle(0.6); }
   whoosh() { this.dir.shake(0.2); }
   bolt(x, y, s, w = 1) { const o = V((Math.random() - 0.5) * 16, -34, 0); this.bolts.strike(() => V(x, y, this.viewS - s), () => V(x + o.x, y + o.y, this.viewS - s - 10), { life: 0.45, width: 0.4 * w, jag: 2.4 }); }
   dig(name, t, quiet) {
     if (!quiet) this.reward(56, name, t, { hit: 0.7, chain: 2 }); else this.ui.word(name, t.x, 2.4, t.s + 20);
-    if (this.fusionU() < 0.14) { this.spark(3); this.fall.boost(120); this.flashW = 0.8; this.audio.play('detect'); this.dir.shake(0.7); this.ui.say('spontaneous fusion', 'extremely unlikely. extremely real.', 'gold'); }
+    if (this.fusionU() < 0.14) { this.spark(3); this.#gain(120, 'fusion'); this.flashW = 0.8; this.audio.play('detect'); this.dir.shake(0.7); this.ui.say('fusion', '+3 ✦', 'gold'); }
   }
   photo(caption) { this.wantPhoto = { caption, in: 0.12 }; }
   adopt(x, y) {
-    const p = this.pool.find((q) => !q.live); if (!p || this.pack.length >= SHOWER_MAX) { this.reward(40, 'a stray, waving', { x, y, s: this.viewS }); return false; }
-    this.#join(p, new Clock(), x, y, 0); this.pack.push(p); p.m.startle(1); p.m.mood = 'joy'; this.audio.play('sibling', { pan: this.#pan(x) }); this.#chain(2); this.ui.word('+1 muon', x, y + 2, this.viewS, 'teal'); this.ui.pack(this.pack.length); this.dir.punch(22, 2); this.fx.burst(20, x, y, this.viewS, { speed: 12, colors: [TEAL, CREAM], size: 0.26, life: 0.8, fwd: this.fall.rate * 0.95 }); return true;
+    const p = this.pool.find((q) => !q.live); if (!p || this.pack.length >= SHOWER_MAX) { this.reward(40, 'muon', { x, y, s: this.viewS }); return false; }
+    this.#join(p, new Clock(), x, y, 0); this.pack.push(p); p.m.startle(1); p.m.mood = 'joy'; this.audio.play('sibling', { pan: this.#pan(x) }); this.#chain(2); this.ui.word('+1 muon', x, y + 2, this.viewS); this.ui.pack(this.pack.length); this.dir.punch(22, 2); this.fx.burst(20, x, y, this.viewS, { speed: 12, colors: [TEAL, CREAM], size: 0.26, life: 0.8, fwd: this.fall.rate * 0.95 }); return true;
   }
   zap() {
     if (this.state === 'birth' || this.state === 'discover') return this.skip(); if (!this.playing || this.zapCd > 0) return; const t = this.world.target(this), m = this.lead; this.zapCd = 0.24; m.pop(0.45);
@@ -112,7 +127,7 @@ export class Game {
   // ------------------------------------------------------------ the fall ----
   #endChain(n) { const pay = chainPay(n); if (pay) { this.spark(pay); this.ui.chainEnd(n, pay); } else if (n) this.ui.chainEnd(n, 0); }
   #fall(dt, raw) {
-    const f = this.fall, L = this.lead, s0 = f.s, steer = this.input.read(); f.step(dt, depthM(f.s)); this.viewS = f.s; const d = f.s - s0;
+    const f = this.fall, L = this.lead, s0 = f.s, steer = this.input.read(); f.step(dt, depthM(f.s)); this.dragIn -= dt; this.viewS = f.s; const d = f.s - s0;
     // Lateral: quick to answer, a little heavy to stop.
     const top = 25 + 7 * this.speedF; this.vx = damp(this.vx, steer * top, Math.abs(steer) > 0.05 ? 9 : 6.5, dt); this.x += this.vx * dt;
     if (this.pull) { this.x = damp(this.x, this.pull.x, this.pull.k * (1 - 0.6 * Math.abs(steer)), dt); this.pull = null; }
@@ -129,7 +144,7 @@ export class Game {
   }
   #detect(q) {
     this.world.meet(q.s, this); this.audio.play('detect'); this.deepest = q; this.tasks.complete('detected'); this.spark(q.kind === 'lz' ? 20 : 1); this.#chain(2); this.dir.shake(0.35); this.lead.startle(1); this.lead.mood = 'joy'; this.joy = 1.6; this.ui.detected(q, this); if (q.kind === 'lz') return this.#discover();
-    this.orbitDir = this.x > 0 ? -1 : 1; this.orbitT = 2.35; this.slow = { t: 2.35, k: clamp(15 / (this.fall.rate * 2.35), 0.02, 0.25), then: () => { this.audio.play('launch'); this.back = 1.55; this.slow = { t: 0.85, k: 0.35 }; } }; this.orbitBack = 1.55; this.dir.to('orbit', 0.45, ease.outCubic); this.wantPhoto = { caption: `counted by ${q.label}`, in: 1.95 };
+    this.orbitDir = this.x > 0 ? -1 : 1; this.orbitT = 2.35; this.slow = { t: 2.35, k: clamp(15 / (this.fall.rate * 2.35), 0.02, 0.25), then: () => { this.audio.play('launch'); this.back = 1.55; this.slow = { t: 0.85, k: 0.35 }; } }; this.orbitBack = 1.55; this.dir.to('orbit', 0.45, ease.outCubic); this.wantPhoto = { caption: q.label, in: 1.95 };
   }
   #ghosts(p, y) { // the products: an electron and two neutrinos carry on
     const s = this.viewS - p.z, r = this.fall.rate; for (const [c, vx, vy, k] of [['#8fd8ff', -16, 11, 1], ['#b9a5ff', 14, 13, 1], [AMBER, 2, -4, 1.8]]) for (let i = 0; i < 9; i++) this.fx.emit({ x: p.x, y, s: s + i * 0.6, vx: vx * (1 + i * 0.05), vy: vy * (1 + i * 0.05), vs: r + 34, color: c, shape: SHAPE.STREAK, size: 0.2 * k, life: 1.8 - i * 0.12, drag: 0.15, glow: 2.4 });
@@ -148,8 +163,8 @@ export class Game {
   #decayed(dt) { this.t += dt; this.after = damp(this.after, 0, 5.5, dt); this.viewS += this.after * dt; this.graveX.z = 0; if (this.t > 1.9 && this.state === 'decay') { this.state = 'receipt'; this.meta.d.seenIntro = true; this.meta.save(); this.ui.receipt(this.summary()); } }
   quit() { if (this.playing || this.state === 'birth') { this.pack.forEach((p) => this.playing && this.#log(p)); this.toTitle(); } else this.toTitle(); }
   #discover() {
-    const L = this.lead; this.pack.forEach((p) => this.#log(p)); this.state = 'discover'; this.t = 0; this.ended = 'lz'; this.homeS = this.viewS; this.#endChain(this.chain.break()); this.omg = this.meta.isMax; if (this.omg && !this.meta.d.discovered) { this.meta.d.discovered = true; this.meta.save(); } this.meta.d.seenIntro = true; this.meta.save(); this.audio.mode('discover'); this.ui.hush(); this.orbitDir = 1; this.orbitT = 3.6; this.orbitBack = 1.7; this.dir.to('orbit', 0.7, ease.inOut); this.flashW = 0.5; this.beat = 0; this.wantPhoto = { caption: 'LZ. impossible.', in: 2.2 };
-    this.dur = this.omg ? 33 : 22; this.pack.forEach((p) => { p.m.mood = 'joy'; });
+    const L = this.lead; this.pack.forEach((p) => this.#log(p)); this.state = 'discover'; this.t = 0; this.ended = 'lz'; this.homeS = this.viewS; this.#endChain(this.chain.break()); this.omg = this.meta.isMax; if (this.omg && !this.meta.d.discovered) { this.meta.d.discovered = true; this.meta.save(); } this.meta.d.seenIntro = true; this.meta.save(); this.audio.mode('discover'); this.ui.hush(); this.orbitDir = 1; this.orbitT = 3.6; this.orbitBack = 1.7; this.dir.to('orbit', 0.7, ease.inOut); this.flashW = 0.5; this.beat = 0; this.wantPhoto = { caption: 'LZ', in: 2.2 };
+    this.dur = this.omg ? 27 : 20; this.pack.forEach((p) => { p.m.mood = 'joy'; });
   }
   #epilogue(dt) {
     const t = (this.t += dt); if (t > 5.2 && this.beat < 1) { this.beat = 1; this.dir.to('rise', 2.6, ease.inOut); this.ui.epilogue(this.omg, this.summary()); }
@@ -160,7 +175,7 @@ export class Game {
   summary() {
     const f = this.fall, us = this.log.reduce((a, b) => a + b.us, 0), best = this.log.reduce((a, b) => (b.us > a.us ? b : a), { us: 0, lab: 0 }), d = ended(this.ended, f.s), prev = this.prevBest, record = f.s > prev;
     if (record) { this.meta.d.best = Math.max(this.meta.d.best, f.s); this.meta.save(); }
-    return { log: this.log, total: us, best, peak: f.peak, s: f.s, deepest: this.deepest, tasks: this.tasks, sparks: this.runSparks, bank: this.meta.d.sparks, chain: this.chain.best, photos: this.photos, lz: this.ended === 'lz', lives: this.meta.d.lives, prev, record, d };
+    return { log: this.log, total: us, best, peak: f.peak, bonus: f.bonus, s: f.s, deepest: this.deepest, tasks: this.tasks, sparks: this.runSparks, bank: this.meta.d.sparks, chain: this.chain.best, photos: this.photos, lz: this.ended === 'lz', lives: this.meta.d.lives, prev, record, d };
   }
 
   // ------------------------------------------------------------ one frame ----

@@ -22,6 +22,8 @@ export const fallRate = (speed, gamma) => speed * Math.min(gamma * CONTRACT, CON
 /** γ as the sky actually shows it: the contraction is soft-capped at 14. */
 export const shownGamma = (g) => Math.min(g, CONTRACT_CAP / CONTRACT);
 export const beta = (g) => Math.sqrt(Math.max(1 - 1 / (g * g), 0));
+/** Decimals needed to see a change in β: three nines need more than one. */
+export const betaDigits = (g) => Math.ceil(-Math.log10(1 - beta(g))) + 2;
 /** One proper lifetime, drawn from Exp(mean 2.2 µs). */
 export const drawLifetime = (u) => clamp(-TAU_US * Math.log(1 - u), 0.02, 40);
 export const survival = (us) => Math.exp(-us / TAU_US);
@@ -40,6 +42,8 @@ export class Fall {
   }
   /** The closer you are to the cap, the less another push is worth. */
   boost(px) { this.speed = Math.min(this.speed + px * BOOST * (1 - this.speed / SPEED.CAP), SPEED.CAP); }
+  /** v/c this instant, without waiting for the next step. */
+  get beta() { return beta(gammaOf(this.speed, this.bonus)); }
   slow(px) { this.speed = Math.max(this.speed - px, SPEED.FLOOR); }
   step(dt, depthMetres = 0) {
     if (!this.alive) return;

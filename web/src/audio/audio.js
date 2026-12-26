@@ -81,6 +81,7 @@ export class Audio {
       case 'zap': this.tone(1500, t, { type: 'sawtooth', v: 0.09, d: 0.16, to: 180, cut: 5200, pan: p }); this.noise(t, { f: 4200, to: 900, q: 0.8, v: 0.2, d: 0.12, pan: p }); break;
       case 'miss': this.tone(420, t, { type: 'triangle', v: 0.06, d: 0.1, to: 210 }); this.noise(t, { f: 3000, v: 0.05, d: 0.06 }); break;
       case 'hazard': this.tone(170, t, { type: 'sawtooth', v: 0.26, d: 0.34, to: 40, cut: 900 }); this.noise(t, { f: 500, to: 120, q: 0.5, v: 0.5, d: 0.35 }); this.tone(233, t, { type: 'square', v: 0.04, d: 0.2, to: 220, cut: 1400 }); break;
+      case 'grind': this.noise(t, { f: 340 + Math.random() * 160, to: 140, q: 1.2, v: 0.2, d: 0.12 }); this.tone(92, t, { type: 'sawtooth', v: 0.07, d: 0.11, to: 70, cut: 600 }); break;
       case 'smash': this.noise(t, { f: 2600, to: 300, q: 0.5, v: 0.4, d: 0.3 }); this.tone(90, t, { v: 0.5, d: 0.25, to: 34 }); break;
       case 'graze': this.noise(t, { f: 900, to: 4200, q: 2, v: 0.2, d: 0.25, a: 0.08 }); this.bell(1174.7, t + 0.1, 0.09); break;
       case 'glitch': for (let k = 0; k < 6; k++) this.tone(200 + Math.random() * 1600, t + k * 0.028, { type: 'square', v: 0.045, d: 0.025 }); break;
