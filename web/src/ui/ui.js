@@ -125,7 +125,7 @@ export class UI {
   /** A detector: what it is for, what it saw of you, what it has found. */
   explain(kind, g, end, won) {
     const lesson = COURSE.indexOf(kind), x = lesson < 0 ? EXPERIMENTS[kind] : LESSONS[kind], life = g.life(), e = this.e.exp, left = el('div'), r = el('p', 'row'); e.classList.toggle('lesson', lesson >= 0); if (end) { this.#clear(); this.#show('exp'); } else this.#open('exp'); e.innerHTML = '';
-    left.append(el('h2', '', x.name), ...(x.where ? [el('p', 'sub', x.where)] : []), ...x.text.map((t) => el('p', '', typeof t === 'function' ? t(life) : t))); if (won && kind !== 'lz') left.append(el('p', 'inv', 'That was your first time here. Next time you’ll fly straight through.'));
+    left.append(el('h2', '', x.name), ...(x.where ? [el('p', 'sub', x.where)] : []), ...x.text.map((t) => el('p', '', typeof t === 'function' ? t(life) : t))); if (won && kind !== 'lz') left.append(el('p', 'inv', 'Next time you’ll fly straight through.'));
     if (end) r.append(this.#btn('again', 'again', 'go'), this.#btn('run', 'this run', 'ln'), this.#btn('home', 'title', 'ln'), won ? el('em', '', `+${won} sparks`) : ''); else r.append(this.#btn('back', 'back', 'go')); left.append(r); e.append(left, drawing(kind, life)); e.scrollTop = 0;
   }
   /** Every page of a race. The code is the only thing on it that shouts. */

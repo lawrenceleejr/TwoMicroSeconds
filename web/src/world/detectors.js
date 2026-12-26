@@ -45,12 +45,12 @@ export class Land { // HAWC, on its high plain at dusk
 export class Rocks {
   constructor(n = 300) {
     const r = rng(21), L = []; for (let i = 0; i < n; i++) { const a = r() * TAU, q = 1 + Math.pow(r(), 1.3) * 2.2; L.push({ p: [Math.cos(a) * 25 * q, Math.sin(a) * 9.5 * q - (Math.sin(a) > 0 ? -2.5 : 2), -r() * 260], r: [r() * 6, r() * 6, r() * 6], s: [r.range(1.2, 6) * q ** 0.7, r.range(1.2, 4.6) * q ** 0.7, r.range(1.2, 6) * q ** 0.7] }); }
-    this.sc = { value: 0 }; this.ice = { value: 0 }; this.col = { value: lin('#6b4a4a') };
-    this.m = ink({ flat: true, far: 250, near: 9, uniforms: { sc: this.sc, ice: this.ice, tint: this.col }, vdecl: 'uniform float sc,ice; varying float vR;', vertex: 'vR=0.; ', fdecl: 'uniform float ice; uniform vec3 tint; varying float vR;', fragment: 'base=tint*(.55+.9*h11(floor(vR*97.))); float fr=pow(1.-sat(dot(n,v)),2.); gloss=ice*.9+.15; emit=mix(tint*fr*.05,vec3(.10,.42,.75)*(fr*.55+.10),ice);' });
-    this.m.vertexShader = this.m.vertexShader.replace('p = (im*vec4(p,1.)).xyz;', 'vR=im[3].x*.37+im[3].z*.11; float z0=im[3].z; im[3].z=mod(z0+sc,260.)-250.; p*=1.-ice*.35; p.y*=1.+ice*1.6; im[3].xy*=1.+ice*.45; p=(im*vec4(p,1.)).xyz;');
+    this.sc = { value: 0 }; this.cz = { value: 999 }; this.ice = { value: 0 }; this.col = { value: lin('#6b4a4a') };
+    this.m = ink({ flat: true, far: 250, near: 9, uniforms: { sc: this.sc, cz: this.cz, ice: this.ice, tint: this.col }, vdecl: 'uniform float sc,ice,cz; varying float vR;', vertex: 'vR=0.; ', fdecl: 'uniform float ice; uniform vec3 tint; varying float vR;', fragment: 'base=tint*(.55+.9*h11(floor(vR*97.))); float fr=pow(1.-sat(dot(n,v)),2.); gloss=ice*.9+.15; emit=mix(tint*fr*.05,vec3(.10,.42,.75)*(fr*.55+.10),ice);' });
+    this.m.vertexShader = this.m.vertexShader.replace('p = (im*vec4(p,1.)).xyz;', 'vR=im[3].x*.37+im[3].z*.11; float z0=im[3].z; im[3].z=mod(z0+sc,260.)-250.; p*=1.-ice*.35; p.y*=1.+ice*1.6; im[3].xy*=1.+ice*.45; p*=smoothstep(44.,58.,abs(im[3].z-cz)); p=(im*vec4(p,1.)).xyz;');
     this.mesh = many(lump(1, 1, 0.3, 5, true), this.m, L);
   }
-  update(s) { this.mesh.visible = s > S.GROUND - 2; this.sc.value = s % 260; this.ice.value = smooth(S.ICE - 10, S.ICE + 25, s) * (1 - smooth(S.DEEP - 25, S.DEEP + 10, s)); const c = this.col.value; if (s < S.ROCK) c.set('#7d5a4c'); else if (s < S.ICE) c.set('#6b4656'); else if (s < S.DEEP) c.set('#4f8fae'); else if (s < S.DEEP + 700) c.set('#4c3a63'); else c.set('#3b3668'); if (s > S.LZ - 330) this.mesh.visible = false; }
+  update(s) { this.mesh.visible = s > S.GROUND - 2; this.sc.value = s % 260; this.cz.value = s - S.CMS; this.ice.value = smooth(S.ICE - 10, S.ICE + 25, s) * (1 - smooth(S.DEEP - 25, S.DEEP + 10, s)); const c = this.col.value; if (s < S.ROCK) c.set('#7d5a4c'); else if (s < S.ICE) c.set('#6b4656'); else if (s < S.DEEP) c.set('#4f8fae'); else if (s < S.DEEP + 700) c.set('#4c3a63'); else c.set('#3b3668'); if (s > S.LZ - 330) this.mesh.visible = false; }
 }
 
 class Det { constructor(s) { this.s = s; this.root = new THREE.Group(); this.root.visible = false; this.on = -1; this.build(); } update(dt, g) { const z = g.viewS - this.s; this.root.visible = z > -(this.ahead || 420) && z < (this.behind || 90); if (this.on >= 0) this.on += dt; if (!this.root.visible) return; this.root.position.z = z; this.tick(dt, g, z); } fire(g) { this.on = 0; } tick() {} }
@@ -69,29 +69,49 @@ export class IceCube extends Det {
   tick() { this.root.quaternion.setFromUnitVectors(Y, U.uUp.value); this.h.value = this.on; }
 }
 
+/** You come in through the side, as cosmic muons do: the beams run left to
+ *  right and you cross every layer on the way to where they meet. The barrel is
+ *  cut away along your path; in the cut the layers are glass, and light where
+ *  you go through them. */
 export class CMS extends Det {
   build() {
-    this.ahead = 380; this.h = { value: -1 }; this.hp = { value: new THREE.Vector2() };
-    const ngon = (ro, ri, d, n = 12) => { const sh = new THREE.Shape(), ho = new THREE.Path(); for (let i = 0; i <= n; i++) { const a = ((i + 0.5) / n) * TAU; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * ro, Math.sin(a) * ro); ho[i ? 'lineTo' : 'moveTo'](Math.cos(a) * ri, Math.sin(a) * ri); } sh.holes.push(ho); const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g; };
-    const wheel = new Kit(), RED = '#c8372d';
-    // Iron yoke (red), muon chambers between (silver), coil, calorimeters, tracker.
-    [[37, 33], [31, 27.6], [25.6, 22.8]].forEach(([a, b]) => wheel.add(ngon(a, b, 11), RED));
-    for (const [R, w] of [[32, 13], [26.6, 11], [21.9, 9]]) for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; wheel.add(box(w * 0.98, 0.95, 10.4), i % 2 ? '#d9d2c8' : '#bdb5b2', { p: [Math.cos(a) * R, Math.sin(a) * R, 0.5], r: [0, 0, a + Math.PI / 2] }); }
-    for (let i = 0; i < 12; i++) { const a = ((i + 0.5) / 12) * TAU; wheel.add(box(17, 0.5, 1.2), '#e0a03a', { p: [Math.cos(a) * 29.5, Math.sin(a) * 29.5, 5.6], r: [0, 0, a] }); }
-    wheel.add(ngon(20.4, 19, 11.4, 48), '#cfc7c2').add(ngon(18.2, 14.6, 10.8, 36), '#8a5a26').add(ngon(14, 12.4, 10.8, 48), '#1f6158');
-    for (const R of [11, 9.4, 7.8]) wheel.add(torus(R, 0.07, 5, 64), '#7d74a6', { p: [0, 0, 0] }).add(torus(R, 0.07, 5, 64), '#7d74a6', { p: [0, 0, 4] }).add(torus(R, 0.07, 5, 64), '#7d74a6', { p: [0, 0, -4] });
-    const m = painted({ gloss: 0.35, far: 360, near: 1.5, uniforms: { hit: this.h, hp: this.hp }, fdecl: 'uniform float hit; uniform vec2 hp;', fragment: `float r=length(vL.xy); if(hit>=0.){ float d=length(vW.xy-hp); float k=exp(-hit*1.1); emit+=vec3(1.4,.62,.16)*exp(-d*.30)*k*.7; float w=r-hit*40.; emit+=base*exp(-w*w*.05)*exp(-hit*1.6)*.7; base*=.62; } emit+=base*vec3(.10,.07,.09)+base*uKey*0.; float lt=step(.965,h21(floor(vec2(atan(vL.y,vL.x)*14.,r*.55)))); emit+=vec3(.35,1.3,.9)*lt*step(.9,abs(n.z))*(.5+.5*sin(uTime*3.+r))*.8;` });
-    this.root.add(many(wheel.done(), m, [-34, -17, 0, 17, 34].map((z) => ({ p: [0, 0, z] })))); this.behind = 60;
-    // Two collisions' worth of tracks, bent by the field the way it bends them.
-    // Each vertex knows how far along its track it is, so tracks can be drawn
-    // outward from the collision, all at the same speed.
-    const pts = [], cols = [], far = [], r = rng(8), ca = [lin(AMBER), lin(TEAL), lin('#9d93ff'), lin(CORAL)]; for (let i = 0; i < 60; i++) { const a = r() * TAU, c = r.range(-0.13, 0.13), v = r.range(-1.6, 1.6), L = r.range(8, 13), col = ca[i % 4]; let px = 0, py = 0, pz = 0; for (let k = 1; k <= 18; k++) { const t = (k / 18) * L, b = a + c * t, x = px + Math.cos(b) * L / 18, y = py + Math.sin(b) * L / 18, z = pz + v * L / 18; pts.push(px, py, pz, x, y, z); cols.push(col.r, col.g, col.b, col.r, col.g, col.b); far.push(((k - 1) / 18) * L, t); px = x; py = y; pz = z; } }
+    this.ahead = 380; this.behind = 60; this.h = { value: -1 }; this.hp = { value: new THREE.Vector2() }; this.mx = { value: -400 };
+    this.root.position.y = -1.7; const b = this.barrel = new THREE.Group(); b.rotation.y = Math.PI / 2; this.root.add(b); const CUT = Math.PI / 6, wide = Math.PI - 2 * CUT, kit = new Kit(), RED = '#c8372d';
+    // One arch over your path, or under it. Ring plane is xy, beam is z.
+    const arch = (ro, ri, d, n, up) => { const a0 = up ? CUT : Math.PI + CUT, sh = new THREE.Shape(), at = (i) => a0 + (wide * i) / n; for (let i = 0; i <= n; i++) sh[i ? 'lineTo' : 'moveTo'](Math.cos(at(i)) * ro, Math.sin(at(i)) * ro); for (let i = n; i >= 0; i--) sh.lineTo(Math.cos(at(i)) * ri, Math.sin(at(i)) * ri); const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g; };
+    for (const up of [1, 0]) {
+      // Iron yoke (red), muon chambers between (silver), coil, calorimeters.
+      for (const [ro, ri] of [[37, 33], [31, 27.6], [25.6, 22.8]]) kit.add(arch(ro, ri, 13, 4, up), RED);
+      for (const [R, w] of [[32, 16], [26.6, 13], [21.9, 10.6]]) for (let i = 0; i < 4; i++) { const a = (up ? 0 : Math.PI) + CUT + ((i + 0.5) / 4) * wide; kit.add(box(w * 0.98, 0.95, 12.4), i % 2 ? '#d9d2c8' : '#bdb5b2', { p: [Math.cos(a) * R * 0.985, Math.sin(a) * R * 0.985, 0.3], r: [0, 0, a + Math.PI / 2] }); }
+      kit.add(arch(20.4, 19, 13.4, 24, up), '#cfc7c2').add(arch(18.2, 14.6, 12.8, 18, up), '#8a5a26').add(arch(14, 12.4, 12.8, 24, up), '#1f6158');
+    }
+    const m = painted({ gloss: 0.35, far: 360, near: 1.5, side: THREE.DoubleSide, uniforms: { hit: this.h, hp: this.hp }, fdecl: 'uniform float hit; uniform vec2 hp;', fragment: `float r=length(vL.xy); if(hit>=0.){ float d=length(vW.xy-hp); emit+=vec3(1.4,.62,.16)*exp(-d*.24)*exp(-hit*1.4)*.35; float w=r-hit*30.; emit+=base*exp(-w*w*.05)*exp(-hit*1.4)*.8; } emit+=base*vec3(.16,.11,.13)+base*vec3(.5,.42,.40)*exp(-max(r-6.,0.)*.06)*.35; float lt=step(.965,h21(floor(vec2(vL.z*1.7,r*.9+atan(vL.y,vL.x)*9.)))); emit+=vec3(.35,1.3,.9)*lt*(1.-step(.3,abs(n.x)))*(.5+.5*sin(uTime*3.+r))*.5;` });
+    b.add(many(kit.done(), m, [-34, -17, 0, 17, 34].map((z) => ({ p: [0, 0, z] }))));
+    // The same layers where you cross them.
+    const gl = []; for (const R of [35, 29.3, 24.2, 19.7, 16.4, 13.2]) for (const t of [-1, 1]) { const g = new THREE.CylinderGeometry(R, R, 82, 20, 1, true, (t < 0 ? Math.PI * 1.5 : Math.PI * 0.5) - CUT, 2 * CUT); g.rotateX(Math.PI / 2); gl.push(g); }
+    const glass = light({ side: THREE.DoubleSide, uniforms: { mx: this.mx, hp: this.hp }, fdecl: 'uniform float mx; uniform vec2 hp;', fragment: `float r=length(vL.xy); col=r>22.?vec3(1.,.20,.14):r>19.?vec3(.85,.80,.78):r>15.?vec3(1.,.60,.22):vec3(.20,1.,.80);
+      float gap=smoothstep(.0,.05,abs(fract((vL.z+8.5)/17.)-.5)-.10); float edge=pow(1.-abs(dot(normalize(vN),v)),2.); float grid=smoothstep(.90,.97,abs(fract(vL.z*.5)*2.-1.))*.5+smoothstep(.93,.98,abs(fract(vL.y*.4)*2.-1.))*.4;
+      a=.006+.030*edge+.020*grid; float past=mx-vL.x, d=length(vec2(vL.z-hp.x,vL.y-hp.y-1.7)); if(past>0.) { float k=exp(-past*.075); a+=k*(exp(-d*d*.7)*1.5+exp(-d*.9)*.10+exp(-pow(d-past*.35,2.)*2.)*.16); col=mix(col,vec3(1.,.86,.55),exp(-d*d*.5)); } a*=smoothstep(2.5,14.,dist)*(1.-smoothstep(200.,330.,dist));` }); gl.forEach((g) => { const q = new THREE.Mesh(g, glass); q.renderOrder = 4; b.add(q); });
+    const rings = []; for (const R of [11, 9.2, 7.4, 5.4, 3.6]) for (let z = -40; z <= 40; z += 8) rings.push({ p: [0, 0, z], s: [R, R, 1] }); b.add(many(torus(1, 0.006, 4, 64), light({ fragment: 'col=vec3(.50,.46,.95); a=.22*smoothstep(1.5,8.,dist);' }), rings));
+    // The beam pipe, and a bunch of protons coming each way.
+    b.add(new THREE.Mesh(cyl(0.16, 0.16, 90, 10).rotateX(Math.PI / 2), ink({ color: '#b9b2cf', gloss: 1, far: 360, near: 1 }))); this.beam = { value: 9 }; this.vx = { value: 0 };
+    b.add(new THREE.Mesh(cyl(0.30, 0.30, 90, 10, true).rotateX(Math.PI / 2), light({ side: THREE.DoubleSide, uniforms: { bt: this.beam, vz: this.vx }, fdecl: 'uniform float bt,vz;', fragment: 'float q=abs(vL.z-vz)-bt*46.; col=vec3(1.,.95,.85); a=bt>0.?exp(-q*q*.10)*2.4:0.;' })));
+    // Tracks from the collision, bent by the field the way it bends them. Each
+    // vertex knows how far along it is, so they grow outward at one speed.
+    const pts = [], cols = [], far = [], r = rng(8), ca = [lin(AMBER), lin(TEAL), lin('#9d93ff'), lin(CORAL)]; for (let i = 0; i < 72; i++) { const a = r() * TAU, c = r.range(-0.13, 0.13), v = r.range(-1.2, 1.2), L = r.range(8, 13), col = ca[i % 4]; let px = 0, py = 0, pz = 0; for (let k = 1; k <= 18; k++) { const t = (k / 18) * L, w = a + c * t, x = px + Math.cos(w) * L / 18, y = py + Math.sin(w) * L / 18, z = pz + v * L / 18; pts.push(px, py, pz, x, y, z); cols.push(col.r, col.g, col.b, col.r, col.g, col.b); far.push(((k - 1) / 18) * L, t); px = x; py = y; pz = z; } }
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); lg.setAttribute('far', new THREE.Float32BufferAttribute(far, 1)); this.front = { value: 0 }; this.fade = { value: 0 };
-    this.lines = new THREE.LineSegments(lg, new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, uniforms: { front: this.front, fade: this.fade }, vertexShader: 'attribute vec3 color; attribute float far; varying vec3 c; varying float d; void main(){ c=color; d=far; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 c; varying float d; uniform float front,fade; void main(){ float q=front-d; if(q<0.) discard; gl_FragColor=vec4(c*(1.+2.5*exp(-q*1.3)),fade); }' })); this.root.add(this.lines);
-    this.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); this.flash.scale.setScalar(5); this.root.add(this.flash);
+    this.lines = new THREE.LineSegments(lg, new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, uniforms: { front: this.front, fade: this.fade }, vertexShader: 'attribute vec3 color; attribute float far; varying vec3 c; varying float d; void main(){ c=color; d=far; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 c; varying float d; uniform float front,fade; void main(){ float q=front-d; if(q<0.) discard; gl_FragColor=vec4(c*(1.+2.5*exp(-q*1.3)),fade); }' })); b.add(this.lines);
+    this.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); b.add(this.flash); this.big = -1;
   }
-  fire(g) { super.fire(g); this.hp.value.set(g.lead.pos.x, g.lead.pos.y); }
-  tick(dt, g, z) { this.h.value = this.on; const q = g.time * 0.5, n = Math.floor(q), t = (q - n) * 2, near = smooth(-340, -200, z); this.front.value = t * 20; this.fade.value = 0.9 * near * (1 - smooth(1.1, 1.9, t)); this.lines.rotation.z = n * 2.4; this.flash.material.opacity = near * Math.exp(-t * 7) * (1 - smooth(-60, -20, z)); }
+  fire(g) { super.fire(g); this.big = -0.45; const x = g.lead.pos.x; this.hp.value.set(x, g.lead.pos.y); this.vx.value = x + (x > 0 ? -1 : 1) * 2.0; }
+  /** Collisions tick over while you approach. The one you get is timed to you,
+   *  runs on the real clock while everything else is slowed, and stays. */
+  tick(dt, g, z) {
+    this.root.position.y = -1.7; this.h.value = this.on; this.mx.value = z; if (this.on < 0) { this.big = -1; this.hp.value.set(g.lead.pos.x, g.lead.pos.y); } const near = smooth(-340, -200, z), raw = Math.min(Math.max(g.time - (this.t0 ?? g.time), 0), 0.05); this.t0 = g.time;
+    if (this.on >= 0) { const was = this.big; this.big += raw; const t = this.big; this.beam.value = t < 0 ? -t : 0; if (was < 0 && t >= 0) { g.audio.play('collide'); g.dir.shake(0.35); g.flashW = Math.max(g.flashW || 0, 0.22); } this.front.value = Math.max(0, t) * 7.5; this.fade.value = t < 0 ? 0 : 0.95 * (1 - smooth(3.2, 5.5, t)); this.flash.material.opacity = t < 0 ? 0 : Math.exp(-t * 2.2); this.flash.scale.setScalar(5 + Math.max(0, t) * 3); this.lines.rotation.z = 0.7; }
+    else { const q = g.time * 0.5, n = Math.floor(q), t = (q - n) * 2; this.vx.value = Math.sin(n * 7.3) * 7; this.beam.value = t > 1.55 ? 2 - t : 0; this.front.value = t * 20; this.fade.value = 0.9 * near * (1 - smooth(1.1, 1.9, t)); this.lines.rotation.z = n * 2.4; this.flash.material.opacity = near * Math.exp(-t * 7); this.flash.scale.setScalar(6); }
+    this.lines.position.z = this.flash.position.z = this.vx.value;
+  }
 }
 
 export class LZ extends Det {

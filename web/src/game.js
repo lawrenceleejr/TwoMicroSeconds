@@ -151,7 +151,7 @@ export class Game {
     const k = layerAt(f.s); if (k !== this.shown) { this.shown = k; if (k !== 4 && k !== 5) this.ui.layer(LAYERS[k], k, this.tasks, this.duel); if (k > 0 && k < 5) { this.dir.punch(24, 2); } if (k === 5) { this.audio.play('splash'); this.dir.shake(0.7); this.ui.layer(LAYERS[k], k, this.tasks, this.duel); this.lessons.cue('rock'); } }
     if (!this.slow?.then && !this.duel) { const say = this.lessons.step(raw, this.frameOfMind); if (say) this.ui.fact(say.text, say.sec); }
     if (s0 < S.CLOUDS && f.s >= S.CLOUDS) { this.audio.play('strata'); this.dir.shake(0.3); }
-    for (const q of DETECTORS) { const at = q.s - (q.kind === 'lz' ? 3 : q.kind === 'hawc' ? 60 : q.kind === 'cms' ? 12 : 7); if (s0 < at && f.s >= at) this.#detect(q); }
+    for (const q of DETECTORS) { const at = q.s - (q.kind === 'lz' ? 3 : q.kind === 'hawc' ? 60 : q.kind === 'cms' ? 8 : 7); if (s0 < at && f.s >= at) this.#detect(q); }
     // Clocks. All of them, every frame, no exceptions.
     for (const p of [...this.pack]) { p.clock.step(dt, f.gamma); if (!p.clock.alive && this.state === 'fall') this.#decay(p); }
     if (this.state === 'fall' && f.s >= S.LZ + 20) this.#discover(); return d;
@@ -164,7 +164,7 @@ export class Game {
   }
   /** The first time in each detector is the end of the run, and a lesson. */
   #counted(q) {
-    this.#finish(q.kind); this.state = 'counted'; this.met = q; this.after = this.fall.rate; this.orbitDir = this.x > 0 ? -1 : 1; this.orbitT = 3.6; this.orbitBack = 2.2; this.dir.to('orbit', 0.6, ease.inOut); this.flashW = 0.35; this.wantPhoto = { caption: q.label, in: 2.1 }; this.audio.play('counted');
+    this.#finish(q.kind); this.state = 'counted'; this.met = q; this.after = q.kind === 'cms' ? 6.5 * 4.5 / 0.35 : this.fall.rate; this.orbitDir = this.x > 0 ? -1 : 1; this.orbitT = 3.6; this.orbitBack = 2.2; this.dir.to('orbit', 0.6, ease.inOut); this.flashW = 0.35; this.wantPhoto = { caption: q.label, in: 2.1 }; this.audio.play('counted');
   }
   #counting(dt, raw) { this.t += raw; this.after = damp(this.after, 0, 4.5, raw); this.viewS += this.after * raw * 0.35; if (this.t > 3.7 && this.state === 'counted') { this.state = 'receipt'; if (this.duel) return this.onDuel?.(); this.summary(); this.ui.explain(this.met.kind, this, true, 3); } }
   /** Everyone still alive is logged; what they would have lived is unbiased. */
