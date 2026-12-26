@@ -18,7 +18,8 @@ const wide = { viewport: { width: 1280, height: 720 } }, phone = { viewport: { w
 /** A person: only the real UI, on the real clock. */
 async function person(name, view, touch) {
   const { page, bad, shot } = await open('?scale=0.3', view); await page.waitForTimeout(500);
-  await (touch ? page.tap('#b-origin') : page.click('#b-origin')); await page.waitForSelector('#shop:not([hidden])'); await page.click('#shop [data-act=home]'); await page.waitForSelector('#title:not([hidden])');
+  const t0 = Date.now(); await (touch ? page.tap('#b-origin') : page.click('#b-origin')); await page.waitForSelector('#shop:not([hidden])').catch(async (e) => {
+    const s = await page.evaluate(() => new Promise((ok) => { let n = 0, t = performance.now(); const f = () => { n++; if (performance.now() - t > 2000) ok({ fps: n / 2, open: [...document.querySelectorAll('.scr:not([hidden])')].map((x) => x.id), focus: document.activeElement.id }); else requestAnimationFrame(f); }; f(); })); await shot(`${name}-stuck`); throw new Error(`origins never opened after ${Date.now() - t0} ms: ${JSON.stringify(s)} ${bad.join(' | ')} ${e.message}`); }); await page.click('#shop [data-act=home]'); await page.waitForSelector('#title:not([hidden])');
   await (touch ? page.tap('#b-fall') : page.click('#b-fall')); await page.waitForSelector('#hud:not([hidden])'); await page.waitForTimeout(400);
   if (touch) await page.touchscreen.tap(300, 500); else await page.keyboard.press('Enter'); // skip the birth
   await page.waitForFunction(() => +document.getElementById('us').textContent > 0, null, { timeout: 20000 });
@@ -66,4 +67,6 @@ async function dolly() {
 }
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : "";
 const all = [['person, desktop', () => person('desk', wide)], ['person, phone', () => person('phone', phone, true)], ['director, wide', () => director('wide', wide)], ['director, tall', () => director('tall', phone)], ['camera', dolly]].filter(([n]) => n.includes(only));
-const res = await Promise.allSettled(all.map(([, f]) => f())); await browser.close(); let ok = true; res.forEach((r, i) => { console.log(r.status === 'fulfilled' ? 'ok  ' : 'FAIL', all[i][0], r.reason?.stack?.slice(0, 1200) || ''); ok &&= r.status === 'fulfilled'; }); process.exit(ok ? 0 : 1);
+// The people run on the real clock, so they go first: the others would starve
+// them of the one software GPU on a small machine.
+const live = all.filter(([n]) => n.startsWith('person')), res = [...(await Promise.allSettled(live.map(([, f]) => f()))), ...(await Promise.allSettled(all.slice(live.length).map(([, f]) => f())))]; await browser.close(); let ok = true; res.forEach((r, i) => { console.log(r.status === 'fulfilled' ? 'ok  ' : 'FAIL', all[i][0], r.reason?.stack?.slice(0, 1200) || ''); ok &&= r.status === 'fulfilled'; }); process.exit(ok ? 0 : 1);
