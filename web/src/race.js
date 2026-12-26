@@ -1,11 +1,11 @@
 // A race: the same sky and the same lifetimes on two phones. Each phone runs
-// its own fall and tells the other where it is a dozen times a second.
+// its own fall and tells the other where it is eight times a second.
 import { connect } from './net.js';
 import { cleanCode, newCode, readState, skyprint, verdict } from './core/duel.js';
 import { damp } from './core/math.js';
 
-const HZ = 12, SILENCE = 12;
-const WHY = { nobody: 'Nobody is hosting that code.', blocked: 'Your phones can’t reach each other. Try the same Wi-Fi.', network: 'No connection.', browser: 'This browser can’t do races.', left: 'They left.', old: 'One of you has an older version. Reload both.' };
+const HZ = 8, SILENCE = 12;
+const WHY = { nobody: 'Nobody is hosting that code.', full: 'They’re already racing someone.', network: 'No connection.', left: 'They left.', old: 'One of you has an older version. Reload both.' };
 
 export class Race {
   constructor({ game, ui, audio, begin, wire = connect, options }) { Object.assign(this, { game, ui, audio, begin, wire, options }); this.phase = 'off'; this.link = null; this.V = skyprint(); }
@@ -20,7 +20,7 @@ export class Race {
   leave() { if (!this.on) return; this.link?.send({ k: 'bye' }); const l = this.link; this.link = null; setTimeout(() => l?.close(), 200); this.#cut(); this.phase = 'off'; }
   #dial() {
     const mine = (f) => (...a) => { if (this.link === link) f(...a); };
-    const link = this.link = this.wire({ code: this.code, host: this.lead, options: this.options, on: { open: () => queueMicrotask(mine(() => { this.quiet = 0; this.link.send({ k: 'hi', v: this.V }); })), data: mine((m) => this.#hear(m)), close: mine(() => this.#lost('left')), fail: mine((w) => this.menu(w)), taken: mine(() => this.host()), unsure: mine(() => { this.note = 'Nobody there yet. Is the code right?'; this.ui.race(this); }) } });
+    const link = this.link = this.wire({ code: this.code, host: this.lead, options: this.options, on: { open: () => queueMicrotask(mine(() => { this.quiet = 0; this.link.send({ k: 'hi', v: this.V }); })), data: mine((m) => this.#hear(m)), close: mine(() => this.#lost('left')), free: () => this.phase === 'host' || this.phase === 'ready', fail: mine((w) => this.menu(w)), unsure: mine(() => { this.note = 'Nobody there yet. Is the code right, and is their game open?'; this.ui.race(this); }) } });
   }
   #lost(why) { if (this.phase === 'run' || this.phase === 'result') { this.link?.close(); this.link = null; if (this.gone) return; this.gone = !this.rival?.e; this.shut = true; if (this.phase === 'run') this.ui.hint('they left', 3); else this.ui.race(this); } else this.menu(why); }
   #hear(m) {

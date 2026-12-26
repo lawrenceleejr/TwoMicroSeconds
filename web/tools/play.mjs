@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { RELAYS, unpack } from '../src/net.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const out = process.argv[process.argv.indexOf('--out') + 1] || 'shots', url = new URL('../dist/index.html', import.meta.url).href; mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
@@ -92,8 +93,24 @@ async function race() {
   await A.page.evaluate(() => { __game.meta.d.lesson = 5; __game.act.start(); go(200); }); assert.equal(await A.page.evaluate(() => !!__game.game.duel || __game.race.on), false, 'and then it is an ordinary fall again');
   assert.deepEqual([...A.bad, ...B.bad], []); await A.page.close(); await B.page.close();
 }
+/** The connection itself, through pretend relays: one that is down, one that
+ *  loses its line, a guest who is early, a host who left for another app, and
+ *  a third person with the same code. */
+async function wire() {
+  const subs = new Set(), relay = (dead) => (ws) => { if (dead) return ws.close(); const me = { ws, t: '' }; ws.onMessage((d) => { const b = new Uint8Array(d), [ps] = unpack(b); for (const [h, p] of ps) { if (h === 0x10) ws.send(Buffer.from([0x20, 2, 0, 0])); else if (h === 0x82) { me.t = Buffer.from(p.slice(4, 4 + p[2] * 256 + p[3])).toString(); subs.add(me); ws.send(Buffer.from([0x90, 3, 0, 1, 0])); } else if (h === 0x30) { const t = Buffer.from(p.slice(2, 2 + p[0] * 256 + p[1])).toString(); for (const s of subs) if (s.t === t && s.up !== false) s.ws.send(Buffer.from(b)); } else if (h === 0xc0) ws.send(Buffer.from([0xd0, 0])); } }); ws.onClose(() => { subs.delete(me); ws.close(); }); };
+  const mk = async () => { const page = await browser.newPage(phone), bad = []; page.on('pageerror', (e) => bad.push(e.stack)); for (const [i, u] of RELAYS.entries()) await page.routeWebSocket(u, relay(i === 1)); await page.goto(`${url}?test&scale=0.1`); await page.waitForFunction(() => window.__game); await page.evaluate(() => { let l = performance.now(); setInterval(() => { const n = performance.now(); __game.tick(Math.min(0.05, (n - l) / 1000)); l = n; }, 50); }); return { page, bad }; };
+  const [A, B, C] = await Promise.all([mk(), mk(), mk()]), phase = (q, p, t = 15000) => q.page.waitForFunction((p) => __game.race.phase === p, p, { timeout: t });
+  await A.page.evaluate(() => __game.act.race()); await A.page.evaluate(() => __game.act.host()); const code = await A.page.textContent('#race .code');
+  await A.page.evaluate(() => { window.__dial = __game.race.link.lines.map((l) => l.dial.bind(l)); __game.race.link.lines.forEach((l) => { l.dial = () => {}; l.drop(); }); }); // the host is off sending the code
+  await B.page.evaluate((c) => { __game.race.menu(); __game.race.join(c); }, code); await B.page.waitForSelector('#race .note', { timeout: 12000 }); assert.equal(await B.page.evaluate(() => __game.race.phase), 'joining');
+  await A.page.evaluate(() => { __game.race.link.lines.forEach((l) => { delete l.dial; }); document.dispatchEvent(new Event('visibilitychange')); }); await Promise.all([phase(A, 'ready'), phase(B, 'ready')]);
+  await C.page.evaluate((c) => { __game.race.menu(); __game.race.join(c); }, code); await C.page.waitForFunction(() => /already racing/.test(document.querySelector('#race .note')?.textContent)); assert.equal(await A.page.evaluate(() => __game.race.phase), 'ready');
+  await Promise.all([A, B].map((q) => q.page.evaluate(() => __game.race.press()))); await Promise.all([A, B].map((q) => q.page.waitForFunction(() => __game.game.state === 'fall' && __game.race.rival.s > 30, null, { timeout: 25000 }))); assert.equal(await A.page.evaluate(() => __game.game.seed), await B.page.evaluate(() => __game.game.seed));
+  await A.page.evaluate(() => { __game.race.link.lines.slice(0, 3).forEach((l) => l.again()); }); const s = await B.page.evaluate(() => __game.race.rival.s); await B.page.waitForFunction((s) => __game.race.rival.s > s + 60, s, { timeout: 8000 }); // a line can drop mid-race
+  await B.page.evaluate(() => { __game.act.home(); }); await A.page.waitForFunction(() => __game.race.gone, null, { timeout: 5000 }); assert.deepEqual([...A.bad, ...B.bad, ...C.bad], []); await Promise.all([A, B, C].map((q) => q.page.close()));
+}
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : "";
-const all = [['person, desktop', () => person('desk', wide)], ['person, phone', () => person('phone', phone, true)], ['director, wide', () => director('wide', wide)], ['director, tall', () => director('tall', phone)], ['camera', dolly], ['race', race]].filter(([n]) => n.includes(only));
+const all = [['person, desktop', () => person('desk', wide)], ['person, phone', () => person('phone', phone, true)], ['director, wide', () => director('wide', wide)], ['director, tall', () => director('tall', phone)], ['camera', dolly], ['race', race], ['wire', wire]].filter(([n]) => n.includes(only));
 // The people run on the real clock, so they go first: the others would starve
 // them of the one software GPU on a small machine.
 const live = all.filter(([n]) => n.startsWith('person')), res = [...(await Promise.allSettled(live.map(([, f]) => f()))), ...(await Promise.allSettled(all.slice(live.length).map(([, f]) => f())))]; await browser.close(); let ok = true; res.forEach((r, i) => { console.log(r.status === 'fulfilled' ? 'ok  ' : 'FAIL', all[i][0], r.reason?.stack?.slice(0, 1200) || ''); ok &&= r.status === 'fulfilled'; }); process.exit(ok ? 0 : 1);

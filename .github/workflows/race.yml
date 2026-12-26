@@ -1,0 +1,35 @@
+name: race
+
+# Two machines on two networks race each other over the real public relays.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["web/src/net.js", "web/src/race.js", "web/tools/far.mjs", ".github/workflows/race.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  far:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [host, guest]
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: node tools/far.mjs ${{ matrix.role }} ${{ github.run_number }}
+      - name: The published version, for comparison
+        if: always()
+        continue-on-error: true
+        run: node tools/far.mjs ${{ matrix.role }} ${{ github.run_number }} https://lawrenceleejr.github.io/TwoMicroSeconds/

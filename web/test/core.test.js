@@ -6,6 +6,7 @@ import { compose } from '../src/world/score.js';
 import { SONG, degree } from '../src/audio/song.js';
 import { ABOUT, CORE, FACTS, Lessons, tell } from '../src/core/facts.js';
 import { Meta, TIERS, Tasks, TASKS } from '../src/core/meta.js';
+import { packet, unpack } from '../src/net.js';
 import { Pace } from '../src/core/pace.js';
 import { LETTERS, cleanCode, newCode, readState, skyprint, verdict } from '../src/core/duel.js';
 import { DETECTORS, S, altitudeKm, burden, depthM, layerAt, railFrac } from '../src/core/atmos.js';
@@ -199,4 +200,10 @@ test('quality survives a hitch, comes back, and is not spent on a frame cap', ()
 test('you start with two to four siblings, three on average, the same for a given seed', () => {
   const n = 20000, c = {}; let sum = 0; for (let i = 0; i < n; i++) { const k = siblings((i * 49999) | 0); c[k] = (c[k] || 0) + 1; sum += k; assert.equal(k, siblings((i * 49999) | 0)); }
   assert.deepEqual(Object.keys(c), ['2', '3', '4']); assert.ok(Math.abs(sum / n - 3) < 0.03); assert.ok(c[3] > c[2] && c[3] > c[4]);
+});
+
+test('packets survive being cut up and glued together', () => {
+  const a = packet(0x30, new Array(300).fill(7)), b = packet(0xd0, []), all = new Uint8Array([...a, ...b, ...a]); let rest = new Uint8Array(0), out = [];
+  for (let i = 0; i < all.length; i += 37) { const [p, r] = unpack(new Uint8Array([...rest, ...all.slice(i, i + 37)])); out.push(...p); rest = r; }
+  assert.deepEqual(out.map(([h, p]) => [h, p.length]), [[0x30, 300], [0xd0, 0], [0x30, 300]]); assert.equal(rest.length, 0);
 });
