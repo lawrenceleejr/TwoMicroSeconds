@@ -1,14 +1,16 @@
 // What persists between lives: sparks, origins, and the log of every death.
 const KEY = 'two-microseconds-v2';
 
+/** A decent run pays about ten sparks, a great one thirty. The first upgrade is
+ *  an evening's start; the last is something to work towards. */
 export const TIERS = [
   { name: 'solar flare', flavor: 'a modest belch from our own sun', energy: '10 GeV', gamma: 0, cost: 0 },
-  { name: 'red dwarf superflare', flavor: 'small star, terrible temper', energy: '100 GeV', gamma: 1, cost: 2 },
-  { name: 'supernova shock front', flavor: 'surf a dying star’s blast wave, Fermi-style', energy: '10 TeV', gamma: 2.5, cost: 4 },
-  { name: 'pulsar wind nebula', flavor: 'spun up by a lighthouse made of star corpse', energy: '1 PeV', gamma: 4, cost: 6 },
-  { name: 'magnetar flare', flavor: 'the loudest magnet in the galaxy', energy: '100 PeV', gamma: 6, cost: 9 },
-  { name: 'active galactic nucleus', flavor: 'launched by a feeding supermassive black hole', energy: '10 EeV', gamma: 9, cost: 12 },
-  { name: 'the Oh-My-God particle', flavor: 'Utah, 1991. 3×10²⁰ eV. oh. my. god.', energy: '320 EeV', gamma: 14, cost: 16 },
+  { name: 'red dwarf superflare', flavor: 'small star, terrible temper', energy: '100 GeV', gamma: 1, cost: 40 },
+  { name: 'supernova shock front', flavor: 'surf a dying star’s blast wave, Fermi-style', energy: '10 TeV', gamma: 2.5, cost: 90 },
+  { name: 'pulsar wind nebula', flavor: 'spun up by a lighthouse made of star corpse', energy: '1 PeV', gamma: 4, cost: 160 },
+  { name: 'magnetar flare', flavor: 'the loudest magnet in the galaxy', energy: '100 PeV', gamma: 6, cost: 260 },
+  { name: 'active galactic nucleus', flavor: 'launched by a feeding supermassive black hole', energy: '10 EeV', gamma: 9, cost: 400 },
+  { name: 'the Oh-My-God particle', flavor: 'Utah, 1991. 3×10²⁰ eV. oh. my. god.', energy: '320 EeV', gamma: 14, cost: 600 },
 ];
 const blank = () => ({ sparks: 0, tier: 0, owned: 0, discovered: false, seenIntro: false, lives: [], labs: [], best: 0, muted: false, calm: false, facts: {}, runs: 0, met: {}, lesson: 0, music: 0.8, sound: 0.8 });
 

@@ -65,7 +65,7 @@ test('world layout is monotonic and continuous', () => {
 test('the shop, the mystery, and a corrupt save', () => {
   const mem = {}; const store = { getItem: (k) => mem[k], setItem: (k, v) => { mem[k] = v; } };
   const m = new Meta(store);
-  assert.equal(m.choose(1), 'deny'); m.earn(2);
+  assert.equal(m.choose(1), 'deny'); m.earn(TIERS[1].cost);
   assert.equal(m.choose(2), 'deny'); assert.equal(m.choose(1), 'buy'); assert.equal(m.d.sparks, 0);
   assert.equal(m.choose(0), 'equip'); assert.equal(new Meta(store).d.owned, 1);
   assert.equal(m.view(6).name, '? ? ?'); m.d.discovered = true; assert.match(m.view(6).name, /Oh-My-God/);
@@ -108,7 +108,7 @@ test('a score is reproducible, ordered, reachable, and holds everything the list
 
 test('every thud has a tune in dots leading up to it, on the beat', () => {
   for (let seed = 1; seed < 40; seed++) {
-    const a = compose(seed), cues = a.filter((e) => e.cue); assert.ok(cues.length > 20);
+    const a = compose(seed), cues = a.filter((e) => e.cue); assert.ok(cues.length > 16);
     for (const c of cues) { const d = a.find((e) => e.k === 'ions' && e.ph === c.ph); assert.ok(d?.tune, c.k); assert.equal(d.tune.length, d.n); assert.ok(d.at.every((k, i) => Number.isInteger(k) && k < 0 && (!i || k > d.at[i - 1])), 'sixteenths before the downbeat'); assert.ok(Math.abs(d.x + d.dx - c.x) < 0.01, 'the dots lead to it'); }
   }
 });

@@ -48,7 +48,7 @@ async function director(name, view) {
   await run(() => { to(3000); keep(); go(20); __game.game.pack.find((p) => p.m === __game.game.lead).clock.life = 0; go(25); }); await shot(`${name}-12-handoff`);
   await run(() => { const g = __game.game; for (let i = 0; i < 6 && g.state === 'fall'; i++) { g.pack.forEach((p) => { p.clock.life = 1 + Math.random(); p.clock.age = p.clock.life; }); step2(); } function step2() { __game.step(1 / 60, 3); } go(20); }); assert.equal(await run(() => __game.game.state), 'decay'); assert.ok(await speed(), 'v/c must stay through the decay'); await shot(`${name}-13-decay`);
   await run(() => go(300)); assert.equal(await run(() => __game.game.state), 'receipt'); await page.waitForTimeout(1200); await shot(`${name}-14-receipt`);
-  await run(() => { __game.meta.d.sparks = 60; for (let i = 1; i < 7; i++) __game.meta.choose(i); __game.act.shop(); go(2); }); await page.waitForTimeout(1200); await shot(`${name}-15-origins`);
+  await run(() => { __game.meta.d.sparks = 1600; for (let i = 1; i < 7; i++) __game.meta.choose(i); __game.act.shop(); go(2); }); await page.waitForTimeout(1200); await shot(`${name}-15-origins`);
   // The finale, as the particle it was always about.
   await run(() => { __game.act.start(); go(200); keep(); to(10780); keep(); go(110); }); assert.equal(await run(() => __game.game.state), 'discover'); await shot(`${name}-16-lz`);
   for (const [n, k] of [['17-rise', 480], ['18-sky', 480], ['19-space', 420]]) { await run((k) => go(k), k); await page.waitForTimeout(500); await shot(`${name}-${n}`); } await run(() => go(700)); assert.equal(await run(() => __game.game.state), 'receipt'); assert.ok(await run(() => __game.meta.d.discovered)); await page.waitForTimeout(1000); await shot(`${name}-20-counted`);

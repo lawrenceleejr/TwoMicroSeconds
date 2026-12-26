@@ -23,7 +23,7 @@ export class Thing {
     const { push, tagY } = this.constructor; this.tags = (this.signs ?? (push ? [{ x: 0, y: tagY, push }] : [])).map((q) => ({ ...q, m: badge(q.push) })); this.tags.forEach((q) => { q.m.visible = !g.playing; g.world.root.add(q.m); });
   }
   /** Go where the beat says. */
-  follow(ph, d) { this.s = ph.s + ph.off + d; }
+  follow(ph, d) { if (!ph.past) this.s = ph.s + ph.off + d; }
   make() {} idle() {} touch() {} zapped() {}
   mat(m) { this.own.push(m); return m; }
   z(g) { return g.s - this.s; }

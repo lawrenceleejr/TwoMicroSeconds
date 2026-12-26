@@ -29,7 +29,8 @@ export class World {
    *  then keep it exactly that many seconds away whatever your speed does. */
   #hold(ph, dt, g) {
     if (ph.done || ph.now === g.time) return; ph.now = g.time; const v = g.fall.rate * STEP, far = (ph.s - g.s) / v; ph.gap = damp(ph.gap ?? v, v, 5, dt);
-    if (ph.s + ph.off <= g.s) { ph.done = true; return; } if (g.slow || !g.playing) { ph.beat = null; return; } if (far > 22) return;
+    if (g.slow || !g.playing) { ph.done = ph.past; ph.beat = null; return; } if (!ph.past && ph.s + ph.off <= g.s) ph.past = true;
+    if (ph.past) { if (ph.beat == null || g.pulse > ph.beat + 24) { ph.done = true; return; } ph.off = damp(ph.off, g.s + v * (ph.beat - g.pulse) - ph.s, 9, dt); return; } if (far > 22) return;
     if (ph.beat == null || Math.abs(g.pulse + far - ph.beat) > 3.2) ph.beat = Math.round((g.pulse + far) / 4) * 4; if (ph.beat < g.pulse + 0.2 && ph.off === 0) ph.beat += 4;
     const want = g.s + v * (ph.beat - g.pulse) - ph.s, most = g.fall.rate * 0.4 * dt; ph.off += clamp((want - ph.off) * (1 - Math.exp(-9 * dt)), -most, most);
   }
