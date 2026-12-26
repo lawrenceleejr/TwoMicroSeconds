@@ -120,7 +120,7 @@ export class Audio {
       case 'handoff': [0, 2, 4].forEach((k, j) => this.key('piano', degree(k, 62), t + 0.13 * j + 0.16, { v: 0.4, bus: W, pan: (j - 1) * 0.3 })); break;
       case 'sibling': chime([0, 2, 3, 5], 0.26, 0.075); this.key('piano', 62, t, { v: 0.36, bus: W, pan }); break;
       case 'detect': this.duck(0.18, t, 1.1); this.hit('impact', t, { v: 0.6, rate: 0.72, bus: W }); [38, 50, 57, 62, 66, 69, 74].forEach((m, j) => this.key('piano', m, t + j * 0.022, { v: 0.5 - j * 0.02, bus: W, pan: (j - 3) * 0.14 })); [78, 81, 86, 90, 93].forEach((m, j) => this.key('glass', m, t + 0.22 + j * 0.11, { v: 0.2, bus: W, pan: Math.sin(j * 2) * 0.6 })); break;
-      case 'counted': [50, 57, 62, 66, 69].forEach((m, j) => this.key('piano', m, t + j * 0.09, { v: 0.42, bus: W, pan: (j - 2) * 0.2 })); this.strings([50, 57, 62, 66], t, 4.2, 0.05, 2000); break;
+      case 'counted': [50, 57, 62, 66, 69].forEach((m, j) => this.key('piano', m, t + 1.3 + j * 0.11, { v: 0.42, bus: W, pan: (j - 2) * 0.2 })); this.strings([50, 57, 62, 66], t + 0.9, 4.2, 0.05, 2000); break;
       case 'collide': this.duck(0.3, t, 0.8); this.hit('impact', t, { v: 0.95, rate: 0.85 }); this.hit('stone', t, { v: 0.4, rate: 1.4, bus: W }); this.hit('metal', t, { v: 0.22, rate: 1.7, bus: W }); break;
       case 'streak': this.hit('rise', t, { v: 0.5, rate: 0.82 }); break;
       case 'star': this.hit('fall', t, { v: 0.3, rate: 0.7, hp: 700, bus: W }); chime([9, 7, 6, 4, 2], 0.13, 0.12, 'glass', 86); break;

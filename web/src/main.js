@@ -44,6 +44,6 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTime
 
 // ---- the loop
 let last = 0; const frame = (now) => { requestAnimationFrame(frame); const ms = last ? now - last : 16; last = now; if (ms > 250) { return; } if (!test) pace(ms); tick(clamp(ms / 1000, 0.001, 1 / 20)); };
-function tick(dt) { if (!game.paused) game.update(dt); else { game.post.u.fade.value += (0.5 - game.post.u.fade.value) * 0.2; audio.update({ quiet: 1 }); } game.render(); }
+function tick(dt) { if (!game.paused) game.update(dt); else { game.post.u.fade.value += ((ui.stack.length ? 0.84 : 0.5) - game.post.u.fade.value) * 0.2; audio.update({ quiet: 1 }); } game.render(); }
 document.fonts?.ready?.then(() => ui.resized());
 if (test) window.__game = { game, act, meta, input, audio, tick, setPause, step: (dt, n = 1) => { for (let i = 0; i < n; i++) game.update(dt); } }; else requestAnimationFrame(frame);

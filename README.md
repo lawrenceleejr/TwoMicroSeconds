@@ -25,8 +25,8 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 | pause, to-do | esc, tab | II | start |
 | again | R | button | B |
 
-- **You are a shower.** Every cosmic ray makes many muons. You fall with three
-  others, each on its own clock. When you decay, you are the next one along.
+- **You are the gold one with the ring.** Every cosmic ray makes many muons. You
+  fall with three others, each on its own clock. When you decay, you are the next one along.
   Pick up strays on the way down.
 - **▲ teal speeds you up. ▼ red slows you down.** Always, everywhere: the same
   marks float over things in the world and sit beside your speed.
@@ -38,13 +38,18 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 - **Keep touching the sky.** Each catch plays the next note and multiplies the
   push. Twelve in a row and debris can't touch you. Long chains pay sparks.
 - **Ride** auroras, radio waves and mine tunnels from end to end.
+- **Detectors.** The first time you reach each one, it ends the run and explains
+  itself: what it looks for, what it saw of you, what it has found. After that
+  you fly through.
 - **Sparks** buy harder births. Rock slows you, so speed is what gets you deep.
 - **R** starts again at once.
 
 As you fall, the game explains the physics one sentence at a time, when it
 happens. *physics* on the pause and end screens keeps everything you've been
-told, plus what the game made up. The sentences live in
-`web/src/core/facts.js`.
+told, every detector you've met, and what the game made up. The words live in
+`web/src/core/facts.js` and `experiments.js`.
+
+*settings* has music and sound levels, calmer motion, and *start from scratch*.
 
 ## run it
 
@@ -53,7 +58,7 @@ cd web
 npm install
 npm run dev        # play while you edit
 npm test           # rules, score and save
-npm run build      # one self-contained dist/index.html, about 870 KB
+npm run build      # one self-contained dist/index.html, about 890 KB
 node tools/play.mjs --out shots   # plays the whole game headlessly
 ```
 
@@ -66,8 +71,8 @@ web/src/
   world/    score.js writes a run; world.js streams it; props.js, detectors.js
   actors/   the muon, its trail, particles, lightning
   render/   sky and planet shader, house material, cameras, final grade
-  audio/    the synthesised score and every sound
-  ui/       type, and the one plot
+  audio/    instruments.js renders the band; song.js is the piece; audio.js mixes
+  ui/       type, the one plot, and a line drawing of each detector
 ```
 
 ---

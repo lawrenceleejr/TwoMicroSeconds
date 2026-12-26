@@ -40,7 +40,7 @@ it in landscape and portrait, read the code, and simulated its numbers.
 
 ## What changed
 
-**three.js, one 850 KB file.** A planet you fall toward: the limb, airglow,
+**three.js, one 890 KB file.** A planet you fall toward: the limb, airglow,
 clouds and land are one shader that runs unbroken from 100 km to the ground.
 One material lights everything, with a halftone screen only where light meets
 shade. Below ground the only light is you.
@@ -76,6 +76,16 @@ hold both promises.
 **Teaching.** The physics is told in single sentences when it is relevant, never
 two at once and not repeated for a few runs. Boosts are invented, and the
 physics page says so.
+
+**Detectors.** The first visit to each ends the run on a page with a labelled
+drawing and three short paragraphs. It gives a new player four clear goals.
+
+**Sound.** Everything was raw oscillators. Now a felt piano, harp, glass, drums
+and wreckage are modelled once at startup and played like samples, with strings
+over them, in one shared room, through a proper mix bus. The piece is sixteen
+bars that ask and answer. Each layer of sky is scored differently, the rhythm
+section is your speed, and every catch is tuned to the chord. The music ducks
+for hits.
 
 **Interface.** The clock sits on the survival curve it obeys. Depth is a bare
 rule. The to-do list shows each layer's items as you arrive. The death log is

@@ -53,14 +53,14 @@ export class Muon {
     this.halo = new THREE.Mesh(HALO, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, uniforms: { c: { value: lin(rim) }, k: { value: 1 }, h: { value: lin(color) }, you: { value: 0 } },
       vertexShader: 'varying vec2 v; void main(){ v=position.xy*2.; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); float s=length(modelMatrix[0].xyz); c.xy+=position.xy*s; gl_Position=projectionMatrix*c; }',
-      fragmentShader: 'varying vec2 v; uniform vec3 c,h; uniform float k,you; void main(){ float r=length(v); float a=pow(max(0.,1.-r),2.6), w=fwidth(r)*.8+.003, ring=smoothstep(w,0.,abs(r-.415)-.006); gl_FragColor=vec4((c*a*.55+h*pow(a,3.)*.7)*k+vec3(1.,.72,.26)*ring*you*1.1,0.); }',
+      fragmentShader: 'varying vec2 v; uniform vec3 c,h; uniform float k,you; void main(){ float r=length(v); float a=pow(max(0.,1.-r),2.6), w=fwidth(r)*.8+.003, ring=smoothstep(w,0.,abs(r-.40)-.003); gl_FragColor=vec4((c*a*.55+h*pow(a,3.)*.7)*k+vec3(1.,.72,.26)*ring*you*.9,0.); }',
     }));
     this.halo.scale.setScalar(radius * 8);
     this.group.add(this.halo, this.mesh);
   }
   /** 1 is you: bigger, gold, ringed. 0 is everyone else. */
-  be(you) {
-    const u = this.u, h = this.halo; this.you = you; this.r = lerp(0.42, 0.76, you); u.uBody.value.lerpColors(KIN.body, YOU.body, you); u.uRim.value.lerpColors(KIN.rim, YOU.rim, you); h.material.uniforms.c.value.lerpColors(KIN.rim, YOU.rim, you); h.material.uniforms.h.value.copy(u.uBody.value); h.material.uniforms.you.value = you; h.scale.setScalar(this.r * 8);
+  be(you, ring = 0) {
+    const u = this.u, h = this.halo; this.you = you; this.r = lerp(0.42, 0.76, you); u.uBody.value.lerpColors(KIN.body, YOU.body, you); u.uRim.value.lerpColors(KIN.rim, YOU.rim, you); h.material.uniforms.c.value.lerpColors(KIN.rim, YOU.rim, you); h.material.uniforms.h.value.copy(u.uBody.value); h.material.uniforms.you.value = you * ring; h.scale.setScalar(this.r * 8);
   }
   /** Squash (<0) or stretch (>0) impulse. */
   pop(k) { this.sx.kick(k * 9); this.wob.kick(Math.abs(k) * 1.6); }
