@@ -3,7 +3,7 @@
 // load the page, and neither phone learns the other's address. Phones get
 // locked, switched away from and walked out of range: every line redials until
 // told to stop, and anything that matters is repeated until it is answered.
-export const RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+export const RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const PATIENCE = 150000, NOBODY = 6000, DEAD = 20000, FREE = 4000, LOOSE = { at: 1, ping: 1, pong: 1 };
 const enc = new TextEncoder(), dec = new TextDecoder(), id = () => Math.random().toString(36).slice(2, 12);
 const str = (s) => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
