@@ -6,6 +6,8 @@ import { TAU, damp, rng, sat, smooth } from '../core/math.js';
 import { AMBER, CORAL, CREAM, PAPER, S, TEAL, VIOLET, INK } from '../core/atmos.js';
 
 const Y = new THREE.Vector3(0, 1, 0);
+/** A soft round dot. */
+const glow = () => { const n = 32, a = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n) - 15.5, Math.floor(i / n) - 15.5) / 15.5, v = 255 * Math.max(0, 1 - r) ** 2.5; a.set([255, 236, 205, v], i * 4); } const t = new THREE.DataTexture(a, n, n); t.needsUpdate = true; return t; };
 const vnoise = (x, y) => { const h = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }; const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
 const ridge = (x, y) => { let a = 1, s = 0, f = 0.0022; for (let i = 0; i < 5; i++) { s += a * (1 - Math.abs(vnoise(x * f + 9, y * f + 4) * 2 - 1)); a *= 0.5; f *= 2.1; } return s / 1.94; };
 /** Height of the land. Flat where the tanks stand; mountains further out. */
@@ -81,11 +83,15 @@ export class CMS extends Det {
     const m = painted({ gloss: 0.35, far: 360, near: 1.5, uniforms: { hit: this.h, hp: this.hp }, fdecl: 'uniform float hit; uniform vec2 hp;', fragment: `float r=length(vL.xy); if(hit>=0.){ float d=length(vW.xy-hp); float k=exp(-hit*1.1); emit+=vec3(1.4,.62,.16)*exp(-d*.30)*k*.7; float w=r-hit*40.; emit+=base*exp(-w*w*.05)*exp(-hit*1.6)*.7; base*=.62; } emit+=base*vec3(.10,.07,.09)+base*uKey*0.; float lt=step(.965,h21(floor(vec2(atan(vL.y,vL.x)*14.,r*.55)))); emit+=vec3(.35,1.3,.9)*lt*step(.9,abs(n.z))*(.5+.5*sin(uTime*3.+r))*.8;` });
     this.root.add(many(wheel.done(), m, [-34, -17, 0, 17, 34].map((z) => ({ p: [0, 0, z] })))); this.behind = 60;
     // Two collisions' worth of tracks, bent by the field the way it bends them.
-    const pts = [], cols = [], r = rng(8), ca = [lin(AMBER), lin(TEAL), lin('#9d93ff'), lin(CORAL)]; for (let i = 0; i < 60; i++) { const a = r() * TAU, c = r.range(-0.13, 0.13), v = r.range(-1.6, 1.6), L = r.range(8, 13), col = ca[i % 4]; let px = 0, py = 0, pz = 0; for (let k = 1; k <= 18; k++) { const t = (k / 18) * L, b = a + c * t, x = px + Math.cos(b) * L / 18, y = py + Math.sin(b) * L / 18, z = pz + v * L / 18; pts.push(px, py, pz, x, y, z); cols.push(col.r, col.g, col.b, col.r, col.g, col.b); px = x; py = y; pz = z; } }
-    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); this.lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); this.root.add(this.lines);
+    // Each vertex knows how far along its track it is, so tracks can be drawn
+    // outward from the collision, all at the same speed.
+    const pts = [], cols = [], far = [], r = rng(8), ca = [lin(AMBER), lin(TEAL), lin('#9d93ff'), lin(CORAL)]; for (let i = 0; i < 60; i++) { const a = r() * TAU, c = r.range(-0.13, 0.13), v = r.range(-1.6, 1.6), L = r.range(8, 13), col = ca[i % 4]; let px = 0, py = 0, pz = 0; for (let k = 1; k <= 18; k++) { const t = (k / 18) * L, b = a + c * t, x = px + Math.cos(b) * L / 18, y = py + Math.sin(b) * L / 18, z = pz + v * L / 18; pts.push(px, py, pz, x, y, z); cols.push(col.r, col.g, col.b, col.r, col.g, col.b); far.push(((k - 1) / 18) * L, t); px = x; py = y; pz = z; } }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); lg.setAttribute('far', new THREE.Float32BufferAttribute(far, 1)); this.front = { value: 0 }; this.fade = { value: 0 };
+    this.lines = new THREE.LineSegments(lg, new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, uniforms: { front: this.front, fade: this.fade }, vertexShader: 'attribute vec3 color; attribute float far; varying vec3 c; varying float d; void main(){ c=color; d=far; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 c; varying float d; uniform float front,fade; void main(){ float q=front-d; if(q<0.) discard; gl_FragColor=vec4(c*(1.+2.5*exp(-q*1.3)),fade); }' })); this.root.add(this.lines);
+    this.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); this.flash.scale.setScalar(5); this.root.add(this.flash);
   }
   fire(g) { super.fire(g); this.hp.value.set(g.lead.pos.x, g.lead.pos.y); }
-  tick(dt, g, z) { this.h.value = this.on; const p = (g.time * 0.55) % 1; this.lines.scale.setScalar(0.2 + p * 0.9); this.lines.material.opacity = (1 - p) * 0.9 * smooth(-340, -200, z); }
+  tick(dt, g, z) { this.h.value = this.on; const q = g.time * 0.5, n = Math.floor(q), t = (q - n) * 2, near = smooth(-340, -200, z); this.front.value = t * 20; this.fade.value = 0.9 * near * (1 - smooth(1.1, 1.9, t)); this.lines.rotation.z = n * 2.4; this.flash.material.opacity = near * Math.exp(-t * 7); }
 }
 
 export class LZ extends Det {
