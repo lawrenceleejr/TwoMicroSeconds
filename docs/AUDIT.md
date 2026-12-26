@@ -87,8 +87,11 @@ drawing and three short paragraphs. It gives a new player four clear goals.
 **Sound.** Everything was raw oscillators. Now a felt piano, harp, glass, drums
 and wreckage are modelled once at startup and played like samples, with strings
 over them, in one shared room, through a proper mix bus. The piece is sixteen
-bars that ask and answer. Each layer of sky is scored differently, the rhythm
-section is your speed, and every catch is tuned to the chord. The music ducks
+bars that ask and answer. It starts nearly alone and moves on only when you earn it:
+every run of dots is a pickup, placed so each dot arrives on a sixteenth, and the
+thing it leads to lands on a beat. Hit it and that thud is the downbeat of the next
+four bars, with one more part playing. Miss it and the same four bars repeat.
+Every catch is tuned to the chord. The music ducks
 for hits.
 
 **Interface.** The clock sits on the survival curve it obeys. Depth is a bare

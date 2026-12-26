@@ -34,7 +34,7 @@ export class World {
     const want = g.s + v * (ph.beat - g.pulse) - ph.s, most = g.fall.rate * 0.4 * dt; ph.off += clamp((want - ph.off) * (1 - Math.exp(-9 * dt)), -most, most);
   }
   /** Seconds until the next thud, if you hit it. The music waits on it. */
-  cue(g) { let best = null; for (const t of this.live) { const ph = t.spec.ph; if (!t.spec.cue || t.used || ph.beat == null) continue; const q = (ph.beat - g.pulse) * STEP; if (q > -0.035 && (best === null || q < best)) best = q; } return best; }
+  cue(g) { let best = null; for (const t of this.live) { const ph = t.spec.ph; if (!t.spec.cue || t.used || ph?.beat == null) continue; const q = (ph.beat - g.pulse) * STEP; if (q > -0.035 && (best === null || q < best)) best = q; } return best; }
   update(dt, g) {
     // At most a couple a frame, so nothing arrives with a hitch.
     for (let n = 0; n < 3 && this.i < this.list.length; ) {

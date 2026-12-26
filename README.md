@@ -45,6 +45,10 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 - **Sparks** buy harder births. Rock slows you, so speed is what gets you deep.
 - **R** starts again at once.
 
+The music is yours too. Runs of dots are pickups, in time, into something worth
+hitting; hit it and the next four bars start on that beat with another
+instrument. Miss and the same four bars come round again.
+
 Your first five runs each end with a lesson: what a muon is, cosmic rays, time
 dilation, length contraction, muon tomography. The first four are tuned to end
 before the first detector (one companion, weaker pushes), and origins open once

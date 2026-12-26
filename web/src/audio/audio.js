@@ -25,7 +25,7 @@ export class Audio {
     const glue = c.createDynamicsCompressor(); Object.entries({ threshold: -20, knee: 14, ratio: 2.2, attack: 0.018, release: 0.26 }).forEach(([k, v]) => { glue[k].value = v; }); const airy = F('highshelf', 6000, 0.7, 4), low = F('highpass', 28); glue.connect(low).connect(airy).connect(sat); const mix = G(1.15, glue);
     // One room for everything, so it all happens in the same place.
     this.mv = G(this.vol.music * TRIM.music, mix); this.sv = G(this.vol.sound * TRIM.sound, mix); const room = c.createConvolver(); room.normalize = false; room.buffer = toRate(B.room, c.sampleRate); this.roomLp = F('lowpass', 7000); room.connect(F('highpass', 170)).connect(this.roomLp).connect(G(0.42, mix)); this.mSend = G(this.vol.music * TRIM.music, room); this.sSend = G(this.vol.sound * TRIM.sound, room);
-    this.duckG = G(1, this.mv); this.lp = F('lowpass', 14000, 0.5); this.lp.connect(this.duckG);
+    this.rise = G(1, this.mv); this.duckG = G(1, this.rise); this.lp = F('lowpass', 14000, 0.5); this.lp.connect(this.duckG);
     const bus = (v, wet, echo = 0) => { const g = G(v, this.lp); if (wet) g.connect(G(wet, this.mSend)); if (echo) g.connect(G(echo, this.echo)); return g; };
     const dl = c.createDelay(2), dr = c.createDelay(2), fb = G(0.36), dlp = F('lowpass', 2600), pl = c.createStereoPanner(), pr = c.createStereoPanner(); dl.delayTime.value = STEP * 3; dr.delayTime.value = STEP * 3; pl.pan.value = -0.7; pr.pan.value = 0.7; this.echo = G(1, dl); dl.connect(pl); dl.connect(dr); dr.connect(pr); dr.connect(dlp).connect(fb).connect(dl); const eo = G(0.5, this.lp, this.mSend); pl.connect(eo); pr.connect(eo);
     this.b = { pad: bus(0.62, 0.35), harp: bus(0.5, 0.35, 0.35), keys: bus(0.95, 0.42, 0.12), lead: bus(0.6, 0.5, 0.10), glass: bus(0.34, 0.6, 0.4), bass: bus(0.72, 0), drums: bus(0, 0.10), heart: bus(0.8, 0.05) };
@@ -83,6 +83,7 @@ export class Audio {
     z(this.lp.frequency, home ? 12000 : lerp(lerp(15000, 3800, under), 650, Math.max(quiet, drag * 0.75)), 0.09); z(this.roomLp.frequency, lerp(7500, 3000, under)); if (!home) z(this.b.drums.gain, still || !this.lift ? 0 : clamp(0.35 + this.lift * 0.08, 0, 0.95) * (1 - quiet), 0.05);
     z(this.w1.g.gain, (0.015 + 0.11 * s.speed) * (1 - 0.8 * quiet) * (still ? 0.3 : 1)); z(this.w1.b.frequency, lerp(220, 700, s.speed) * (1 - 0.45 * under)); z(this.w2.g.gain, 0.035 * s.speed * s.speed * (1 - 0.8 * under) * (1 - quiet)); z(this.w2.b.frequency, 1200 + 2400 * s.speed); z(this.hum.gain, ride * 0.16, 0.09); z(this.humF.frequency, 420 + 1900 * ride, 0.25);
     if (this.next < c.currentTime - 0.4) this.next = c.currentTime + 0.06; // the tab was asleep
+    z(this.rise.gain, home || still ? 1 : 0.5 + 0.0625 * Math.min(this.lift, 8), 0.02);
     // Close to a thud the band waits for it, so the downbeat is yours or nobody's.
     this.schedule(Math.min(c.currentTime + 0.24, cue === null ? Infinity : c.currentTime + cue - STEP * 0.4));
   }
@@ -90,7 +91,7 @@ export class Audio {
   #sixteenth(i, t0) {
     const s = this.st, q = i % 16, bar = this.sec * 4 + (Math.floor(i / 16) % 4), ch = FALL[bar], beat = q / 4, t = t0 + R() * 0.007 + (q % 2 ? 0.012 : 0), up = s.still ? 0 : Math.min(this.lift, 8), deep = !s.still && s.layer >= 5, L = deep ? 5 : Math.min(4, up >> 1), I = up / 8, B = this.b, second = up > 5; if (s.still && i % 64 === 63) { this.sec = (this.sec + 1) % 4; this.i = -1; } // idling, it plays itself
     if (q === 0) {
-      this.strings(deep ? ch.slice(1, 4).map((m) => m - 12) : ch.slice(1), t0, BAR, deep ? 0.055 : (0.026 + 0.007 * Math.min(L, 3)) * (1 + 0.6 * I), [1500, 1700, 2000, 2700, 2700, 900][L] * (1 + 0.5 * I)); this.osc(hz(ch[0]), t0, { v: 0.32, a: 0.05, d: 2.6, bus: B.bass }); this.osc(hz(ch[0] + 12), t0, { type: 'triangle', v: 0.09, a: 0.03, d: 1.8, bus: B.bass, lp: 420 });
+      this.strings(deep ? ch.slice(1, 4).map((m) => m - 12) : ch.slice(1), t0, BAR, deep ? 0.055 : (s.still ? 0.026 : 0.014 + 0.004 * Math.min(up, 8)) * (1 + 0.6 * I), [1500, 1700, 2000, 2700, 2700, 900][L] * (1 + 0.5 * I)); this.osc(hz(ch[0]), t0, { v: 0.32, a: 0.05, d: 2.6, bus: B.bass }); this.osc(hz(ch[0] + 12), t0, { type: 'triangle', v: 0.09, a: 0.03, d: 1.8, bus: B.bass, lp: 420 });
       if (L < 2 || deep) this.key('glass', degree(5 + ((bar * 3) % 5)), t0 + STEP * 6, { v: 0.35, bus: B.glass, pan: R() - 0.5 });
     }
     // Rhythm section: one more part for every thud.
@@ -100,7 +101,7 @@ export class Audio {
       if (s.worry > 0.3 && (q === 0 || q === 3)) this.hit('heart', t0, { v: s.worry * (q ? 0.42 : 0.62), bus: B.heart });
     }
     // Harp: the sky coming at you.
-    const notes = [...ch.slice(1), ...ch.slice(1).map((m) => m + 12)], dens = s.still ? 3 : deep ? 3 + I * 5 : 3.5 + Math.min(L, 3) * 1.4 + I * 8; if (RANK[q] < dens) { const m = notes[FIGURE[(q + (second ? 5 : 0)) % 16]]; this.key('harp', m + (deep ? 0 : 0), t, { v: (0.36 + (q % 4 === 0 ? 0.14 : 0) + 0.12 * I) * vary(0.3), bus: B.harp, pan: Math.sin(i * 1.7) * 0.55 }); if (s.chain >= 6 && q % 2 === 0) this.key('glass', m + 12, t, { v: 0.12 + 0.01 * Math.min(s.chain, 24), bus: B.glass, pan: -Math.sin(i * 1.7) * 0.6 }); }
+    const notes = [...ch.slice(1), ...ch.slice(1).map((m) => m + 12)], dens = s.still ? 3 : deep ? 3 + I * 5 : 2 + Math.min(L, 3) * 1.4 + I * 10; if (RANK[q] < dens) { const m = notes[FIGURE[(q + (second ? 5 : 0)) % 16]]; this.key('harp', m + (deep ? 0 : 0), t, { v: (s.still ? 1 : 0.7 + 0.3 * I) * (0.36 + (q % 4 === 0 ? 0.14 : 0) + 0.12 * I) * vary(0.3), bus: B.harp, pan: Math.sin(i * 1.7) * 0.55 }); if (s.chain >= 6 && q % 2 === 0) this.key('glass', m + 12, t, { v: 0.12 + 0.01 * Math.min(s.chain, 24), bus: B.glass, pan: -Math.sin(i * 1.7) * 0.6 }); }
     // The tune, passed between players as you come down.
     for (const [b, m, len] of TUNE[bar]) if (Math.abs(b - beat) < 0.01) { const lenS = len * STEP * 4, B2 = bar >= 8; if (s.still || L <= 2 || !B2) this.key('piano', m, t, { v: (deep ? 0.34 : 0.5) * vary(0.16), bus: B.keys, pan: (m - 70) * 0.018 }); if (L >= 2 && !deep && B2) this.bow(m, t0, lenS, 0.085); if (deep) this.bow(m - 24, t0, lenS, 0.12); if (L >= 1 && !B2 && b === 0) this.key('piano', m - 12, t + 0.01, { v: 0.26, bus: B.keys, pan: -0.2 }); }
   }
