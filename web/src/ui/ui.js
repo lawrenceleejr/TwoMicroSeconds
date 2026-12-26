@@ -15,7 +15,7 @@ const $ = (q) => document.querySelector(q), NS = 'http://www.w3.org/2000/svg';
 const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 const svg = (t, a, s) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (s != null) e.textContent = s; return e; };
 const v3 = new THREE.Vector3(), CW = 150, CH = 34, CMAX = 7;
-const tri = (up) => `<i class="tri ${up ? 'up' : 'dn'}"></i>`, SEC = 9, HZ = 10;
+const SEC = 9, HZ = 10;
 const PAGES = ['title', 'receipt', 'shop', 'pause', 'physics', 'exp', 'settings'];
 const cx = (us) => (Math.min(us, CMAX) / CMAX) * CW, cy = (us) => 3 + (1 - survival(us)) * (CH - 5);
 const curve = (to) => { let d = ''; for (let i = 0; i <= 40; i++) { const u = (to * i) / 40; d += `${i ? 'L' : 'M'}${cx(u).toFixed(1)} ${cy(u).toFixed(1)}`; } return d; };
@@ -56,7 +56,7 @@ export class UI {
   sparks(n, up) { const e = this.e.sparks; e.textContent = `${n} ✦`; if (up) { e.classList.remove('up'); void e.offsetWidth; e.classList.add('up'); } }
   chainEnd(n, pay) { this.e.chain.className = ''; if (pay) this.say(`${n}×`, `+${pay} ✦`, 'gold'); this.cn = 0; }
   /** A word pinned to a place in the world. */
-  word(text, x, y, s, cls = '', d = null) { const e = el('span', cls, d ? `${tri(d > 0)}${text}` : text); this.words.append(e); this.wordsL.push({ e, x, y, s, t: 0 }); if (this.wordsL.length > 5) this.wordsL.shift().e.remove(); }
+  word(text, x, y, s, cls = '', d = null) { const e = el('span', cls, text); this.words.append(e); this.wordsL.push({ e, x, y, s, t: 0 }); if (this.wordsL.length > 5) this.wordsL.shift().e.remove(); }
   #words(g, dt) { const near = g.viewS + 13; this.wordsL = this.wordsL.filter((w) => { w.t += dt; if (w.t > 1.15) { w.e.remove(); return false; } w.s = Math.max(w.s, near); const k = w.t / 1.15; v3.set(w.x, w.y + k * 1.6, g.viewS - w.s).project(g.cam); const X = Math.min(Math.max((v3.x * 0.5 + 0.5) * g.w, 90), g.w - 90), Y = Math.min(Math.max((0.5 - v3.y * 0.5) * g.cssH, g.cssH * 0.43), g.cssH - 150), p = 1 + 0.5 * Math.exp(-w.t * 9) * Math.cos(w.t * 22); w.e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) scale(${p.toFixed(3)})`; w.e.style.opacity = sat((1 - k) * 3) * sat(w.t * 20); return true; }); }
   #delta(d) { return Math.abs(d).toFixed(this.digits); }
   /** A change of v/c and what caused it. One cause at a time: its changes add
@@ -66,8 +66,8 @@ export class UI {
   #speed(g, dt) {
     const st = g.state, on = st === 'fall' || (st === 'birth' && g.beat >= 2) || st === 'decay' || (st === 'discover' && g.t < 5.2) || st === 'counted', e = this.e.speed; if (e.hidden === on) e.hidden = !on; if (!on) return;
     const L = (this.last ??= {}), f = g.fall, b = f.beta, D = this.digits, p = 10 ** D, txt = (Math.floor(b * p) / p).toFixed(D); if (L.b !== txt) { L.b = txt; this.sb.textContent = txt; }
-    const v = this.ev; if (v) { v.t -= dt; if (v.t <= 0) this.ev = null; } const rock = !this.ev && g.playing && depthM(g.viewS) > 0, cls = this.ev ? (this.ev.up ? 'up' : 'dn') : rock ? 'dn soft' : ''; if (L.sc !== cls) { L.sc = cls; e.className = cls; }
-    const note = this.ev ? `${tri(this.ev.up)}${this.ev.why}<em>${this.ev.up ? '+' : '−'}${this.#delta(this.ev.d)}</em>` : rock ? `${tri(false)}${strataAt(g.viewS)}` : ''; if (L.sn !== note) { L.sn = note; this.sd.innerHTML = note; }
+    const v = this.ev; if (v) { v.t -= dt; if (v.t <= 0) this.ev = null; } const strata = depthM(g.viewS) > 0 ? strataAt(g.viewS) : ''; if (g.playing && L.st !== strata) { L.st = strata; this.rockT = strata ? 2.5 : 0; } this.rockT = (this.rockT || 0) - dt; const rock = !this.ev && g.playing && this.rockT > 0, cls = this.ev ? (this.ev.up ? 'up' : 'dn') : rock ? 'dn soft' : ''; if (L.sc !== cls) { L.sc = cls; e.className = cls; }
+    const note = this.ev ? `${this.ev.why}<em>${this.ev.up ? '+' : '−'}${this.#delta(this.ev.d)}</em>` : rock ? strata : ''; if (L.sn !== note) { L.sn = note; this.sd.innerHTML = note; }
     this.traceT -= g.playing ? dt : 0; if (this.traceT > 0 && this.trace.length) return; this.traceT = 1 / HZ; if (g.playing || !this.trace.length) this.trace.push(b); if (this.trace.length > SEC * HZ) this.trace.shift();
     const lo = beta(gammaOf(SPEED.FLOOR, f.bonus)), hi = beta(gammaOf(SPEED.CAP * 0.62, f.bonus)), y = (q) => (24 - 22 * sat((q - lo) / (hi - lo))).toFixed(1), n = this.trace.length, x = (i) => (150 - (n - 1 - i) * (150 / (SEC * HZ - 1))).toFixed(1), y0 = y(beta(gammaOf(f.birth, f.bonus)));
     this.sp.setAttribute('d', this.trace.map((q, i) => `${i ? 'L' : 'M'}${x(i)} ${y(q)}`).join('')); this.sc.setAttribute('cx', 150); this.sc.setAttribute('cy', y(b)); this.sl.setAttribute('y1', y0); this.sl.setAttribute('y2', y0);

@@ -28,9 +28,9 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 - **You are the gold one with the ring.** Every cosmic ray makes many muons. You
   fall with three others, each on its own clock. When you decay, you are the next one along.
   Pick up strays on the way down.
-- **▲ teal speeds you up. ▼ red slows you down.** Always, everywhere: the same
-  marks float over things in the world and sit beside your speed.
-- **Your speed** is always on screen as a fraction of *c*, over a trace of the
+- **▲ teal speeds you up. ▼ red slows you down.** The marks sit on things as you
+  get near them. Your speed flashes the same two colours.
+- **Your speed** is always at the top of the screen as a fraction of *c*, over a trace of the
   last few seconds, with whatever just changed it.
 - **Slower:** airplanes, junk, tumbling rocket stages, meteors, comet dust, volcanic ash,
   hail, dense ore, lead walls (find the gap), and rock itself.

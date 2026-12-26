@@ -69,7 +69,7 @@ into the chase. A test fails the build if the camera ever jumps.
 
 **Faster and slower.** Red used to mean you, balloons and sprites as well as
 danger. Now teal ▲ only ever means faster and red ▼ only ever means slower, in
-the world and on the display, by shape as well as colour. Every layer has at
+the world and on the display. In the world the shape says it as well. Every layer has at
 least two things that slow you, and the ions always show a safe way past. Tests
 hold both promises.
 

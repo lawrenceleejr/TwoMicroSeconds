@@ -41,7 +41,7 @@ async function director(name, view) {
   const beats = [['04-mesosphere', 1500, 60], ['05-stratosphere', 3300, 60], ['06-clouds', 5120, 60], ['07-ground', 6480, 60], ['08-hawc', 6815, 130], ['09-icecube', 7150, 120], ['10-cms', 7380, 90], ['11-deep', 8600, 60]];
   for (const [n, s, k] of beats) { await run(([s, k]) => { to(s); keep(); go(k); }, [s, k]); await page.waitForTimeout(350); await shot(`${name}-${n}`); }
   // Every kind of thing can be met, touched, zapped and thrown away.
-  const speed = () => run(() => { const e = document.querySelector('#speed'), r = e.getBoundingClientRect(); return !e.hidden && r.right <= innerWidth && r.bottom <= innerHeight && /^0\.\d{4,5}$/.test(document.querySelector('#sp-b').textContent); });
+  const speed = () => run(() => { const e = document.querySelector('#speed'), r = e.getBoundingClientRect(); return !e.hidden && r.right <= innerWidth && r.bottom < innerHeight * 0.4 && /^0\.\d{4,5}$/.test(document.querySelector('#sp-b').textContent); });
   assert.ok(await speed(), 'v/c must be on screen');
   const kinds = await run(() => { const { game: g, step } = __game, seen = new Set(); to(200); for (const e of g.world.list) { if (seen.has(e.k)) continue; seen.add(e.k); const t = g.world.spawn({ ...e, s: g.s + 14, aim: 0, x: g.x }, g); if (t.zapped) t.zapped(g); g.zap(); step(1 / 60, 40); keep(); } return [...seen]; }); assert.ok(kinds.length >= 25, `only ${kinds}`);
   // Hand-off, then the end.

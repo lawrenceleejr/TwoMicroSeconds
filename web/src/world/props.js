@@ -11,6 +11,7 @@ import { AMBER, CORAL, CREAM, INK, LILAC, PAPER, RAIN, TEAL, VIOLET } from '../c
 
 const CONFETTI = [CREAM, TEAL, AMBER, VIOLET, CREAM];
 
+const at = new THREE.Vector3();
 export class Thing {
   /** +1 speeds you up, -1 slows you down. Anything non-zero wears the badge. */
   static zappable = false; static push = 0; static tagY = 3.4;
@@ -29,10 +30,13 @@ export class Thing {
     const side = Math.sign(this.x - g.lead.pos.x || 1);
     this.knock = { vs: g.fall.rate * 1.02 + 34 * power, vx: side * (5 + 9 * power), vy: 7 * power, drag: 0.9 }; this.spin.set(3 + Math.random() * 4, 5 * side, 4 * side);
   }
-  /** Where the badge floats, and whether it has anything left to say. */
+  /** The badge belongs to the thing, not the display. It turns up when the
+   *  thing is on screen and big enough to make out, sits on it, grows with it,
+   *  and is hidden by whatever hides it. */
   sign(g, x = this.x, y = this.y, z = this.z(g)) {
-    const show = !this.used && z < -1 && z > -460 && g.playing && g.dir.name === 'chase', d = Math.hypot(z - 9, 5), k = Math.max(0.4, d * 0.021) * sat((460 + z) / 70);
-    for (const q of this.tags) { q.m.visible = show; if (!show) continue; q.m.position.set(x + q.x, y + q.y + q.push * 0.28 * Math.sin(this.t * 6), z); q.m.quaternion.copy(g.cam.quaternion); q.m.scale.setScalar(k); }
+    const R = Math.max(this.r, this.w ?? 0, 2), far = clamp(50 + 40 * R, 120, 300) * (1 + 0.4 * g.speedF), d = Math.hypot(z - 9, 5), k = Math.min(0.9 + 0.13 * R, 1.8) * clamp(d / 60, 0.5, 1.8) * sat((far - d) / (far * 0.12)), on = !this.used && z < -1 && k > 0 && g.playing && g.dir.name === 'chase' && this.root.visible;
+    if (on) at.set(x, y, z).project(g.cam); const seen = on && Math.abs(at.x) < 1 && Math.abs(at.y) < 1;
+    for (const q of this.tags) { q.m.visible = seen; if (!seen) continue; q.m.position.set(x + q.x, y + q.y + q.push * 0.28 * Math.sin(this.t * 6), z + 0.5); q.m.quaternion.copy(g.cam.quaternion); q.m.scale.setScalar(k); }
   }
   update(dt, g) {
     this.t += dt; this.pop.step(dt, 1);
@@ -229,7 +233,7 @@ export class Meteor extends Thing {
   update(dt, g) {
     this.t += dt; const p = this.u; this.u += dt / this.dur; const k = this.u, z = lerp(-210, 0, k);
     this.x = this.tx + this.side * (1 - k) * 46; this.y = (1 - k) * 40; this.s = g.s - z; this.root.position.set(this.x, this.y, z); this.b.rotation.x += dt * 5; this.b.rotation.y += dt * 3;
-    this.mark.position.set(this.tx, 0, -1.5); this.mark.material.uniforms.k.value = sat(k); this.mark.visible = k < 1; this.sign(g, this.tx, 0, -1.6);
+    this.mark.position.set(this.tx, 0, -1.5); this.mark.material.uniforms.k.value = sat(k); this.mark.visible = k < 1; this.sign(g, this.x, this.y, z);
     g.fx.emit({ x: this.x + (Math.random() - 0.5), y: this.y + (Math.random() - 0.5), s: this.s, vs: g.fall.rate * 0.92 - 20, vy: 5, vx: this.side * 6, color: Math.random() < 0.5 ? CORAL : AMBER, size: 1.3, grow: -1.6, life: 0.6, glow: 1.6 });
     if (!this.used && g.playing && p < 1 && k >= 1) {
       this.used = true; const d = Math.abs(this.x - g.lead.pos.x);
