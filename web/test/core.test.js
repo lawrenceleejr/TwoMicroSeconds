@@ -80,6 +80,10 @@ test('a perfect sheet is reachable', () => {
   assert.equal(n, TASKS.length); assert.ok(t.perfect);
 });
 
+test('starting from scratch erases progress and keeps preferences', () => {
+  const box = {}, store = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }, m = new Meta(store); Object.assign(m.d, { sparks: 9, owned: 3, met: { hawc: 1 }, facts: { born: 1 }, lives: [1], muted: true, music: 0.3 }); m.reset();
+  const d = new Meta(store).d; assert.deepEqual([d.sparks, d.owned, d.met, d.facts, d.lives, d.muted, d.music], [0, 0, {}, {}, [], true, 0.3]);
+});
 test('chains grow, expire, pay out, and cap', () => {
   const c = new Chain();
   for (let i = 0; i < 30; i++) c.add();

@@ -10,6 +10,8 @@ const HALO = new THREE.PlaneGeometry(1, 1);
 const V = () => new THREE.Vector3();
 const tmp = V(), look = V(), right = V();
 
+export const YOU = { body: lin('#ffd98a'), rim: lin('#ff9d1e') }, KIN = { body: lin('#aaa6d8'), rim: lin('#6d78d8') };
+
 export class Muon {
   constructor({ radius = 0.62, color = '#fff3dc', rim = '#ffc06a', seed = 0 } = {}) {
     this.r = radius; this.seed = seed; this.pos = V(); this.group = new THREE.Group();
@@ -49,12 +51,16 @@ export class Muon {
           c=mix(c,vec3(1.8,1.6,1.4),uHit); gl_FragColor=vec4(c,1.); }`,
     }));
     this.halo = new THREE.Mesh(HALO, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, uniforms: { c: { value: lin(rim) }, k: { value: 1 }, h: { value: lin(color) } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, uniforms: { c: { value: lin(rim) }, k: { value: 1 }, h: { value: lin(color) }, you: { value: 0 } },
       vertexShader: 'varying vec2 v; void main(){ v=position.xy*2.; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); float s=length(modelMatrix[0].xyz); c.xy+=position.xy*s; gl_Position=projectionMatrix*c; }',
-      fragmentShader: 'varying vec2 v; uniform vec3 c,h; uniform float k; void main(){ float r=length(v); float a=pow(max(0.,1.-r),2.6); gl_FragColor=vec4((c*a*.55+h*pow(a,3.)*.7)*k,0.); }',
+      fragmentShader: 'varying vec2 v; uniform vec3 c,h; uniform float k,you; void main(){ float r=length(v); float a=pow(max(0.,1.-r),2.6), w=fwidth(r)*.8+.003, ring=smoothstep(w,0.,abs(r-.415)-.006); gl_FragColor=vec4((c*a*.55+h*pow(a,3.)*.7)*k+vec3(1.,.72,.26)*ring*you*1.1,0.); }',
     }));
     this.halo.scale.setScalar(radius * 8);
     this.group.add(this.halo, this.mesh);
+  }
+  /** 1 is you: bigger, gold, ringed. 0 is everyone else. */
+  be(you) {
+    const u = this.u, h = this.halo; this.you = you; this.r = lerp(0.42, 0.76, you); u.uBody.value.lerpColors(KIN.body, YOU.body, you); u.uRim.value.lerpColors(KIN.rim, YOU.rim, you); h.material.uniforms.c.value.lerpColors(KIN.rim, YOU.rim, you); h.material.uniforms.h.value.copy(u.uBody.value); h.material.uniforms.you.value = you; h.scale.setScalar(this.r * 8);
   }
   /** Squash (<0) or stretch (>0) impulse. */
   pop(k) { this.sx.kick(k * 9); this.wob.kick(Math.abs(k) * 1.6); }
@@ -88,7 +94,7 @@ export class Muon {
     u.uSt.value = clamp(this.sx.x, 0.45, 2.1); u.uWob.value = clamp(this.wob.x, -0.22, 0.22) + this.worry * 0.012 * Math.sin(t * 40);
     u.uLid.value = clamp(this.lid.x, 0.05, 1.3) * shut; u.uBrow.value = this.brow.x; u.uWide.value = clamp(this.wide.x, 0.7, 1.5);
     u.uJoy.value = damp(u.uJoy.value, this.mood === 'joy' ? 1 : 0, 18, dt); u.uHeat.value = heat; u.uHit.value = damp(u.uHit.value, 0, 12, dt);
-    this.halo.material.uniforms.k.value = (0.75 + heat * 1.1) * (1 + 0.08 * Math.sin(t * 5.3 + this.seed)) * sat(this.scale.x);
+    this.halo.material.uniforms.k.value = lerp(0.45, 1, this.you ?? 1) * (0.75 + heat * 1.1) * (1 + 0.08 * Math.sin(t * 5.3 + this.seed)) * sat(this.scale.x);
     this.group.position.copy(this.pos); this.mesh.scale.setScalar(this.r * Math.max(this.scale.x, 0.001));
   }
 }

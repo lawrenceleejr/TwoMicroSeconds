@@ -30,6 +30,7 @@
     <svg id="sp-t" viewBox="0 0 150 26" aria-hidden="true"><line x1="0" x2="150"/><path/><circle r="2.6"/></svg>
   </div>
 
+  <div id="you" aria-hidden="true">you</div>
   <div id="card" aria-live="polite"></div>
   <div id="say" aria-live="polite"></div>
   <div id="hint" aria-live="polite"></div>
@@ -43,7 +44,7 @@
     <p class="sub">the (brief) life of a muon</p>
     <p class="key"><span class="up"><i class="tri"></i>faster</span><span class="dn"><i class="tri"></i>slower</span></p>
     <button id="b-fall" class="go">fall</button>
-    <p class="from"><button id="b-origin" class="ln"></button></p>
+    <p class="from"><button id="b-origin" class="ln"></button><button data-act="settings" class="ln">settings</button></p>
     <p class="how" id="how"></p>
     <footer>made with Claude Code by Lawrence Lee, with support from Tova Holmes <br>University of Tennessee, Knoxville</footer>
   </section>
@@ -51,11 +52,19 @@
   <section id="receipt" class="scr" hidden></section>
   <section id="shop" class="scr" hidden></section>
   <section id="physics" class="scr" hidden></section>
+  <section id="exp" class="scr" hidden></section>
+  <section id="settings" class="scr" hidden>
+    <h2>settings</h2>
+    <p class="vol"><label for="v-music">music</label><input id="v-music" type="range" min="0" max="100"></p>
+    <p class="vol"><label for="v-sound">sounds</label><input id="v-sound" type="range" min="0" max="100"></p>
+    <p class="row"><button id="b-mute" class="ln"></button><button id="b-calm" class="ln"></button><button id="b-full" class="ln">fullscreen</button></p>
+    <p class="row" id="ask"><button data-act="reset" class="ln">start from scratch</button></p>
+    <p class="row"><button data-act="back" class="go">back</button></p>
+  </section>
   <section id="pause" class="scr" hidden>
     <h2>paused</h2>
     <ul id="list"></ul>
-    <p class="row"><button id="b-resume" class="go">resume</button><button data-act="physics" class="ln">physics</button><button id="b-quit" class="ln">quit</button></p>
-    <p class="row small"><button id="b-mute" class="ln"></button><button id="b-calm" class="ln"></button><button id="b-full" class="ln">fullscreen</button></p>
+    <p class="row"><button id="b-resume" class="go">resume</button><button data-act="physics" class="ln">physics</button><button data-act="settings" class="ln">settings</button><button id="b-quit" class="ln">quit</button></p>
   </section>
 </div>
 <script type="module" src="/src/main.js"></script>

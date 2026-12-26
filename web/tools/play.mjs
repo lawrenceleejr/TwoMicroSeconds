@@ -25,13 +25,15 @@ async function person(name, view, touch) {
   if (!touch) { await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(400); await page.keyboard.up('ArrowLeft'); await page.keyboard.press('Space'); }
   await page.click('#b-pause'); await page.waitForSelector('#pause:not([hidden])'); const a = await page.textContent('#us'); await page.waitForTimeout(500); assert.equal(await page.textContent('#us'), a, 'the clock must stop when paused'); await page.waitForTimeout(700); await shot(`${name}-pause`);
   await page.click('#pause [data-act=physics]'); await page.waitForSelector('#physics:not([hidden])'); await page.waitForTimeout(1100); await shot(`${name}-physics`); await page.click('#physics [data-act=back]'); await page.waitForSelector('#pause:not([hidden])');
-  await page.click('#b-mute'); await page.click('#b-calm'); await page.click('#b-resume'); await page.waitForTimeout(400); await page.click('#b-pause'); await page.click('#b-quit'); await page.waitForSelector('#title:not([hidden])'); assert.deepEqual(bad, []); await page.close();
+  await page.click('#pause [data-act=settings]'); await page.waitForSelector('#settings:not([hidden])'); await page.fill('#v-music', '40'); assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('two-microseconds-v2')).music), 0.4); await page.waitForTimeout(1000); await page.click('[data-act=reset]'); await shot(`${name}-settings`); await page.click('[data-act=keep]');
+  await page.click('#b-mute'); await page.click('#b-calm'); await page.click('#settings [data-act=back]'); await page.click('#b-resume'); await page.waitForTimeout(400); await page.click('#b-pause'); await page.click('#b-quit'); await page.waitForSelector('#title:not([hidden])');
+  await page.click('#title [data-act=settings]'); await page.click('[data-act=reset]'); await page.click('[data-act=erase]'); await page.waitForSelector('#title:not([hidden])'); const d = await page.evaluate(() => JSON.parse(localStorage.getItem('two-microseconds-v2'))); assert.deepEqual([d.runs, d.lives, d.met, d.muted, d.music], [0, [], {}, true, 0.4], 'reset erases progress, keeps preferences'); assert.deepEqual(bad, []); await page.close();
 }
 
 /** The director: a fixed clock, a fixed sky, every beat. */
 async function director(name, view) {
   const { page, bad, shot } = await open('?test&scale=0.75', view); const run = (f, a) => page.evaluate(f, a);
-  await run(() => { const { game: g, input, step, tick, audio } = window.__game; g.seedFn = () => 42; g.fusionU = () => 0.9; audio.start(); window.go = (n) => { for (let i = 0; i < n; i++) { step(1 / 60); if (g.snap) g.render(); } tick(1 / 60); }; window.keep = () => g.pack.forEach((p) => { p.clock.life = 99; });
+  await run(() => { const { game: g, input, step, tick, audio, meta } = window.__game; g.seedFn = () => 42; g.fusionU = () => 0.9; Object.assign(meta.d.met, { hawc: 1, icecube: 1, cms: 1 }); audio.start(); window.go = (n) => { for (let i = 0; i < n; i++) { step(1 / 60); if (g.snap) g.render(); } tick(1 / 60); }; window.keep = () => g.pack.forEach((p) => { p.clock.life = 99; });
     window.to = (s) => { g.slow = null; g.dir.to('chase'); g.fall.s = g.viewS = s; g.world.live.forEach((t) => { t.end = true; }); g.world.list.forEach((e) => { if (e.s < s - 5) e.up = true; }); }; input.bot = () => 0; go(60); });
   await page.waitForTimeout(1200); await shot(`${name}-01-title`);
   await run(() => { __game.act.start(); go(80); }); await shot(`${name}-02-birth`); await run(() => { go(200); keep(); go(30); }); assert.equal(await run(() => __game.game.state), 'fall'); await shot(`${name}-03-thermosphere`);
@@ -49,13 +51,17 @@ async function director(name, view) {
   // The finale, as the particle it was always about.
   await run(() => { __game.act.start(); go(200); keep(); to(10780); keep(); go(110); }); assert.equal(await run(() => __game.game.state), 'discover'); await shot(`${name}-16-lz`);
   for (const [n, k] of [['17-rise', 480], ['18-sky', 480], ['19-space', 420]]) { await run((k) => go(k), k); await page.waitForTimeout(500); await shot(`${name}-${n}`); } await run(() => go(700)); assert.equal(await run(() => __game.game.state), 'receipt'); assert.ok(await run(() => __game.meta.d.discovered)); await page.waitForTimeout(1000); await shot(`${name}-20-counted`);
+  // The first time in each detector ends the run and explains it; the second doesn't.
+  await run(() => { __game.meta.d.met = {}; __game.meta.d.tier = 0; });
+  for (const [k, s] of [['hawc', 6815], ['icecube', 7190], ['cms', 7440]]) { await run((s) => { __game.act.start(); go(200); keep(); to(s); go(90); }, s); assert.equal(await run(() => __game.game.state), 'counted', k); if (k === 'hawc') await shot(`${name}-21-counted`); await run(() => go(200)); assert.equal(await run(() => __game.game.state), 'receipt'); assert.ok(await page.isVisible('#exp svg')); await page.waitForTimeout(2600); await shot(`${name}-22-${k}`); }
+  await page.click('#exp [data-act=run]'); await page.waitForSelector('#receipt:not([hidden])'); await page.waitForTimeout(1100); await shot(`${name}-23-counted-receipt`); await run(() => { __game.act.start(); go(200); keep(); to(6815); go(90); }); assert.equal(await run(() => __game.game.state), 'fall');
   assert.deepEqual(bad, []); await page.close();
 }
 
 /** The camera never teleports, except on an authored cut. */
 async function dolly() {
   const { page } = await open('?test&scale=0.1', { viewport: { width: 320, height: 180 } });
-  const worst = await page.evaluate(() => { const { game: g, act, step } = __game; g.seedFn = () => 42; g.dir.shake = () => {}; act.start(); let w = { d: 0 }, p = null, q = null; const run = (n) => { for (let i = 0; i < n; i++) { g.pack.forEach((m) => { m.clock.life = 99; }); step(1 / 60); const c = g.cam.position, a = g.cam.quaternion; if (p) { const d = c.distanceTo(p), r = a.angleTo(q); if (d > w.d) w = { ...w, d, at: `${g.state}/${g.dir.name}@${g.s | 0}` }; if (r > (w.r || 0)) w = { ...w, r, rAt: `${g.state}/${g.dir.name}@${g.s | 0}` }; } p = c.clone(); q = a.clone(); } }; run(60 * 9); g.fall.s = g.viewS = 6700; run(60 * 20); return w; });
+  const worst = await page.evaluate(() => { const { game: g, act, step } = __game; g.seedFn = () => 42; g.dir.shake = () => {}; __game.meta.d.met = { hawc: 1, icecube: 1, cms: 1 }; act.start(); let w = { d: 0 }, p = null, q = null; const run = (n) => { for (let i = 0; i < n; i++) { g.pack.forEach((m) => { m.clock.life = 99; }); step(1 / 60); const c = g.cam.position, a = g.cam.quaternion; if (p) { const d = c.distanceTo(p), r = a.angleTo(q); if (d > w.d) w = { ...w, d, at: `${g.state}/${g.dir.name}@${g.s | 0}` }; if (r > (w.r || 0)) w = { ...w, r, rAt: `${g.state}/${g.dir.name}@${g.s | 0}` }; } p = c.clone(); q = a.clone(); } }; run(60 * 9); g.fall.s = g.viewS = 6700; run(60 * 20); return w; });
   console.log('fastest camera move per frame', worst); assert.ok(worst.d < 1.6 && worst.r < 0.12, 'camera jumped'); await page.close();
 }
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : "";

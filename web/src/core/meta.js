@@ -10,7 +10,7 @@ export const TIERS = [
   { name: 'active galactic nucleus', flavor: 'launched by a feeding supermassive black hole', energy: '10 EeV', gamma: 9, cost: 12 },
   { name: 'the Oh-My-God particle', flavor: 'Utah, 1991. 3×10²⁰ eV. oh. my. god.', energy: '320 EeV', gamma: 14, cost: 16 },
 ];
-const blank = () => ({ sparks: 0, tier: 0, owned: 0, discovered: false, seenIntro: false, lives: [], labs: [], best: 0, muted: false, calm: false, facts: {}, runs: 0 });
+const blank = () => ({ sparks: 0, tier: 0, owned: 0, discovered: false, seenIntro: false, lives: [], labs: [], best: 0, muted: false, calm: false, facts: {}, runs: 0, met: {}, music: 0.8, sound: 0.8 });
 
 export class Meta {
   constructor(store) { this.store = store; this.d = { ...blank(), ...this.#read() }; this.#sanitize(); }
@@ -20,7 +20,8 @@ export class Meta {
     d.sparks = n(d.sparks); d.owned = Math.min(n(d.owned), top); d.tier = Math.min(n(d.tier), d.owned);
     d.lives = Array.isArray(d.lives) ? d.lives.filter(Number.isFinite) : [];
     d.labs = Array.isArray(d.labs) ? d.labs.filter(Number.isFinite) : [];
-    d.facts = d.facts && typeof d.facts === 'object' && !Array.isArray(d.facts) ? d.facts : {}; d.runs = n(d.runs);
+    d.facts = d.facts && typeof d.facts === 'object' && !Array.isArray(d.facts) ? d.facts : {}; d.runs = n(d.runs); d.met = d.met && typeof d.met === 'object' && !Array.isArray(d.met) ? d.met : {};
+    for (const k of ['music', 'sound']) d[k] = Number.isFinite(d[k]) ? Math.min(1, Math.max(0, d[k])) : 0.8;
     d.best = Number.isFinite(d.best) ? d.best : 0;
   }
   save() { try { this.store?.setItem(KEY, JSON.stringify(this.d)); } catch { /* private mode: play on */ } }
@@ -46,7 +47,8 @@ export class Meta {
     if (this.d.lives.length > 2000) { this.d.lives.shift(); this.d.labs.shift(); }
     this.save();
   }
-  reset() { this.d = blank(); this.save(); }
+  /** From scratch. How you like it to look and sound is not progress. */
+  reset() { const { muted, calm, music, sound } = this.d; this.d = { ...blank(), muted, calm, music, sound }; this.save(); }
 }
 export const mean = (a) => (a.length ? a.reduce((p, c) => p + c, 0) / a.length : 0);
 
@@ -59,7 +61,7 @@ export const TASKS = [
   { id: 'noctilucent', layer: 1, text: 'zap a night-glowing cloud' },
   { id: 'balloon', layer: 2, text: 'startle a weather balloon' },
   { id: 'ozone', layer: 2, text: 'thread a ring of ozone' },
-  { id: 'birds', layer: 3, text: 'scatter a flock of birds' },
+  { id: 'birds', layer: 3, text: 'join a flock of birds' },
   { id: 'airplane', layer: 3, text: 'fly through an airplane' },
   { id: 'rain', layer: 3, text: 'make a cloud rain' },
   { id: 'detected', layer: 4, text: 'get counted by a detector' },
