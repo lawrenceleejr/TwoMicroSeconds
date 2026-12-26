@@ -14,6 +14,8 @@ export class Audio {
   prepare() { const go = () => { const t = performance.now(); try { while (performance.now() - t < (this.early ? 14 : 7)) if (this.jobs.next().done) { if (this.early) this.build(this.early); return; } } catch { return; } setTimeout(go, this.early ? 0 : 9); }; if (typeof AudioBuffer !== 'undefined') setTimeout(go, 300); }
   start() {
     if (this.ctx || this.early) return this.resume(); const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    // Play alongside your podcast, don't stop it. Has to be said before the first sound.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* not every browser lets a page ask */ }
     const c = new C({ latencyHint: 'interactive' }); if (this.bank.done) this.build(c); else this.early = c; this.resume(); // pressed play first? the band walks on when it's ready
   }
   build(c) {

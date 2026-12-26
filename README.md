@@ -59,6 +59,9 @@ happens. *physics* on the pause and end screens keeps everything you've been
 told, every detector you've met, and what the game made up. The words live in
 `web/src/core/facts.js` and `experiments.js`.
 
+On iPhone the game plays over whatever you're already listening to, and the
+silent switch mutes it.
+
 *settings* has music and sound levels, calmer motion, and *start from scratch*.
 
 ## run it
