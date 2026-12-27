@@ -15,7 +15,7 @@ export const BIRTH = { HIT: 1.95, FIRST: 3.2, EACH: 0.17, TURN: 4.35, END: 6.05,
 const HIT = V(0, 15, 0), FROM = V(-21, 50, 8), R = 3.3, MAX = 420;
 const PION = lin('#c3b0ff'), LIGHT = lin('#7f9dff'), GHOST = lin('#8f86b8'), PROTON = lin('#fff0cf'), GOLD = lin('#ffc06a'), KIN = lin('#aaa6d8');
 // Where each muon starts: you in the middle, the others in the order of their seats.
-const SPOTS = [[0, -10.5], [-7, -7.5], [7.5, -8.5], [-13, -10], [13.5, -11], [4, -5]];
+const SPOTS = [[0, -10.5], [-4.6, -8], [4.8, -9], [-8.6, -10.5], [8.8, -11.5], [2.6, -5]];
 
 const ball = () => new THREE.ShaderMaterial({ uniforms: U,
   vertexShader: `${COMMON} varying vec3 n,w,c; void main(){ c=instanceColor; n=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal); vec4 W=modelMatrix*instanceMatrix*vec4(position,1.); w=W.xyz; gl_Position=projectionMatrix*viewMatrix*W; }`,
@@ -59,10 +59,10 @@ export class Shower {
     light(HIT, -0.3, 6, BIRTH.HIT, 3); light(HIT, 0.36, 6, BIRTH.HIT, 3);
     // The pions that matter. Each breaks into a muon and a neutrino. You go last.
     this.born = Array.from({ length: n }, (_, i) => {
-      const [x, y] = SPOTS[i], p = i ? V(x + (r() - 0.5) * 1.6, y + (r() - 0.5) * 1.6, (r() - 0.5) * 6) : V(x, y, 0), at = BIRTH.FIRST + BIRTH.EACH * (n - 1 - i), dir = p.clone().sub(HIT).normalize();
+      const [x, y] = SPOTS[i], p = i ? V(x + (r() - 0.5) * 0.8, y + (r() - 0.5) * 1.6, (r() - 0.5) * 3) : V(x, y, 0), at = BIRTH.FIRST + BIRTH.EACH * (n - 1 - i), dir = p.clone().sub(HIT).normalize();
       put(HIT, p, BIRTH.HIT, HIT.distanceTo(p) / (at - BIRTH.HIT), PION, 0.2, 0, 0.75); const th = Math.atan2(dir.x, -dir.y) + (x < 0 ? -0.55 : 0.55); put(p, go(p, th, 24), at, 30, GHOST, 0.07, 1, 0.8);
-      const run = (BIRTH.TURN - at) * BIRTH.DRIFT; put(p, p.clone().addScaledVector(dir, run), at, BIRTH.DRIFT, i ? KIN : GOLD, i ? 0.2 : 0.3, 0, 1);
-      return { p, at, dir, out: false };
+      dir.x *= 0.3; dir.z *= 0.3; dir.normalize(); const run = (BIRTH.TURN - at) * BIRTH.DRIFT; put(p, p.clone().addScaledVector(dir, run), at, BIRTH.DRIFT, i ? KIN : GOLD, i ? 0.2 : 0.3, 0, 1);
+      return { p, at, dir, out: false, line: seg.length - 1 };
     });
     const [A, B, C, D] = this.at; seg.forEach(([a, b, t, d, c, w, dash, stay], i) => { A.setXYZW(i, a.x, a.y, a.z, t); B.setXYZW(i, b.x, b.y, b.z, d); C.setXYZW(i, c.r, c.g, c.b, w); D.setXYZW(i, dash, stay, 0, 0); }); this.at.forEach((a) => { a.needsUpdate = true; }); this.lines.geometry.instanceCount = seg.length; this.count = seg.length;
     this.fly = Array.from({ length: 17 }, () => { const a = r() * 6.28; return V(Math.cos(a) * (7 + r() * 12), -4 - r() * 18 + (r() < 0.25 ? 26 : 0), (r() - 0.3) * 16); });
@@ -74,8 +74,11 @@ export class Shower {
   /** Where a muon is, `t` seconds in, while it drifts. */
   muon(i, t, out) { const b = this.born[i]; return this.world(out.copy(b.p).addScaledVector(b.dir, (t - b.at) * BIRTH.DRIFT)); }
 
+  /** Keep a muon's track joined to it: one line, from the collision to you. */
+  follow(i, at) { this.at[1].setXYZ(this.born[i].line, at.x, at.z - this.group.position.z, -at.y); this.at[1].needsUpdate = true; }
+
   update(t, shift) {
-    if (!this.group.visible) return; this.t = t; this.u.uT.value = t; this.group.position.z = this.z0 + shift; this.group.updateMatrixWorld(); this.u.uK.value = 1 - smooth(BIRTH.TURN - 0.05, BIRTH.TURN + 0.5, t); this.#pose(t);
+    if (!this.group.visible) return; this.t = t; this.u.uT.value = t; this.group.position.z = this.z0 + shift; this.group.updateMatrixWorld(); this.u.uK.value = 1 - 0.45 * smooth(BIRTH.TURN, BIRTH.TURN + 0.4, t) - 0.55 * smooth(BIRTH.END - 0.45, BIRTH.END, t); /* they stay up through the tilt: they show that you never turned */ this.#pose(t);
     const [p, a, q] = this.tags; p.p.copy(this.proton.position).add(V(4.4, 1.4, 0)); p.on = t > 0.9 && t < BIRTH.HIT - 0.12; a.on = t > 1.05 && t < BIRTH.HIT - 0.02; q.on = t > BIRTH.HIT + 0.45 && t < BIRTH.TURN - 0.25;
   }
   #pose(t) {

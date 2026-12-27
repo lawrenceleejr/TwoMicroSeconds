@@ -41,8 +41,10 @@ async function director(name, view) {
     window.fall = () => { __game.act.start(); go(20); g.skip(); go(50); }; window.to = (s) => { g.slow = null; g.dir.to('chase'); g.fall.s = g.viewS = s; g.world.live.forEach((t) => { t.end = true; }); g.world.list.forEach((e) => { if (e.s < s - 5) e.up = true; }); }; input.bot = () => 0; go(60); });
   await page.waitForTimeout(1200); await shot(`${name}-01-title`);
   await run(() => { __game.act.start(); go(104); }); await shot(`${name}-02-birth-a-proton`); await run(() => go(70)); await shot(`${name}-02-birth-b-shower`); await run(() => go(68)); await shot(`${name}-02-birth-c-muons`);
+  // Nobody turns: from birth to play you only ever move along the fall.
+  assert.ok(await run(() => { const p = g => [g.lead.pos.x, g.lead.pos.y, g.viewS - g.lead.pos.z], g = __game.game, a = p(g); let s = a[2]; window.__straight = () => { const b = p(g), ok = b[0] === 0 && b[1] === 0 && b[2] > s; s = b[2]; return ok; }; go(1); return __straight(); }), 'you turned');
   // The count on screen is the count you get, whether or not you sit through it.
-  const count = () => run(() => [document.querySelector('#say b')?.textContent, `${__game.game.pack.length} muons`]); await run(() => go(50)); { const [a, b] = await count(); assert.equal(a, b); } await shot(`${name}-02-birth-d-count`);
+  const count = () => run(() => [document.querySelector('#say b')?.textContent, `${__game.game.pack.length} muons`]); assert.ok(await run(() => { for (let i = 0; i < 49; i++) { go(1); if (!__straight()) return false; } return true; }), 'you turned'); { const [a, b] = await count(); assert.equal(a, b); } await shot(`${name}-02-birth-d-count`);
   await run(() => { keep(); go(125); }); // nobody may decay before they are counted
   assert.equal(await run(() => __game.game.pack.length === __game.game.shower + 1 && !__game.game.shape.group.visible && __game.game.pool.every((p) => p.m.group.scale.x === 1)), true);
   await run(() => { const g = __game.game; g.seedFn = () => 7; __game.act.start(); go(20); g.skip(); go(4); }); { const [a, b] = await count(); assert.equal(a, b); } await run(() => { __game.game.seedFn = () => 42; go(46); keep(); go(30); }); assert.equal(await run(() => __game.game.state), 'fall'); await shot(`${name}-03-thermosphere`);
