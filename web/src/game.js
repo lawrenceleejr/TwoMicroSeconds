@@ -82,7 +82,7 @@ export class Game {
       const b = w.born[p.i], h = p.i ? SLOTS[p.i - 1] : [0, 0, 0], go = v0 * tr * q * (1 - q) ** 2; w.muon(p.i, Math.min(t, B.TURN), at); p.m.pos.set(lerp(at.x, h[0] * wide, e) + b.dir.x * go, lerp(at.y, h[1], e), lerp(at.z, h[2], e));
       if (q) w.follow(p.i, p.m.pos); p.dx.snap(p.m.pos.x); p.dy.snap(p.m.pos.y); p.z.snap(p.m.pos.z); p.m.group.scale.setScalar(lerp(p.i ? 2.6 : 3.4, 1, e));
     });
-    const you = w.tags[3]; you.on = this.beat === 2 && w.born[0].out; you.p.copy(this.lead.pos).add(V(3.6, 0, 0));
+    const you = w.tags[3]; you.on = this.beat === 2 && w.born[0].out; you.p.copy(this.lead.pos).add(V(-2.2, 0, -5));
     if (t >= B.END) { this.dir.to('chase', 0.5); this.#fallNow(); }
   }
   #fallNow() {
