@@ -29,7 +29,7 @@ jobs:
       - run: npm ci && npm run build
       - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
       # Many phone networks let you reach servers but not each other.
-      - run: sudo iptables -A OUTPUT -p udp ! --dport 53 -j DROP && sudo ip6tables -A OUTPUT -p udp ! --dport 53 -j DROP
+      - run: for t in iptables ip6tables; do sudo $t -A OUTPUT ! -o lo -p udp ! --dport 53 -j DROP; done
       - run: node tools/far.mjs ${{ matrix.role }} ${{ github.run_number }}
       - name: The published version, for comparison
         if: always()
