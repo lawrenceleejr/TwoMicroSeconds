@@ -150,7 +150,10 @@ export class Audio {
       case 'detect': this.duck(0.18, t, 1.1); this.hit('impact', t, { v: 0.6, rate: 0.72, bus: W }); [this.ch[0], this.ch[0] + 12, ...this.ch.slice(1), this.ch[1] + 12].forEach((m, j) => this.key('piano', m, t + j * 0.022, { v: 0.5 - j * 0.02, bus: W, pan: (j - 3) * 0.14 })); [1, 2, 4, 6, 7].map((k) => this.#deg(k, 74)).forEach((m, j) => this.key('glass', m, t + 0.22 + j * 0.11, { v: 0.2, bus: W, pan: Math.sin(j * 2) * 0.6 })); break;
       case 'counted': [this.ch[0] + 12, ...this.ch.slice(1)].forEach((m, j) => this.key('piano', m, t + 1.3 + j * 0.11, { v: 0.42, bus: W, pan: (j - 2) * 0.2 })); this.strings(this.ch.slice(1), t + 0.9, 4.2, 0.05, 2000); break;
       case 'collide': this.duck(0.3, t, 0.8); this.hit('impact', t, { v: 0.95, rate: 0.85 }); this.hit('stone', t, { v: 0.4, rate: 1.4, bus: W }); this.hit('metal', t, { v: 0.22, rate: 1.7, bus: W }); break;
-      case 'streak': this.hit('rise', t, { v: 0.5, rate: 0.82 }); break;
+      // Wreckage raining down, thicker as it goes; then one note per muon, climbing.
+      case 'cascade': for (let k = 0; k < 20; k++) { const u = Math.sqrt(k / 20); this.key('harp', this.#deg(9 - Math.floor(u * 9) + (k % 3), 74), t + 0.08 + u * 1.15, { v: 0.09 + 0.05 * R(), bus: W, pan: Math.sin(k * 2.3) * 0.6 }); } this.hit('shaker', t + 0.1, { v: 0.2, rate: 0.7 }); break;
+      case 'muon': this.key('glass', this.#deg(i + 1, 74), t, { v: 0.3, bus: W, pan: (i % 2 ? 0.3 : -0.3) }); this.key('piano', this.#deg(i + 1, 62), t, { v: 0.24, bus: W }); break;
+      case 'streak': this.hit('rise', t + (o.after || 0), { v: 0.5, rate: 0.82 }); break;
       case 'star': this.hit('fall', t, { v: 0.3, rate: 0.7, hp: 700, bus: W }); chime([9, 7, 6, 4, 2], 0.13, 0.12, 'glass', 86); break;
       case 'squeal': this.osc(780, t, { type: 'sawtooth', v: 0.045, a: 0.03, d: 0.8, to: 300, lp: 2600, pan }); for (let k = 0; k < 11; k++) this.hit('shaker', t + k * 0.066, { v: 0.35 - k * 0.025, rate: 0.7 - k * 0.02, pan: Math.sin(k) * 0.5 }); break;
       case 'birds': this.hit('wings', t, { v: 0.6, rate: r() }); for (let k = 0; k < 6; k++) { const f = 2300 + R() * 1300; this.osc(f, t + 0.04 + R() * 0.5, { v: 0.022, a: 0.012, d: 0.09, to: f * (1.12 + R() * 0.2), pan: R() * 1.6 - 0.8, bus: W }); } break;

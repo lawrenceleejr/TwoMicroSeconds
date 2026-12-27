@@ -2,6 +2,7 @@
 // would like to be; the director owns the only real camera, blends between
 // live shots on authored curves, and layers operator motion on top.
 import * as THREE from 'three';
+import { BIRTH, PLANE } from '../actors/shower.js';
 import { Spring, clamp, damp, ease, lerp, noise1, sat, smooth, DEG, TAU } from '../core/math.js';
 
 const pose = () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), fov: 50, roll: 0, dof: 0, focus: 10 });
@@ -59,10 +60,11 @@ export function shotList(d) {
     o.p.set(Math.sin(a) * r, 0.35 + Math.sin(t * 0.13) * 0.25, Math.cos(a) * r);
     o.t.set(tall ? -0.25 : -2.15, tall ? -1.95 : 0.5, -1.2); o.fov = 42; o.roll = -0.055 + Math.sin(t * 0.09) * 0.02; o.dof = 0.45; o.focus = r;
   });
-  // Lift off the muon, find a streak among the stars, and follow it down.
-  d.add('birth', (o, g, t) => {
-    const p = g.birth, k = smooth(0, 0.8, p.k);
-    o.p.set(lerp(3.4, 1.4, k), lerp(-1.6, 1.8, k), lerp(9, 11, k)); o.t.copy(p.pos); o.fov = lerp(50, 60, k); o.roll = lerp(0.24, 0.02, k); o.focus = 12; o.dof = 0.15;
+  // From far enough back to see the whole thing happen: hold on the molecule,
+  // then follow what comes out of it down.
+  d.add('birth', (o, g) => {
+    const t = g.t, a = smooth(0, BIRTH.TURN, t), b = smooth(BIRTH.HIT, BIRTH.FIRST + 0.3, t);
+    o.p.set(lerp(-9, 7, a), lerp(9, -1, b), PLANE + lerp(82, 60, a) * lerp(1, 0.84, sat(g.aspect - 0.5))); o.t.set(0, lerp(11, 0.5, b), PLANE); o.fov = 50; o.roll = lerp(-0.05, 0.03, a); o.focus = 70; o.dof = 0;
   });
   d.add('chase', (o, g, t, dt) => {
     const m = g.lead.pos, sp = g.speedF, un = g.under;
