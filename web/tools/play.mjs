@@ -43,7 +43,8 @@ async function director(name, view) {
   await run(() => { __game.act.start(); go(92); }); await shot(`${name}-02-birth-a-proton`); await run(() => go(70)); await shot(`${name}-02-birth-b-shower`); await run(() => go(68)); await shot(`${name}-02-birth-c-muons`);
   // The count on screen is the count you get, whether or not you sit through it.
   const count = () => run(() => [document.querySelector('#say b')?.textContent, `${__game.game.pack.length} muons`]); await run(() => go(50)); { const [a, b] = await count(); assert.equal(a, b); } await shot(`${name}-02-birth-d-count`);
-  await run(() => { go(85); keep(); go(30); }); assert.equal(await run(() => __game.game.pack.length === __game.game.shower + 1 && !__game.game.shape.group.visible && __game.game.pool.every((p) => p.m.group.scale.x === 1)), true);
+  await run(() => { keep(); go(115); }); // nobody may decay before they are counted
+  assert.equal(await run(() => __game.game.pack.length === __game.game.shower + 1 && !__game.game.shape.group.visible && __game.game.pool.every((p) => p.m.group.scale.x === 1)), true);
   await run(() => { const g = __game.game; g.seedFn = () => 7; __game.act.start(); go(20); g.skip(); go(4); }); { const [a, b] = await count(); assert.equal(a, b); } await run(() => { __game.game.seedFn = () => 42; go(46); keep(); go(30); }); assert.equal(await run(() => __game.game.state), 'fall'); await shot(`${name}-03-thermosphere`);
   const beats = [['04-mesosphere', 1500, 60], ['05-stratosphere', 3300, 60], ['06-clouds', 5120, 60], ['07-ground', 6480, 60], ['08-hawc', 6815, 130], ['09-cms', 7965, 90], ['10-icecube', 9360, 120], ['11-deep', 10200, 60]];
   for (const [n, s, k] of beats) { await run(([s, k]) => { to(s); keep(); go(k); }, [s, k]); await page.waitForTimeout(350); await shot(`${name}-${n}`); }
