@@ -30,7 +30,8 @@ export function falls(a, b, narrow) {
   let h = '', last = -99; for (const [q, n] of MARKS) if (railFrac(q) <= deep + 0.001 && y(q) - last > 15) { last = y(q); h += `<line x1="${L - 10}" x2="${L - 5}" y1="${f(y(q))}" y2="${f(y(q))}" stroke="#efe7d6"/><text x="${L - 14}" y="${f(y(q) + 4)}" text-anchor="end">${n}</text>`; }
   h += `<line x1="${L - 5}" x2="${L - 5}" y1="${T}" y2="${H - B}" stroke="#efe7d6" opacity=".5"/>`; const step = [0.5, 1, 2, 5, 10, 20, 50, 100].find((k) => tm / k <= 5) ?? 200, base = H - B + 6; h += `<line x1="${L}" x2="${f(x(tm))}" y1="${base}" y2="${base}" stroke="#efe7d6" opacity=".5"/>`; for (let t = 0; t <= tm; t += step) h += `<line x1="${f(x(t))}" x2="${f(x(t))}" y1="${base}" y2="${base + 4}" stroke="#efe7d6"/><text x="${f(x(t))}" y="${base + 18}" text-anchor="middle">${t}</text>`; h += `<text x="${L}" y="${base + 34}" class="q">µs, on Earth’s clock</text>`;
   let ya = y(end(a)[1]) + 4, yb = y(end(b)[1]) + 4; if (Math.abs(ya - yb) < 15 && Math.abs(x(end(a)[0]) - x(end(b)[0])) < 46) { const m = (ya + yb) / 2, up = ya <= yb ? 1 : -1; ya = m - 7.5 * up; yb = m + 7.5 * up; }
-  for (const [p, c, n, Y] of [[b, '#ff9ddf', 'them', yb], [a, '#ffc06a', 'you', ya]]) if (p.length) h += `${line(p, c)}<circle cx="${f(x(end(p)[0]))}" cy="${f(y(end(p)[1]))}" r="3" fill="${c}"/><text x="${f(x(end(p)[0]) + 8)}" y="${f(Y)}" style="fill:${c};opacity:1">${n}</text>`;
+  const both = [[b, '#ff9ddf', 'them', yb], [a, '#ffc06a', 'you', ya]].filter(([p]) => p.length); for (const [p, c] of both) h += line(p, c);
+  for (const [p, c, n, Y] of both) h += `<circle cx="${f(x(end(p)[0]))}" cy="${f(y(end(p)[1]))}" r="3" fill="${c}"/><text x="${f(x(end(p)[0]) + 8)}" y="${f(Y)}" style="fill:${c};opacity:1;paint-order:stroke;stroke:#241a2c;stroke-width:5px;stroke-linejoin:round">${n}</text>`;
   s.innerHTML = h; return s;
 }
 

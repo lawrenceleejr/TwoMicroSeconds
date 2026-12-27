@@ -1,7 +1,7 @@
 @font-face{font-family:Fraun;src:url(../fonts/Fraunces-Italic.woff2) format('woff2');font-weight:300 700;font-style:italic}
 @font-face{font-family:Mono;src:url(../fonts/SpaceMono-Regular.woff2) format('woff2');font-weight:400}
 @font-face{font-family:Mono;src:url(../fonts/SpaceMono-Bold.woff2) format('woff2');font-weight:700}
-:root{--ink:#171226;--paper:#e9e1cf;--cream:#efe7d6;--coral:#ff5c4d;--teal:#45dcbd;--red:#ff4a3d;--you:#ffc06a;--amber:#ffb03a;--violet:#8d7dff;--lilac:#b3acd9;
+:root{color-scheme:dark;--ink:#171226;--paper:#e9e1cf;--cream:#efe7d6;--coral:#ff5c4d;--teal:#45dcbd;--red:#ff4a3d;--you:#ffc06a;--amber:#ffb03a;--violet:#8d7dff;--lilac:#b3acd9;
   --t:max(18px,env(safe-area-inset-top));--b:max(18px,env(safe-area-inset-bottom));--l:max(22px,env(safe-area-inset-left));--r:max(22px,env(safe-area-inset-right));
   --out:cubic-bezier(.16,1,.3,1);--back:cubic-bezier(.3,1.6,.5,1)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
