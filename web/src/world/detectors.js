@@ -45,12 +45,16 @@ export class Land { // HAWC, on its high plain at dusk
 export class Rocks {
   constructor(n = 300) {
     const r = rng(21), L = []; for (let i = 0; i < n; i++) { const a = r() * TAU, q = 1 + Math.pow(r(), 1.3) * 2.2; L.push({ p: [Math.cos(a) * 25 * q, Math.sin(a) * 9.5 * q - (Math.sin(a) > 0 ? -2.5 : 2), -r() * 260], r: [r() * 6, r() * 6, r() * 6], s: [r.range(1.2, 6) * q ** 0.7, r.range(1.2, 4.6) * q ** 0.7, r.range(1.2, 6) * q ** 0.7] }); }
-    this.sc = { value: 0 }; this.cz = { value: 999 }; this.ice = { value: 0 }; this.col = { value: lin('#6b4a4a') };
-    this.m = ink({ flat: true, far: 250, near: 9, uniforms: { sc: this.sc, cz: this.cz, ice: this.ice, tint: this.col }, vdecl: 'uniform float sc,ice,cz; varying float vR;', vertex: 'vR=0.; ', fdecl: 'uniform float ice; uniform vec3 tint; varying float vR;', fragment: 'base=tint*(.55+.9*h11(floor(vR*97.))); float fr=pow(1.-sat(dot(n,v)),2.); gloss=ice*.9+.15; emit=mix(tint*fr*.05,vec3(.10,.42,.75)*(fr*.55+.10),ice);' });
-    this.m.vertexShader = this.m.vertexShader.replace('p = (im*vec4(p,1.)).xyz;', 'vR=im[3].x*.37+im[3].z*.11; float z0=im[3].z; im[3].z=mod(z0+sc,260.)-250.; p*=1.-ice*.35; p.y*=1.+ice*1.6; im[3].xy*=1.+ice*.45; p*=smoothstep(44.,58.,abs(im[3].z-cz)); p=(im*vec4(p,1.)).xyz;');
+    // Every rock takes its colour and shape from its own depth, so a new layer
+    // comes up from ahead. It never changes around you.
+    this.at = { value: 0 }; const T = ['#7d5a4c', '#6b4656', '#4f8fae', '#4c3a63', '#3b3668'].map(lin), v3 = (c) => `vec3(${[c.r, c.g, c.b].map((x) => x.toFixed(4)).join()})`, f = (x) => x.toFixed(1), step = (s, w = 70) => `smoothstep(${f(s - w * 0.3)},${f(s + w * 0.7)},dep)`;
+    this.m = ink({ flat: true, far: 250, near: 9, uniforms: { at: this.at }, vdecl: 'uniform float at; varying float vR,vIce; varying vec3 vT;', vertex: 'vR=0.; vIce=0.; vT=vec3(1.); ', fdecl: 'varying float vR,vIce; varying vec3 vT;', fragment: 'float ice=vIce; vec3 tint=vT; base=tint*(.55+.9*h11(floor(vR*97.))); float fr=pow(1.-sat(dot(n,v)),2.); gloss=ice*.9+.15; emit=mix(tint*fr*.05,vec3(.10,.42,.75)*(fr*.55+.10),ice);' });
+    this.m.vertexShader = this.m.vertexShader.replace('p = (im*vec4(p,1.)).xyz;', `vR=im[3].x*.37+im[3].z*.11; im[3].z=mod(im[3].z+mod(at,260.),260.)-250.; float dep=at-im[3].z, ice=${step(S.ICE)}*(1.-${step(S.DEEP)}); vIce=ice;
+      vT=mix(${v3(T[0])},${v3(T[1])},${step(S.ROCK)}); vT=mix(vT,${v3(T[2])},${step(S.ICE)}); vT=mix(vT,${v3(T[3])},${step(S.DEEP)}); vT=mix(vT,${v3(T[4])},${step(S.DEEP + 700, 300)});
+      p*=1.-ice*.35; p.y*=1.+ice*1.6; im[3].xy*=1.+ice*.45; p*=smoothstep(44.,58.,abs(dep-${f(S.CMS)}))*(1.-smoothstep(${f(S.LZ - 330)},${f(S.LZ - 300)},dep)); p=(im*vec4(p,1.)).xyz;`);
     this.mesh = many(lump(1, 1, 0.3, 5, true), this.m, L);
   }
-  update(s) { this.mesh.visible = s > S.GROUND - 2; this.sc.value = s % 260; this.cz.value = s - S.CMS; this.ice.value = smooth(S.ICE - 10, S.ICE + 25, s) * (1 - smooth(S.DEEP - 25, S.DEEP + 10, s)); const c = this.col.value; if (s < S.ROCK) c.set('#7d5a4c'); else if (s < S.ICE) c.set('#6b4656'); else if (s < S.DEEP) c.set('#4f8fae'); else if (s < S.DEEP + 700) c.set('#4c3a63'); else c.set('#3b3668'); if (s > S.LZ - 330) this.mesh.visible = false; }
+  update(s) { this.mesh.visible = s > S.GROUND - 2 && s < S.LZ - 290; this.at.value = s; }
 }
 
 class Det { constructor(s) { this.s = s; this.root = new THREE.Group(); this.root.visible = false; this.on = -1; this.build(); } update(dt, g) { const z = g.viewS - this.s; this.root.visible = z > -(this.ahead || 420) && z < (this.behind || 90); if (this.on >= 0) this.on += dt; if (!this.root.visible) return; this.root.position.z = z; this.tick(dt, g, z); } fire(g) { this.on = 0; } tick() {} }

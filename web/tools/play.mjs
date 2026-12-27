@@ -37,7 +37,7 @@ async function person(name, view, touch) {
 /** The director: a fixed clock, a fixed sky, every beat. */
 async function director(name, view) {
   const { page, bad, shot } = await open('?test&scale=0.75', view); const run = (f, a) => page.evaluate(f, a);
-  await run(() => { const { game: g, input, step, tick, audio, meta } = window.__game; g.seedFn = () => 42; g.fusionU = () => 0.9; Object.assign(meta.d.met, { hawc: 1, icecube: 1, cms: 1 }); meta.d.lesson = 5; audio.start(); window.go = (n) => { for (let i = 0; i < n; i++) { step(1 / 60); if (g.snap) g.render(); } tick(1 / 60); }; window.keep = () => g.pack.forEach((p) => { p.clock.life = 99; });
+  await run(() => { const { game: g, input, step, tick, audio, meta } = window.__game; g.seedFn = () => 42; g.fusionU = () => 0.9; Object.assign(meta.d.met, { hawc: 1, icecube: 1, cms: 1 }); meta.d.lesson = 5; audio.start(); window.g = g; window.step = step; window.go = (n) => { for (let i = 0; i < n; i++) { step(1 / 60); if (g.snap) g.render(); } tick(1 / 60); }; window.keep = () => g.pack.forEach((p) => { p.clock.life = 99; });
     window.fall = () => { __game.act.start(); go(20); g.skip(); go(50); }; window.to = (s) => { g.slow = null; g.dir.to('chase'); g.fall.s = g.viewS = s; g.world.live.forEach((t) => { t.end = true; }); g.world.list.forEach((e) => { if (e.s < s - 5) e.up = true; }); }; input.bot = () => 0; go(60); });
   await page.waitForTimeout(1200); await shot(`${name}-01-title`);
   await run(() => { __game.act.start(); go(104); }); await shot(`${name}-02-birth-a-proton`); await run(() => go(70)); await shot(`${name}-02-birth-b-shower`); await run(() => go(68)); await shot(`${name}-02-birth-c-muons`);
@@ -55,6 +55,8 @@ async function director(name, view) {
   assert.ok(await speed(), 'v/c must be on screen');
   const kinds = await run(() => { const { game: g, step } = __game, seen = new Set(); to(200); for (const e of g.world.list) { if (seen.has(e.k)) continue; seen.add(e.k); const t = g.world.spawn({ ...e, ph: null, s: g.s + 14, aim: 0, x: g.x }, g); if (t.zapped) t.zapped(g); g.zap(); step(1 / 60, 40); keep(); } return [...seen]; }); assert.ok(kinds.length >= 25, `only ${kinds}`);
   // Hand-off, then the end.
+  // What is buried never bounces: it keeps its size, and fades in smoothly.
+  assert.deepEqual(await run(() => { to(7000); let n = 0, bad = 0; const was = new Map(); for (let i = 0; i < 90; i++) { keep(); step(1 / 60); for (const t of g.world.live) if (t.buried) { const v = was.get(t); if (Math.abs(t.root.scale.x - 1) > 1e-6 || (v !== undefined && (t.veil < v || t.veil > v + 0.12))) bad++; if (v === undefined) { n++; if (t.veil > 0.3 && t.s - g.s > 170) bad++; } was.set(t, t.veil); } } return [n > 5, bad]; }), [true, 0]);
   await run(() => { to(3000); keep(); go(20); __game.game.pack.find((p) => p.m === __game.game.lead).clock.life = 0; go(25); }); await shot(`${name}-12-handoff`);
   await run(() => { const g = __game.game; for (let i = 0; i < 6 && g.state === 'fall'; i++) { g.pack.forEach((p) => { p.clock.life = 1 + Math.random(); p.clock.age = p.clock.life; }); step2(); } function step2() { __game.step(1 / 60, 3); } go(20); }); assert.equal(await run(() => __game.game.state), 'decay'); assert.ok(await speed(), 'v/c must stay through the decay'); await shot(`${name}-13-decay`);
   await run(() => go(300)); assert.equal(await run(() => __game.game.state), 'receipt'); await page.waitForTimeout(1200); await shot(`${name}-14-receipt`);

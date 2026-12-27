@@ -70,7 +70,7 @@ export function ink({ color = '#ffffff', emissive = '#000000', glow = 0, gloss =
   flat = false, vertex = '', vdecl = '', fragment = '', fdecl = '', uniforms = {}, far = 1000, near = 3.2, vcolor = false } = {}) {
   return new THREE.ShaderMaterial({
     side,
-    uniforms: { ...U, uColor: { value: lin(color) }, uEmit: { value: lin(emissive) }, uGlow: { value: glow }, uGloss: { value: gloss }, uFar: { value: far }, uNear: { value: near }, ...uniforms },
+    uniforms: { ...U, uColor: { value: lin(color) }, uEmit: { value: lin(emissive) }, uGlow: { value: glow }, uGloss: { value: gloss }, uFar: { value: far }, uNear: { value: near }, uVeil: { value: 1 }, ...uniforms },
     vertexShader: /* glsl */`${COMMON}
       ${vcolor ? 'attribute vec3 color;' : ''}
       varying vec3 vN, vW, vC, vL; varying vec2 vUv;
@@ -89,12 +89,12 @@ export function ink({ color = '#ffffff', emissive = '#000000', glow = 0, gloss =
         gl_Position = projectionMatrix*viewMatrix*w;
       }`,
     fragmentShader: /* glsl */`${COMMON}${LIGHT}
-      uniform vec3 uColor, uEmit; uniform float uGlow, uGloss, uFar, uNear;
+      uniform vec3 uColor, uEmit; uniform float uGlow, uGloss, uFar, uNear, uVeil;
       varying vec3 vN, vW, vC, vL; varying vec2 vUv;
       ${fdecl}
       void main(){
         vec3 toC = cameraPosition-vW; float dist = length(toC); vec3 v = toC/dist;
-        float fade = smoothstep(uFar,uFar*.72,dist)*smoothstep(uNear*.45,uNear,dist);
+        float fade = smoothstep(uFar,uFar*.72,dist)*smoothstep(uNear*.45,uNear,dist)*uVeil;
         if(fade < ign(gl_FragCoord.xy)*.98+.01) discard;
         ${flat ? 'vec3 n = normalize(cross(dFdx(vW),dFdy(vW)));' : 'vec3 n = normalize(vN);'}
         if(!gl_FrontFacing ${flat ? '&& false' : ''}) n=-n;
@@ -111,19 +111,19 @@ export function ink({ color = '#ffffff', emissive = '#000000', glow = 0, gloss =
 export function light({ vertex = '', vdecl = '', fragment = '', fdecl = '', uniforms = {}, side = THREE.DoubleSide, far = 1000, depthTest = true, blending = THREE.AdditiveBlending } = {}) {
   return new THREE.ShaderMaterial({
     side, transparent: true, depthWrite: false, depthTest, blending, premultipliedAlpha: true,
-    uniforms: { ...U, uFar: { value: far }, uA: { value: 1 }, ...uniforms },
+    uniforms: { ...U, uFar: { value: far }, uA: { value: 1 }, uVeil: { value: 1 }, ...uniforms },
     vertexShader: /* glsl */`${COMMON} varying vec2 vUv; varying vec3 vW, vN, vL; ${vdecl}
       void main(){ vec3 p=position, n=normal; vUv=uv; vL=position; ${vertex}
         #ifdef USE_INSTANCING
           p=(instanceMatrix*vec4(p,1.)).xyz; n=mat3(instanceMatrix)*n;
         #endif
         vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*n); gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: /* glsl */`${COMMON} uniform float uFar, uA; varying vec2 vUv; varying vec3 vW, vN, vL; ${fdecl}
+    fragmentShader: /* glsl */`${COMMON} uniform float uFar, uA, uVeil; varying vec2 vUv; varying vec3 vW, vN, vL; ${fdecl}
       void main(){ float dist=length(cameraPosition-vW); vec3 v=normalize(cameraPosition-vW); vec3 col=vec3(1.); float a=1.;
         // MSAA extrapolates past thin edges; unclamped, light would subtract.
         vec2 uv0=vUv; vec2 vUv=clamp(uv0,0.,1.);
         ${fragment}
-        a*=uA*smoothstep(uFar,uFar*.6,dist)*smoothstep(1.,5.,dist);
+        a*=uA*uVeil*smoothstep(uFar,uFar*.6,dist)*smoothstep(1.,5.,dist);
         a=max(a,0.); gl_FragColor=vec4(col*a, ${blending === THREE.AdditiveBlending ? '0.' : 'a'}); }`,
   });
 }

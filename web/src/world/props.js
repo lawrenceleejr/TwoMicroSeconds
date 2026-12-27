@@ -7,7 +7,7 @@ import { U, ink, light, lin } from '../render/glsl.js';
 import { SHAPE } from '../actors/particles.js';
 import { Muon } from '../actors/muon.js';
 import { Spring, TAU, clamp, damp, lerp, sat, smooth } from '../core/math.js';
-import { AMBER, CORAL, CREAM, INK, LILAC, PAPER, RAIN, TEAL, VIOLET } from '../core/atmos.js';
+import { AMBER, CORAL, CREAM, INK, LILAC, PAPER, RAIN, S, TEAL, VIOLET } from '../core/atmos.js';
 
 const CONFETTI = [CREAM, TEAL, AMBER, VIOLET, CREAM];
 
@@ -20,6 +20,9 @@ export class Thing {
     this.root = new THREE.Group(); this.t = spec.seed ? spec.seed * 20 : Math.random() * 20; this.own = []; this.used = false;
     this.knock = null; this.spin = new THREE.Vector3(); this.pop = new Spring(0, 2.2, 0.42).kick(0); this.flat = true;
     this.make(g); this.pop.x = 0.0; this.pop.target = 1;
+    // Things in the sky arrive with a bounce. What is set in the ground was always
+    // there: it keeps its size and fades in.
+    if ((this.buried = this.s > S.GROUND && spec.k !== 'sibling')) { this.pop.snap(1); this.veil = 0; this.seen = 0; this.root.traverse((o) => { const m = o.material; if (m?.uniforms?.uVeil) o.onBeforeRender = () => { m.uniforms.uVeil.value = this.veil; m.uniformsNeedUpdate = true; }; }); }
     const { push, tagY } = this.constructor; this.tags = (this.signs ?? (push ? [{ x: 0, y: tagY, push }] : [])).map((q) => ({ ...q, m: badge(q.push) })); this.tags.forEach((q) => { q.m.visible = !g.playing; g.world.root.add(q.m); });
   }
   /** Go where the beat says. */
@@ -41,7 +44,7 @@ export class Thing {
     for (const q of this.tags) { q.m.visible = seen; if (!seen) continue; q.m.position.set(x + q.x, y + q.y + q.push * 0.28 * Math.sin(this.t * 6), z + 0.5); q.m.quaternion.copy(g.cam.quaternion); q.m.scale.setScalar(k); }
   }
   update(dt, g) {
-    this.t += dt; this.pop.step(dt, 1);
+    this.t += dt; this.pop.step(dt, 1); if (this.buried) { this.seen += dt; this.veil = Math.max(this.veil, smooth(0, 1.1, this.seen), smooth(-170, -80, this.z(g))); }
     if (this.knock) { const k = this.knock, e = Math.exp(-k.drag * dt); this.s += k.vs * dt; this.x += k.vx * dt; this.y += k.vy * dt; k.vs *= e; k.vx *= e; k.vy = k.vy * e - 5 * dt; this.root.rotation.x += this.spin.x * dt; this.root.rotation.y += this.spin.y * dt; this.root.rotation.z += this.spin.z * dt; }
     this.idle(dt, g);
     this.root.position.set(this.x, this.y, this.z(g));
