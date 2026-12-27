@@ -4,7 +4,7 @@
 import { MARKS, railFrac } from '../core/atmos.js';
 import { TAU_US } from '../core/physics.js';
 const f = (v) => v.toFixed(1);
-export function lifetimes(all, now, avg) {
+export function lifetimes(all, now, avg, tag = 'this run') {
   const NS = 'http://www.w3.org/2000/svg', W = 480, H = 210, L = 4, B = 34, TOP = 44, s = document.createElementNS(NS, 'svg'), bw = 0.5, last = 12, n = all.length;
   s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'plot'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `Lifetimes of ${n} muons, mean ${avg.toFixed(2)} microseconds, expected ${TAU_US}`);
   const x = (u) => L + (Math.min(u, last) / last) * (W - L - 6), bins = Array(last / bw).fill(0), mine = Array(last / bw).fill(0); let over = 0;
@@ -17,7 +17,7 @@ export function lifetimes(all, now, avg) {
   const lx = 5.2; h += `<text x="${f(x(lx))}" y="${f(y(ex(lx)) - 9)}" style="fill:#ffb03a">expected, mean 2.2 µs</text>`;
   const far = Math.min(Math.max(...all, 2.2), last); h += `<line x1="${f(x(0))}" x2="${f(x(far))}" y1="${base + 5}" y2="${base + 5}" stroke="#efe7d6" stroke-width="1"/>`; for (const u of [0, 2.2, 5, 10]) if (u <= far + 0.01) h += `<line x1="${f(x(u))}" x2="${f(x(u))}" y1="${base + 5}" y2="${base + 9}" stroke="#efe7d6"/><text x="${f(x(u))}" y="${base + 21}" text-anchor="${u ? 'middle' : 'start'}">${u === 10 || u === 5 ? u : u || '0'}${u === (far >= 10 ? 10 : far >= 5 ? 5 : 2.2) ? ' µs' : ''}</text>`;
   if (over) h += `<text x="${W - 6}" y="28" text-anchor="end" class="q">${over} beyond</text>`;
-  h += `<text x="${L}" y="13">${n} muon${n > 1 ? 's' : ''}</text><text x="${L}" y="28" class="q">mean life ${avg.toFixed(2)} µs</text>`; if (mine.some(Boolean)) h += `<text x="${W - 6}" y="13" text-anchor="end" class="c">this run</text>`;
+  h += `<text x="${L}" y="13">${n} muon${n > 1 ? 's' : ''}</text><text x="${L}" y="28" class="q">mean life ${avg.toFixed(2)} µs</text>`; if (mine.some(Boolean)) h += `<text x="${W - 6}" y="13" text-anchor="end" class="c">${tag}</text>`;
   s.innerHTML = h; return s;
 }
 
@@ -31,5 +31,18 @@ export function falls(a, b, narrow) {
   h += `<line x1="${L - 5}" x2="${L - 5}" y1="${T}" y2="${H - B}" stroke="#efe7d6" opacity=".5"/>`; const step = [0.5, 1, 2, 5, 10, 20, 50, 100].find((k) => tm / k <= 5) ?? 200, base = H - B + 6; h += `<line x1="${L}" x2="${f(x(tm))}" y1="${base}" y2="${base}" stroke="#efe7d6" opacity=".5"/>`; for (let t = 0; t <= tm; t += step) h += `<line x1="${f(x(t))}" x2="${f(x(t))}" y1="${base}" y2="${base + 4}" stroke="#efe7d6"/><text x="${f(x(t))}" y="${base + 18}" text-anchor="middle">${t}</text>`; h += `<text x="${L}" y="${base + 34}" class="q">µs, on Earth’s clock</text>`;
   let ya = y(end(a)[1]) + 4, yb = y(end(b)[1]) + 4; if (Math.abs(ya - yb) < 15 && Math.abs(x(end(a)[0]) - x(end(b)[0])) < 46) { const m = (ya + yb) / 2, up = ya <= yb ? 1 : -1; ya = m - 7.5 * up; yb = m + 7.5 * up; }
   for (const [p, c, n, Y] of [[b, '#ff9ddf', 'them', yb], [a, '#ffc06a', 'you', ya]]) if (p.length) h += `${line(p, c)}<circle cx="${f(x(end(p)[0]))}" cy="${f(y(end(p)[1]))}" r="3" fill="${c}"/><text x="${f(x(end(p)[0]) + 8)}" y="${f(Y)}" style="fill:${c};opacity:1">${n}</text>`;
+  s.innerHTML = h; return s;
+}
+
+/** The whole idea in one line: nothing much happens until you are nearly at
+ *  light speed, and then everything does. `g` is the last run's best. */
+export function stretch(g, narrow) {
+  const NS = 'http://www.w3.org/2000/svg', W = narrow ? 350 : 480, H = narrow ? 196 : 220, L = 34, R = 14, T = 16, B = 46, s = document.createElementNS(NS, 'svg'), top = Math.max(5, (g || 0) * 1.12), v = (q) => Math.sqrt(1 - 1 / (q * q)), x = (b) => L + b * (W - L - R), y = (q) => H - B - ((q - 1) / (top - 1)) * (H - T - B), base = H - B + 7;
+  s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'plot'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `How much longer you live against speed${g ? `; your last run reached ${f(g)} times` : ''}`);
+  let d = ''; for (let i = 0; i <= 90; i++) { const q = 1 + (top - 1) * (i / 90) ** 2.2; d += `${i ? 'L' : 'M'}${f(x(v(q)))} ${f(y(q))}`; }
+  let h = `<path d="${d}" fill="none" stroke="#efe7d6" stroke-width="1.6"/><line x1="${L}" x2="${f(x(1))}" y1="${base}" y2="${base}" stroke="#efe7d6" opacity=".5"/>`;
+  for (const [b, t, a] of [[0, '0', 'start'], [0.5, '50%', 'middle'], [1, '100%', 'end']]) h += `<line x1="${f(x(b))}" x2="${f(x(b))}" y1="${base}" y2="${base + 4}" stroke="#efe7d6"/><text x="${f(x(b))}" y="${base + 19}" text-anchor="${a}">${t}</text>`;
+  h += `<text x="${f(x(1))}" y="${base + 36}" text-anchor="end">of light speed</text><text x="${L - 6}" y="${f(y(1) + 4)}" text-anchor="end">1×</text>`; if (!g) h += `<text x="${L - 6}" y="${f(y(top) + 4)}" text-anchor="end">${top}×</text>`;
+  h += `<text x="${L}" y="${T + 8}">how much longer you live,</text><text x="${L}" y="${T + 25}">seen from Earth</text>`; if (g) { const X = x(v(g)), Y = y(g); h += `<circle cx="${f(X)}" cy="${f(Y)}" r="4" fill="#ffc06a"/><text x="${f(X - 11)}" y="${f(Math.max(Y + 5, T + 50))}" text-anchor="end" style="fill:#ffc06a;opacity:1">your last run, ${f(g)}×</text>`; }
   s.innerHTML = h; return s;
 }

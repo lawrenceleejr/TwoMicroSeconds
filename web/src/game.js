@@ -52,7 +52,7 @@ export class Game {
   }
   /** Restart is instant: same hands, new dice. */
   begin(duel = null) {
-    if (this.playing) this.pack.forEach((p) => this.#log(p)); // walking away still counts
+    this.#walk();
     this.audio.start(); this.duel = duel; this.#blank(); const tier = duel ? 0 : this.meta.d.tier; this.lives = duel && rng(duel.seed ^ 0x5bd1e995); this.prevBest = this.meta.d.best; this.seed = duel?.seed ?? this.seedFn(); this.state = 'birth'; this.t = 0; this.viewS = -150; this.scale.snap(1); const easy = duel ? null : LEARNING[this.meta.d.lesson]; this.shower = easy?.shower ?? siblings(this.seed); this.fall = new Fall({ tier, bonus: TIERS[tier].gamma, immortal: true, push: easy?.push ?? 1, start: easy?.start ?? 0 }); this.pace = clamp(Math.sqrt(this.fall.rate / 61), 1, 1.9); this.world.load(this.seed, this.pace, this); if (easy) this.world.list = this.world.list.filter((e) => e.k !== 'sibling'); this.fall.s = 0;
     this.pack = []; this.lead = this.pool[0].m; this.lead.pos.set(0, 0, 0); this.birth.k = 0; this.birth.pos.set(-34, 46, -170); this.beat = 0; this.dir.to('birth', 0.5, ease.outCubic); this.ui.birth(this.meta.view(tier)); this.audio.mode('fall'); this.lift = 0; this.pulse = 0; this.audio.rewind(); this.audio.play('streak'); this.first = !this.meta.d.seenIntro; this.meta.d.runs++; this.lessons = new Lessons(this.meta.d.facts, this.meta.d.runs, this.first ? 9.5 : 2.5);
   }
@@ -176,7 +176,7 @@ export class Game {
   #counted(q) {
     this.#finish(q.kind); this.state = 'counted'; this.met = q; this.after = q.kind === 'cms' ? 6.5 * 4.5 / 0.35 : this.fall.rate; this.orbitDir = this.x > 0 ? -1 : 1; this.orbitT = 3.6; this.orbitBack = 2.2; this.dir.to('orbit', 0.6, ease.inOut); this.flashW = 0.35; this.wantPhoto = { caption: q.label, in: 2.1 }; this.audio.play('counted');
   }
-  #counting(dt, raw) { this.t += raw; this.after = damp(this.after, 0, 4.5, raw); this.viewS += this.after * raw * 0.35; if (this.t > 3.7 && this.state === 'counted') { this.state = 'receipt'; if (this.duel) return this.onDuel?.(); this.summary(); this.ui.explain(this.met.kind, this, true, 3); } }
+  #counting(dt, raw) { this.t += raw; this.after = damp(this.after, 0, 4.5, raw); this.viewS += this.after * raw * 0.35; if (this.t > 3.7 && this.state === 'counted') { this.state = 'receipt'; this.summary(); if (this.duel) return this.onDuel?.(); this.ui.explain(this.met.kind, this, true, 3); } }
   /** Everyone still alive is logged; what they would have lived is unbiased. */
   #finish(how) { if (this.duel) this.meta.d.runs = Math.max(this.meta.d.runs, 1); const L = this.lead, c = this.pack.find((p) => p.m === L).clock; this.trip = { us: c.age, lab: c.lab }; this.pack.forEach((p) => { this.#log(p); p.m.mood = 'joy'; }); this.t = 0; this.ended = how; this.homeS = this.viewS; this.#endChain(this.chain.break()); this.meta.d.seenIntro = true; this.meta.save(); this.audio.mode('home'); this.ui.hush(); }
   #ghosts(p, y) { // the products: an electron and two neutrinos carry on
@@ -193,10 +193,12 @@ export class Game {
     }
     this.state = 'decay'; this.t = 0; this.after = this.fall.rate; const run = this.chain.break(); this.#endChain(run); this.ui.lived(p.clock.life, run, this.lastPay); this.ended = 'decay'; this.lead = p.m; this.dir.to('decay', 0.9, ease.outCubic); this.ui.hush();
   }
-  #decayed(dt) { this.t += dt; this.after = damp(this.after, 0, 5.5, dt); this.viewS += this.after * dt; this.graveX.z = 0; if (this.t > 1.9 && this.state === 'decay') { this.state = 'receipt'; if (this.duel) return this.onDuel?.(); const sum = this.summary(), k = this.#lesson(); this.meta.d.seenIntro = true; this.meta.save(); if (k) this.ui.explain(k, this, true); else this.ui.receipt(sum); } }
+  #decayed(dt) { this.t += dt; this.after = damp(this.after, 0, 5.5, dt); this.viewS += this.after * dt; this.graveX.z = 0; if (this.t > 1.9 && this.state === 'decay') { this.state = 'receipt'; const sum = this.summary(); if (this.duel) return this.onDuel?.(); const k = this.#lesson(); this.meta.d.seenIntro = true; this.meta.save(); if (k) this.ui.explain(k, this, true); else this.ui.receipt(sum); } }
   /** The life worth talking about: your longest, on both clocks. */
   life() { const b = this.log?.length ? this.log.reduce((a, q) => (q.us > a.us ? q : a)) : { us: 2.2, lab: 2.2 * this.fall.gamma }; return { ...b, g: b.lab / b.us }; }
-  quit() { if (this.playing || this.state === 'birth') { this.pack.forEach((p) => this.playing && this.#log(p)); this.toTitle(); } else this.toTitle(); }
+  quit() { this.#walk(); this.toTitle(); }
+  /** Walking away still counts. */
+  #walk() { if (!this.playing) return; this.pack.forEach((p) => this.#log(p)); this.summary(); }
   #discover() {
     this.#finish('lz'); this.state = 'discover'; this.omg = this.meta.isMax; if (this.omg && !this.meta.d.discovered) { this.meta.d.discovered = true; this.meta.save(); } this.orbitDir = 1; this.orbitT = 3.6; this.orbitBack = 1.7; this.dir.to('orbit', 0.7, ease.inOut); this.flashW = 0.5; this.beat = 0; this.wantPhoto = { caption: 'LZ', in: 2.2 };
     this.dur = this.omg ? 27 : 20;
@@ -208,9 +210,13 @@ export class Game {
     if (t > this.dur && this.state === 'discover') { this.state = 'receipt'; if (this.news) this.summary(), this.ui.explain('lz', this, true, 20); else this.ui.receipt(this.summary()); }
   }
   summary() {
-    const f = this.fall, us = this.log.reduce((a, b) => a + b.us, 0), best = this.log.reduce((a, b) => (b.us > a.us ? b : a), { us: 0, lab: 0 }), d = ended(this.ended, f.s), prev = this.prevBest, record = f.s > prev;
+    const f = this.fall, best = this.log.reduce((a, b) => (b.us > a.us ? b : a), { us: 0, lab: 0 }), prev = this.prevBest, record = f.s > prev;
     if (record) { this.meta.d.best = Math.max(this.meta.d.best, f.s); this.meta.save(); }
-    return { log: this.log, total: us, best, peak: f.peak, bonus: f.bonus, s: f.s, deepest: this.deepest, tasks: this.tasks, sparks: this.runSparks, bank: this.meta.d.sparks, chain: this.chain.best, photos: this.photos, trip: this.trip ?? best, lz: this.ended === 'lz', met: this.met && EXPERIMENTS[this.met.kind].name, shop: this.meta.open, lives: this.meta.d.lives, prev, record, d };
+    const t = this.tasks, trip = this.trip ?? best; this.album = this.photos;
+    this.meta.d.last = { log: this.log.map((q) => ({ ...q })), peak: f.peak, s: f.s, deepest: this.deepest?.label ?? null, done: t.count, of: t.total, sparks: this.runSparks, chain: this.chain.best, trip: { ...trip }, lz: this.ended === 'lz', met: this.met ? EXPERIMENTS[this.met.kind].name : null, best: record && prev > 0 }; this.meta.save(); return this.recall();
+  }
+  /** Your last run, whenever you ask, even after closing the page. */
+  recall() { const r = this.meta.d.last; return r && { ...r, photos: this.album ?? [], shop: this.meta.open, lives: this.meta.d.lives };
   }
 
   // ------------------------------------------------------------ one frame ----

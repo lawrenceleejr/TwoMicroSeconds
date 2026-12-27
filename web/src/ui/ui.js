@@ -3,13 +3,14 @@
 import './style.css';
 import * as THREE from 'three';
 import { MARKS, S, altitudeKm, depthM, railFrac, strataAt } from '../core/atmos.js';
-import { Chain, SPEED, beta, betaDigits, gammaOf, percent, survival } from '../core/physics.js';
+import { Chain, SPEED, beta, betaDigits, gammaOf, percent, shownGamma, survival } from '../core/physics.js';
 import { TASKS, TIERS, mean } from '../core/meta.js';
-import { FACTS, INVENTED, readTime, tell } from '../core/facts.js';
+import { FACTS, INVENTED, readTime } from '../core/facts.js';
 import { COURSE, ENCOUNTERS, EXPERIMENTS, LESSONS } from '../core/experiments.js';
 import { drawing } from './drawings.js';
+import { badge } from './badges.js';
 import { sat } from '../core/math.js';
-import { falls, lifetimes } from './plot.js';
+import { falls, lifetimes, stretch } from './plot.js';
 
 const $ = (q) => document.querySelector(q), NS = 'http://www.w3.org/2000/svg';
 const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
@@ -33,10 +34,10 @@ export class UI {
   #show(k) { this.stack = []; for (const p of [...PAGES, 'hud']) this.e[p].hidden = p !== k; }
   /** A page on top of a page. `back` returns to the one beneath. */
   #open(k) { const from = PAGES.find((p) => !this.e[p].hidden); if (from !== k) this.stack.push(from); PAGES.forEach((p) => { this.e[p].hidden = p !== k; }); this.e[k].scrollTop = 0; }
-  back() { const k = this.stack.pop(); PAGES.forEach((p) => { this.e[p].hidden = p !== k; }); }
+  back() { const k = this.stack.pop(); if (k === 'exp') return this.explain(...this.ending); PAGES.forEach((p) => { this.e[p].hidden = p !== k; }); }
   #clear() { this.t = {}; for (const k of ['card', 'say', 'hint', 'notes', 'epi', 'fact']) { this.e[k].innerHTML = ''; } this.e.card.className = ''; this.e.say.className = ''; this.e.photo.hidden = true; this.wordsL.forEach((w) => w.e.remove()); this.wordsL = []; }
 
-  title(meta) { this.#clear(); this.#show('title'); const t = meta.view(meta.d.tier); $('#b-origin').innerHTML = t.name; $('#b-origin').hidden = !meta.open; this.how(); this.sparks(meta.d.sparks); }
+  title(meta) { this.#clear(); this.#show('title'); const t = meta.view(meta.d.tier); $('#b-origin').innerHTML = t.name; $('#b-origin').hidden = !meta.open; $('#b-last').hidden = !meta.d.last; this.how(); this.sparks(meta.d.sparks); }
   how(touch = matchMedia('(pointer:coarse)').matches) { $('#how').textContent = touch ? 'hold ← → · tap to zap' : '← → · space to zap'; this.isTouch = touch; }
   birth(t) { this.#clear(); this.#show('hud'); this.e.hud.style.visibility = 'hidden'; this.#note('say', t.name, t.energy, 'org', 2.1); }
   #note(k, h, p, cls, sec) { const e = this.e[k]; if (k === 'say' && !/det|org/.test(cls)) this.e.card.innerHTML = ''; e.className = cls || ''; e.innerHTML = ''; if (h) e.append(el(k === 'card' ? 'h2' : 'b', '', h)); if (p) e.append(el('p', '', p)); this.#after(k, sec, () => { e.classList.add('out'); this.#after(k, 0.6, () => { e.innerHTML = ''; e.className = ''; }); }); }
@@ -102,14 +103,15 @@ export class UI {
     const L = omg ? [['you were the<br>Oh-My-God particle.'], ['Utah, 1991. 3×10²⁰ eV.'], [life], ['nobody knows where it came from.']] : [['LZ', 'big'], [life], ['? ? ?', 'big']];
     const step = omg ? 4.6 : 4; L.forEach(([t, c], i) => this.#after('ep' + i, 0.3 + i * step, () => { const e = this.e.epi; e.innerHTML = ''; const p = el('p', c || '', t); e.append(p); this.#after('epo', step - 0.55, () => p.classList.add('out')); }));
   }
-  receipt(r) {
-    this.#clear(); this.#show('receipt'); const e = this.e.receipt, km = (s) => (s < S.GROUND ? `${altitudeKm(s).toFixed(1)} km up` : `${whole(depthM(s))} m down`), n = r.log.length; e.innerHTML = '';
+  /** The numbers of a run: at its end, or later on top of another page. */
+  receipt(r, later) {
+    if (later) this.#open('receipt'); else { this.#clear(); this.#show('receipt'); } this.e.receipt.classList.toggle('later', !!later); const e = this.e.receipt, km = (s) => (s < S.GROUND ? `${altitudeKm(s).toFixed(1)} km up` : `${whole(depthM(s))} m down`), n = r.log.length; e.innerHTML = '';
     const left = el('div'), right = el('div');
-    left.append(el('h2', '', r.lz ? 'LZ' : r.met ?? 'poof.'), el('p', 'lede', `Moving clocks run slow. ${r.lz || r.met ? 'The fall took' : 'Your longest life was'} ${r.trip.us.toFixed(1)} µs to you, ${r.trip.lab.toFixed(1)} µs on Earth.`));
+    left.append(el('h2', '', later ? 'last run' : r.lz ? 'LZ' : r.met ?? 'poof.'), el('p', 'lede', `Moving clocks run slow. ${r.lz || r.met ? 'The fall took' : 'Your longest life was'} ${r.trip.us.toFixed(1)} µs to you, ${r.trip.lab.toFixed(1)} µs on Earth.`));
     const dl = el('dl'), row = (k, v) => dl.append(el('dt', '', k), el('dd', '', v));
-    row('depth', `${km(r.s)}${r.record && r.prev ? ' <em>best</em>' : ''}`); row(r.log.length > 1 ? 'lifetimes' : 'lifetime', r.log.map((q) => q.us.toFixed(1)).join(' · ') + ' µs'); row('top speed', `${percent(beta(r.peak), this.digits)}% of light speed`); if (r.deepest) row('detector', r.deepest.label); row('best chain', `${r.chain} hit${r.chain === 1 ? '' : 's'} in a row`); row('to-do', `${r.tasks.count} of ${r.tasks.total}${r.tasks.perfect ? ' <em>A++</em>' : ''}`); row('sparks', `+${r.sparks} ✦`); left.append(dl);
-    const rw = el('p', 'row'); rw.append(this.#btn('again', 'again', 'go'), ...(r.shop ? [this.#btn('shop', 'origins', 'ln')] : []), this.#btn('physics', 'physics', 'ln'), this.#btn('home', 'title', 'ln')); left.append(rw);
-    right.append(lifetimes(r.lives, r.log.map((q) => q.us), mean(r.lives))); if (r.photos.length) { const p = el('div', 'pics'); r.photos.slice(-3).forEach((q) => { const f = el('figure'); f.append(q.c, el('figcaption', '', q.caption)); p.append(f); }); right.append(p); } e.append(left, right); e.scrollTop = 0;
+    row('depth', `${km(r.s)}${r.best ? ' <em>best</em>' : ''}`); row(r.log.length > 1 ? 'lifetimes' : 'lifetime', r.log.map((q) => q.us.toFixed(1)).join(' · ') + ' µs'); row('top speed', `${percent(beta(r.peak), betaDigits(r.peak))}% of light speed`); if (r.deepest) row('detector', r.deepest); row('best chain', `${r.chain} hit${r.chain === 1 ? '' : 's'} in a row`); row('to-do', `${r.done} of ${r.of}${r.done === r.of ? ' <em>A++</em>' : ''}`); row('sparks', `+${r.sparks} ✦`); left.append(dl);
+    const rw = el('p', 'row'); if (later) rw.append(this.#btn('back', 'back', 'go'), this.#btn('physics', 'physics', 'ln')); else rw.append(this.#btn('again', 'again', 'go'), ...(r.shop ? [this.#btn('shop', 'origins', 'ln')] : []), this.#btn('physics', 'physics', 'ln'), this.#btn('home', 'title', 'ln')); left.append(rw);
+    right.append(lifetimes(r.lives, r.log.map((q) => q.us), mean(r.lives), later ? 'last run' : undefined)); if (r.photos.length) { const p = el('div', 'pics'); r.photos.slice(-3).forEach((q) => { const f = el('figure'); f.append(q.c, el('figcaption', '', q.caption)); p.append(f); }); right.append(p); } e.append(left, right); e.scrollTop = 0;
   }
   #btn(a, t, c) { const b = el('button', c, t); b.dataset.act = a; return b; }
   shop(meta, back) {
@@ -117,16 +119,18 @@ export class UI {
     TIERS.forEach((_, i) => { const t = meta.view(i), li = el('li', [i <= d.owned ? 'own' : 'lock', i === d.tier ? 'eq' : '', i === d.owned + 1 ? 'next' : ''].join(' ')); if (i === d.owned + 1) li.classList.remove('lock'); const b = this.#btn('tier', `<span class="m"></span><span class="n">${t.name}</span><span class="e">${i <= d.owned ? t.energy : `${t.cost} ✦`}</span>`, ''); b.dataset.i = i; li.append(b); ol.append(li); });
     const r = el('p', 'row'); r.append(this.#btn('again', 'fall', 'go'), this.#btn('home', 'back', 'ln')); e.append(ol, r); if (!fresh) { [...e.children].forEach((c) => { c.style.animation = 'none'; }); e.scrollTop = top; }
   }
-  /** Everything you have been told so far, to read at your own pace. */
+  /** One badge for each thing explained, lit once you've earned it, and the
+   *  one curve the game is about. */
   physics(g) {
-    this.#open('physics');
-    const e = this.e.physics, ul = el('ul'); e.innerHTML = ''; Object.keys(FACTS).filter((k) => k in g.meta.d.facts).forEach((k) => ul.append(el('li', '', tell(k, g.frameOfMind)))); ul.append(el('li', 'inv', INVENTED)); const r = el('p', 'row'); r.append(this.#btn('back', 'back', 'go')); const all = { ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS }; [...COURSE.slice(0, g.meta.d.lesson), ...Object.keys(ENCOUNTERS).filter((k) => g.meta.d.hits[k] === 2), ...Object.keys(EXPERIMENTS).filter((k) => g.meta.d.met[k])].forEach((k) => { const b = this.#btn('detector', all[k].name, 'ln'); b.dataset.k = k; r.append(b); }); e.append(el('h2', '', 'physics'), ul, r); e.scrollTop = 0;
+    this.#open('physics'); const e = this.e.physics, d = g.meta.d, all = { ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS }, found = (k) => (LESSONS[k] ? COURSE.indexOf(k) < d.lesson : ENCOUNTERS[k] ? d.hits[k] === 2 : !!d.met[k]), left = el('div'), right = el('div'), ul = el('ul'), r = el('p', 'row'); e.innerHTML = '';
+    for (const k in all) { const y = found(k), b = this.#btn('detector', '', ''), li = el('li'); b.dataset.k = k; b.disabled = !y; b.append(badge(k, y), el('span', '', y ? all[k].name : '?')); if (!y) b.setAttribute('aria-label', 'not found yet'); li.append(b); ul.append(li); }
+    r.append(this.#btn('back', 'back', 'go')); left.append(el('h2', '', 'physics'), ul); right.append(stretch(d.last && shownGamma(d.last.peak), innerWidth < 760), el('p', 'inv', INVENTED), r); e.append(left, right); e.scrollTop = 0;
   }
   /** A detector: what it is for, what it saw of you, what it has found. */
   explain(kind, g, end, won) {
-    const lab = EXPERIMENTS[kind], x = lab ?? LESSONS[kind] ?? ENCOUNTERS[kind], life = g.life(), e = this.e.exp, left = el('div'), r = el('p', 'row'); e.classList.toggle('lesson', !lab); if (end) { this.#clear(); this.#show('exp'); } else this.#open('exp'); e.innerHTML = '';
+    const lab = EXPERIMENTS[kind], x = lab ?? LESSONS[kind] ?? ENCOUNTERS[kind], life = g.life(), e = this.e.exp, left = el('div'), r = el('p', 'row'); e.classList.toggle('lesson', !lab); if (end) { this.ending = [kind, g, end, won]; this.#clear(); this.#show('exp'); left.append(badge(kind)); } else this.#open('exp'); e.innerHTML = '';
     left.append(el('h2', '', x.name), ...(x.where ? [el('p', 'sub', x.where)] : []), ...x.text.map((t) => el('p', '', typeof t === 'function' ? t(life) : t))); if (won && kind !== 'lz') left.append(el('p', 'inv', 'Next time you’ll fly straight through.'));
-    if (end) r.append(this.#btn('again', 'again', 'go'), this.#btn('run', 'this run', 'ln'), this.#btn('home', 'title', 'ln'), won ? el('em', '', `+${won} sparks`) : ''); else r.append(this.#btn('back', 'back', 'go')); left.append(r); e.append(left, drawing(kind, life)); e.scrollTop = 0;
+    if (end) r.append(this.#btn('again', 'again', 'go'), this.#btn('run', 'this run', 'ln'), this.#btn('physics', 'physics', 'ln'), this.#btn('home', 'title', 'ln'), won ? el('em', '', `+${won} sparks`) : ''); else r.append(this.#btn('back', 'back', 'go')); left.append(r); e.append(left, drawing(kind, life)); e.scrollTop = 0;
   }
   /** Every page of a race. The code is the only thing on it that shouts. */
   race(r) {
@@ -149,6 +153,6 @@ export class UI {
   confirm(on) { const a = this.e.ask; a.innerHTML = ''; if (!on) return void a.append(this.#btn('reset', 'start from scratch', 'ln')); a.append(el('span', '', 'Erase your sparks, origins, detectors and log?'), this.#btn('erase', 'erase', 'ln warn'), this.#btn('keep', 'keep', 'ln')); }
   deny(i) { const li = this.e.shop.querySelectorAll('li')[i]; if (li) { li.classList.remove('no'); void li.offsetWidth; li.classList.add('no'); } }
   shopClosed() { delete this.e.shop.dataset.open; }
-  pause(on, g) { this.stack = []; for (const k of ['physics', 'exp', 'settings']) this.e[k].hidden = true; this.e.pause.hidden = !on; $('#pause h2').textContent = g.duel ? 'still falling' : 'paused'; $('#ui').classList.toggle('held', on); if (!on) return; const G = g.fall.gamma; $('#gam').innerHTML = `<b>gamma ${G.toFixed(2)}</b><br>Seen from Earth, your time is ${G.toFixed(1)}× stretched.<br>Seen by you, Earth is ${G.toFixed(1)}× squashed.`; const l = this.e.list; l.innerHTML = ''; TASKS.filter((t) => t.id !== 'detected').forEach((t) => { l.append(el('li', g.tasks.done.has(t.id) ? 'done' : '', t.text)); }); this.opts(g.meta.d); }
+  pause(on, g) { this.stack = []; for (const k of ['physics', 'exp', 'settings', 'receipt']) this.e[k].hidden = true; $('#b-last2').hidden = !g.meta.d.last; this.e.pause.hidden = !on; $('#pause h2').textContent = g.duel ? 'still falling' : 'paused'; $('#ui').classList.toggle('held', on); if (!on) return; const G = g.fall.gamma; $('#gam').innerHTML = `<b>gamma ${G.toFixed(2)}</b><br>Seen from Earth, your time is ${G.toFixed(1)}× stretched.<br>Seen by you, Earth is ${G.toFixed(1)}× squashed.`; const l = this.e.list; l.innerHTML = ''; TASKS.filter((t) => t.id !== 'detected').forEach((t) => { l.append(el('li', g.tasks.done.has(t.id) ? 'done' : '', t.text)); }); this.opts(g.meta.d); }
   opts(d) { $('#b-mute').textContent = d.muted ? 'sound off' : 'sound on'; $('#b-calm').textContent = d.calm ? 'motion: calm' : 'motion: full'; for (const k of ['music', 'sound']) { const r = $('#v-' + k); r.value = d[k] * 100; r.style.setProperty('--v', `${d[k] * 100}%`); } }
 }

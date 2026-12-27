@@ -29,8 +29,8 @@ const act = {
   shop: () => { if (game.state === 'title' || game.state === 'receipt') { audio.start(); audio.play('ui'); ui.shop(meta); } },
   tier: (i) => { const r = meta.choose(i); audio.play(r === 'buy' ? 'buy' : r === 'deny' ? 'deny' : 'ui'); if (r === 'deny') ui.deny(i); else { if (r === 'buy') { game.flashW = 0.3; } ui.shop(meta); } },
 };
-act.again = act.start; act.physics = () => { audio.play('ui'); ui.physics(game); }; act.back = () => { audio.play('ui'); ui.back(); };
-act.detector = (_, k) => { audio.play('ui'); ui.explain(k, game); }; act.run = () => { audio.play('ui'); ui.receipt(game.summary()); };
+act.again = act.start; act.physics = () => { audio.start(); audio.play('ui'); ui.physics(game); }; act.back = () => { audio.play('ui'); ui.back(); };
+act.detector = (_, k) => { audio.play('ui'); ui.explain(k, game); }; act.run = () => { audio.play('ui'); ui.receipt(game.recall()); }; act.last = () => { audio.start(); audio.play('ui'); ui.receipt(game.recall(), true); };
 act.race = () => { audio.start(); audio.play('ui'); race.menu(); }; act.host = () => { audio.play('ui'); race.host(); };
 act.invite = async (_, k, b) => { const url = `${location.origin}${location.pathname}?race=${race.code}`; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); b.textContent = 'link copied'; } } catch (e) { if (e.name !== 'AbortError') b.textContent = 'couldn’t copy'; } };
 document.getElementById('ui').addEventListener('submit', (e) => { e.preventDefault(); audio.start(); document.activeElement?.blur?.(); race.join(document.getElementById('code').value); });
@@ -43,7 +43,7 @@ const on = (id, f) => document.getElementById(id).addEventListener('click', f); 
 const toggle = () => setPause(document.getElementById('pause').hidden);
 const mute = () => { meta.d.muted = !meta.d.muted; meta.save(); audio.mute(meta.d.muted); ui.opts(meta.d); }; on('b-mute', mute); on('b-calm', () => { meta.d.calm = !meta.d.calm; game.dir.calm = meta.d.calm; meta.save(); ui.opts(meta.d); });
 const full = () => { try { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch { /* not allowed here */ } }; on('b-full', full); if (!document.fullscreenEnabled) document.getElementById('b-full').hidden = true;
-const idle = () => game.state === 'title' || (game.state === 'receipt');
+const idle = () => !ui.stack.length && (game.state === 'title' || game.state === 'receipt');
 Object.assign(input.on, { zap: () => { if (idle()) { if (input.used !== 'touch' && input.used !== 'mouse') act.start(); } else if (!game.paused) game.zap(); }, go: () => { if (idle()) act.start(); else if (game.paused || !document.getElementById('pause').hidden) setPause(false); else game.skip(); }, list: () => toggle(), pause: () => { if (race.on && !race.running) act.home(); else if (ui.stack.length) act.back(); else if (!document.getElementById('shop').hidden) act.home(); else toggle(); }, again: () => { if (game.state !== 'title') act.start(); }, shop: () => { if (meta.open && !race.on) act.shop(); }, mute, full });
 canvas.addEventListener('pointerdown', () => audio.resume()); addEventListener('keydown', () => audio.resume());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!race.running) setPause(true); audio.suspend(); } else audio.resume(); });

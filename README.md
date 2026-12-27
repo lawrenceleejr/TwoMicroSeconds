@@ -55,10 +55,12 @@ link. Both get the same sky and the same lifetimes, and nobody can pause. The
 other muon falls in pink. Whoever gets deeper wins; if both reach LZ, the
 earlier one on Earth's clock.
 
-There is no game server. The phones talk directly (WebRTC), introduced by
-[PeerJS](https://peerjs.com)'s free public broker. A direct link lets each phone
-see the other's network address. If two phones can't connect, put them on the
-same Wi-Fi.
+There is no game server. Messages go through three free public relays at once
+(MQTT, over the same kind of connection as a web page), so it works on phone
+networks that won't let two phones reach each other, and neither phone learns
+the other's address. All they carry is positions and a random code. Leave the
+game to send the code and it reconnects when you come back. CI races two
+machines on two networks whenever this changes (`web/tools/far.mjs`).
 
 The music is yours too. Runs of dots are pickups, in time, into something worth
 hitting; hit it and the next four bars start on that beat with another
@@ -75,8 +77,9 @@ The first time you hit a satellite, a storm or an airplane, that run ends with
 what cosmic rays have to do with it, and the next lesson waits a run.
 
 As you fall, the game explains the physics one sentence at a time, when it
-happens. *physics* on the pause and end screens keeps everything you've been
-told, every detector you've met, and what the game made up. The words live in
+happens. *physics*, on every menu, has a badge for each thing explained: lit
+once you've earned it, a dim outline until then. *last run* keeps the numbers of
+your latest run, even after you close the page. The words live in
 `web/src/core/facts.js` and `experiments.js`.
 
 On iPhone the game plays over whatever you're already listening to, and the

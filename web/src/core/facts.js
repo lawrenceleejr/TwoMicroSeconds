@@ -39,7 +39,7 @@ export const FACTS = {
   cms: '100 m under France. Cosmic muons like you lined up its sensors.',
   lz: '10 tonnes of liquid xenon, waiting for dark matter.',
 };
-export const INVENTED = 'Made up: the boosts, the distances, and starting at 100 km. Most real muons start near 15 km, and LZ is 1.5 km down.';
+export const INVENTED = 'Made up: the boosts, the distances, and starting at 100 km. Most real muons start near 15 km.';
 /** What you touched, and what it is about. */
 export const ABOUT = { satellite: 'satellite', 'solar wind': 'wind', cave: 'cave', oil: 'oil', aurora: 'aurora', radio: 'radio', 'shooting star': 'star', noctilucent: 'noctilucent', 'gigantic jet': 'jet', balloon: 'balloon', ozone: 'ozone', airplane: 'airplane', lightning: 'storm', tomb: 'tomb', tunnel: 'tunnel', lead: 'lead' };
 export const tell = (id, ctx) => (typeof FACTS[id] === 'function' ? FACTS[id](ctx) : FACTS[id]);
