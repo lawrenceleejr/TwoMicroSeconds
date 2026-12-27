@@ -11,7 +11,7 @@ const col = (c) => { if (typeof c !== 'string') return c; if (!colorCache.has(c)
 
 export class Particles {
   constructor(n = 900) {
-    this.n = n; this.i = 0; this.live = [];
+    this.n = n; this.i = 0; this.live = []; this.behind = 12; // how far past the camera's muon they are kept
     for (let i = 0; i < n; i++) this.live.push({ life: 0 });
     const g = quad(); this.A = new Float32Array(n * 4); this.B = new Float32Array(n * 4); this.C = new Float32Array(n * 4);
     for (const [k, a] of [['iA', this.A], ['iB', this.B], ['iC', this.C]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, 4).setUsage(THREE.DynamicDrawUsage));
@@ -48,7 +48,7 @@ export class Particles {
     for (const p of this.live) {
       if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0) continue;
       const e = Math.exp(-p.drag * dt); p.vx *= e; p.vs *= e; p.vy = p.vy * e - p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.s += p.vs * dt; p.size += p.grow * dt; p.rot += p.spin * dt;
-      const z = s - p.s; if (z > 12) { p.life = 0; continue; }
+      const z = s - p.s; if (z > this.behind) { p.life = 0; continue; }
       const t = p.life / p.max, f = p.shape === 2 ? t * t : Math.min(1, t * 2.2), o = j * 4;
       A[o] = p.x; A[o + 1] = p.y; A[o + 2] = z; A[o + 3] = Math.max(p.size, 0);
       if (p.shape === 3) { B[o] = p.rot; B[o + 1] = p.rot * 0.7; B[o + 2] = p.rot * 1.3; } else { B[o] = p.vx * 0.12; B[o + 1] = p.vy * 0.12; B[o + 2] = -p.vs * 0.12; }

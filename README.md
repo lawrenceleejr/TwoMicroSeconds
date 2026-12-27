@@ -78,7 +78,8 @@ what cosmic rays have to do with it, and the next lesson waits a run.
 
 Every run opens with where you came from: a proton hits a molecule of air, the
 wreckage showers down, pions turn into muons, and the game tells you how many it
-made. Tap to skip it. Real showers are far bigger.
+made. The camera watches from the side, then tilts to follow you down. Tap to
+skip it. Real showers are far bigger.
 
 As you fall, the game explains the physics one sentence at a time, when it
 happens. *physics*, on every menu, has a badge for each thing explained: lit

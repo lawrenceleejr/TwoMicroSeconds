@@ -12,6 +12,9 @@ const tmp = V(), look = V(), right = V();
 
 export const YOU = { body: lin('#ffd98a'), rim: lin('#ff9d1e') }, KIN = { body: lin('#aaa6d8'), rim: lin('#6d78d8') };
 
+/** Which way is up for a face: the camera's idea of it. */
+export const FACE_UP = new THREE.Vector3(0, 1, 0);
+
 export class Muon {
   constructor({ radius = 0.62, color = '#fff3dc', rim = '#ffc06a', seed = 0 } = {}) {
     this.r = radius; this.seed = seed; this.pos = V(); this.group = new THREE.Group();
@@ -87,7 +90,7 @@ export class Muon {
     this.brow.step(dt, this.worry * 0.75 - this.focus * 0.45); this.wide.step(dt, 1 + 0.12 * this.worry);
     const u = this.u;
     look.subVectors(camPos, this.group.getWorldPosition(tmp)).normalize();
-    right.set(0, 1, 0).cross(look).normalize(); const up = tmp.crossVectors(look, right);
+    right.copy(FACE_UP).cross(look).normalize(); const up = tmp.crossVectors(look, right);
     const lean = Math.sin(t * 1.1 + this.seed) * 0.05 - steer * 0.22;
     u.uFace.value.copy(look).addScaledVector(right, this.gx.x).addScaledVector(up, this.gy.x).normalize();
     u.uRight.value.copy(right).addScaledVector(up, lean); u.uRight.value.addScaledVector(u.uFace.value, -u.uRight.value.dot(u.uFace.value)).normalize();

@@ -2,12 +2,12 @@
 // would like to be; the director owns the only real camera, blends between
 // live shots on authored curves, and layers operator motion on top.
 import * as THREE from 'three';
-import { BIRTH, PLANE } from '../actors/shower.js';
+import { BIRTH } from '../actors/shower.js';
 import { Spring, clamp, damp, ease, lerp, noise1, sat, smooth, DEG, TAU } from '../core/math.js';
 
-const pose = () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), fov: 50, roll: 0, dof: 0, focus: 10 });
+const pose = () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), fov: 50, roll: 0, dof: 0, focus: 10, up: new THREE.Vector3(0, 1, 0) });
 const mix = (o, a, b, k) => {
-  o.p.lerpVectors(a.p, b.p, k); o.t.lerpVectors(a.t, b.t, k);
+  o.p.lerpVectors(a.p, b.p, k); o.t.lerpVectors(a.t, b.t, k); o.up.lerpVectors(a.up, b.up, k).normalize();
   for (const f of ['fov', 'roll', 'dof', 'focus']) o[f] = lerp(a[f], b[f], k); return o;
 };
 const copy = (o, a) => mix(o, a, a, 0);
@@ -38,7 +38,7 @@ export class Director {
     const c = this.cam, t = this.t, sh = this.trauma ** 2, hand = this.calm ? 0.25 : 1;
     c.position.copy(o.p); c.position.z += this.kickZ.x;
     c.position.x += noise1(t * 0.42, 1) * 0.10 * hand; c.position.y += noise1(t * 0.35, 2) * 0.09 * hand;
-    c.up.set(0, 1, 0); c.lookAt(o.t);
+    c.up.copy(o.up); c.lookAt(o.t);
     c.rotateX((noise1(t * 0.5, 3) * 0.0045 * hand) + noise1(t * 21, 4) * 0.032 * sh);
     c.rotateY((noise1(t * 0.46, 5) * 0.0045 * hand) + noise1(t * 23, 6) * 0.032 * sh);
     c.rotateZ(o.roll + this.kickRoll.x + noise1(t * 0.3, 7) * 0.006 * hand + noise1(t * 19, 8) * 0.05 * sh);
@@ -60,11 +60,13 @@ export function shotList(d) {
     o.p.set(Math.sin(a) * r, 0.35 + Math.sin(t * 0.13) * 0.25, Math.cos(a) * r);
     o.t.set(tall ? -0.25 : -2.15, tall ? -1.95 : 0.5, -1.2); o.fov = 42; o.roll = -0.055 + Math.sin(t * 0.09) * 0.02; o.dof = 0.45; o.focus = r;
   });
-  // From far enough back to see the whole thing happen: hold on the molecule,
-  // then follow what comes out of it down.
+  // One long tilt. Pull back and look level, so the fall runs down the picture;
+  // follow it down; then keep tilting until you are looking along it, from
+  // behind. phi is the angle above the fall: a quarter turn is side-on.
   d.add('birth', (o, g) => {
-    const t = g.t, a = smooth(0, BIRTH.TURN, t), b = smooth(BIRTH.HIT, BIRTH.FIRST + 0.3, t);
-    o.p.set(lerp(-9, 7, a), lerp(9, -1, b), PLANE + lerp(82, 60, a) * lerp(1, 0.84, sat(g.aspect - 0.5))); o.t.set(0, lerp(11, 0.5, b), PLANE); o.fov = 50; o.roll = lerp(-0.05, 0.03, a); o.focus = 70; o.dof = 0;
+    const t = g.t, far = lerp(82, 60, smooth(0, BIRTH.TURN, t)) * lerp(1, 0.84, sat(g.aspect - 0.5)), a = smooth(0, 1.75, t), b = smooth(BIRTH.HIT, BIRTH.FIRST + 0.3, t), c = smooth(BIRTH.TURN, BIRTH.END, t), END = -0.0765;
+    const phi = lerp(a * Math.PI / 2, END, c), dist = lerp(lerp(6, far, a), 9.4, c), y = lerp(lerp(0.5, 0, a), 2.28, c), z = lerp(lerp(-1, g.shape.z0 + lerp(11, 0.5, b), a), 0, c), sin = Math.sin(phi), cos = Math.cos(phi);
+    o.p.set(lerp(-7, 5, smooth(0.6, BIRTH.TURN, t)) * a * (1 - c), y - sin * dist, z + cos * dist); o.t.set(0, y + sin * 18, z - cos * 18); o.up.set(0, cos, sin); o.fov = lerp(50, 55, c); o.roll = lerp(-0.05, 0.03, smooth(0, BIRTH.TURN, t)) * a * (1 - c); o.focus = 70; o.dof = 0;
   });
   d.add('chase', (o, g, t, dt) => {
     const m = g.lead.pos, sp = g.speedF, un = g.under;
