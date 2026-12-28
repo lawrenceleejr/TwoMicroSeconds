@@ -1,7 +1,7 @@
 // Plays the built game in headless Chromium and fails if anything is wrong:
 // real clicks, keys and touches first, then every beat of a run on a fixed
 // clock, then both endings. Screenshots go to --out.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
@@ -91,6 +91,14 @@ async function director(name, view) {
   assert.deepEqual(bad, []); await page.close();
 }
 
+/** No text ever lands on other text: whole falls and every page, at the sizes
+ *  phones really have once the browser has taken its bars. */
+const clash = readFileSync(new URL('./clash.js', import.meta.url), 'utf8');
+async function words(w, h, job) {
+  const { page, bad, shot } = await open('?test&scale=0.1', { viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }); await page.evaluate(clash); await page.evaluate(() => still());
+  for (const [f, ...a] of job) { const hits = await page.evaluate(([f, a]) => window[f](...a), [f, a]); if (hits.length) await shot(`words-${w}x${h}`); assert.deepEqual(hits, [], `${w}x${h} ${f} ${a}`); } assert.deepEqual(bad, []); await page.close();
+}
+const FALLS = [['fly', 0, 42], ['fly', 5, 7], ['fly', 3, 11, {}]];
 /** The camera never teleports, except on an authored cut. */
 async function dolly() {
   const { page } = await open('?test&scale=0.1', { viewport: { width: 320, height: 180 } });
@@ -109,7 +117,7 @@ async function race() {
   await B.page.click('[data-act=race]'); await B.page.fill('#code', 'BBBB' === code ? 'CCCC' : 'BBBB'); await B.page.keyboard.press('Enter'); await B.page.waitForSelector('#race.menu .note'); await B.page.click('#code'); await B.page.keyboard.type(code.toLowerCase()); await B.page.keyboard.press('Enter'); await B.page.waitForTimeout(100); await pump(); await B.page.waitForSelector('#race.ready'); await A.page.waitForSelector('#race.ready');
   await B.page.click('#race .go'); await pump(); await A.page.waitForSelector('#race .note'); await A.page.waitForTimeout(900); await A.shot('race-03-ready'); await A.page.click('#race .go'); await pump(); await A.page.waitForTimeout(500);
   await both(395); const dice = (q) => q.page.evaluate(() => [__game.game.seed, __game.game.pack.map((p) => p.clock.life), __game.game.world.list.map((e) => [e.k, e.s | 0, e.x])]); assert.deepEqual(await dice(A), await dice(B), 'both phones must have the same sky and the same lifetimes'); assert.equal(await A.page.evaluate(() => __game.game.state), 'fall');
-  for (const q of [A, B]) await q.page.evaluate(() => { __game.game.pack.forEach((p) => { p.clock.life = 9; }); }); await B.page.evaluate(() => { __game.game.fall.s += 60; }); await both(60); await A.page.waitForTimeout(400); await A.shot('race-04-chasing'); assert.ok(await A.page.isVisible('#foeat')); assert.match(await A.page.textContent('#foeat'), /ahead/); assert.match(await B.page.textContent('#foeat'), /behind/);
+  for (const q of [A, B]) await q.page.evaluate(() => { __game.game.pack.forEach((p) => { p.clock.life = 9; }); }); await B.page.evaluate(() => { __game.game.fall.s += 60; }); await both(60); await A.page.waitForTimeout(400); await A.shot('race-04-chasing'); await A.page.evaluate(clash); { const all = []; for (let i = 0; i < 12; i++) { await both(12); all.push(...await A.page.evaluate(() => clash())); } assert.deepEqual(all, [], 'racing'); } assert.ok(await A.page.isVisible('#foeat')); assert.match(await A.page.textContent('#foeat'), /ahead/); assert.match(await B.page.textContent('#foeat'), /behind/);
   await A.page.click('#b-pause'); const s0 = await A.page.evaluate(() => __game.game.s); await both(24); assert.ok(await A.page.evaluate(() => __game.game.s) > s0, 'nobody can stop a race'); await A.page.click('#b-resume');
   const drop = (q) => q.page.evaluate(() => { __game.game.pack.forEach((p) => { p.clock.life = p.clock.age + 0.001; }); }); for (let i = 0; i < 5; i++) { await drop(A); await both(12); } await both(420); await A.page.waitForSelector('#race.result'); await A.page.waitForTimeout(900); await A.shot('race-05-waiting'); assert.match(await A.page.textContent('#race'), /still falling/);
   for (let i = 0; i < 5; i++) { await drop(B); await both(12); } await both(420); for (const [q, w] of [[A, 'they won'], [B, 'you won']]) assert.equal(await q.page.textContent('#race h2'), w); await A.page.waitForTimeout(1000); await A.shot('race-06-lost'); await B.shot('race-07-won');
@@ -138,9 +146,9 @@ async function wire() {
   await B.page.evaluate(() => { __game.act.home(); }); await A.page.waitForFunction(() => __game.race.gone, null, { timeout: 5000 }); assert.deepEqual([...A.bad, ...B.bad, ...C.bad], []); await Promise.all([A, B, C].map((q) => q.page.close()));
 }
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : "";
-const all = [['person, desktop', () => person('desk', wide)], ['person, phone', () => person('phone', phone, true)], ['director, wide', () => director('wide', wide)], ['director, tall', () => director('tall', phone)], ['camera', dolly], ['race', race], ['wire', wire]].filter(([n]) => n.includes(only));
+const all = [['person, desktop', () => person('desk', wide)], ['person, phone', () => person('phone', phone, true)], ['director, wide', () => director('wide', wide)], ['director, tall', () => director('tall', phone)], ['words, falls', () => Promise.all([words(393, 698, FALLS), words(375, 553, FALLS), words(734, 343, FALLS)])], ['words, more falls', () => Promise.all([words(320, 568, FALLS), words(1280, 720, FALLS), words(820, 1080, [['fly', 6, 21]])])], ['words, pages', () => Promise.all([[393, 698], [320, 568], [734, 343]].map(([w, h]) => words(w, h, [['leaf']])))], ['camera', dolly], ['race', race], ['wire', wire]].filter(([n]) => n.includes(only));
 // The people run on the real clock, so they go first: the others would starve
 // them of the one software GPU on a small machine.
 // So does the wire, which goes last. Never more than three pages at once:
 // a machine with no graphics card can't draw more than that in time.
-const res = []; for (const f of [(n) => n.startsWith('person'), (n) => n.startsWith('director'), (n) => !/^(person|director|wire)/.test(n), (n) => n === 'wire']) res.push(...(await Promise.allSettled(all.filter(([n]) => f(n)).map(([, g]) => g())))); await browser.close(); let ok = true; res.forEach((r, i) => { console.log(r.status === 'fulfilled' ? 'ok  ' : 'FAIL', all[i][0], r.reason?.stack?.slice(0, 1200) || ''); ok &&= r.status === 'fulfilled'; }); process.exit(ok ? 0 : 1);
+const res = []; for (const f of [(n) => n.startsWith('person'), (n) => n.startsWith('director'), (n) => n === 'words, falls', (n) => n === 'words, more falls', (n) => n === 'words, pages', (n) => n === 'camera' || n === 'race', (n) => n === 'wire']) res.push(...(await Promise.allSettled(all.filter(([n]) => f(n)).map(([, g]) => g())))); await browser.close(); let ok = true; res.forEach((r, i) => { console.log(r.status === 'fulfilled' ? 'ok  ' : 'FAIL', all[i][0], r.reason?.stack?.slice(0, 1200) || ''); ok &&= r.status === 'fulfilled'; }); process.exit(ok ? 0 : 1);

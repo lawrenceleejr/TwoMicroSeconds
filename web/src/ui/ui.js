@@ -35,7 +35,7 @@ export class UI {
   /** One message at a time. An announcement beats a fact, and on a small screen
    *  either beats the to-do list. Whatever waits is paused, not lost. */
   #turns() {
-    const say = !!this.e.say.firstChild, fact = !!this.e.fact.firstChild, wait = this.wait = { fact: say, notes: this.tight && (say || fact), card: this.short && fact }, k = `${say ? 1 : 0}${fact ? 1 : 0}`; if (this.turn === k) return;
+    const say = !!this.e.say.firstChild, fact = !!this.e.fact.firstChild, wait = this.wait = { fact: say, notes: this.tight && (say || fact), card: this.short && (say || fact) }, k = `${say ? 1 : 0}${fact ? 1 : 0}`; if (this.turn === k) return;
     this.turn = k; $('#ui').classList.toggle('saying', say); $('#ui').classList.toggle('telling', fact); this.boxT = 0;
   }
   #tick(dt) { this.#turns(); for (const k in this.t) { if (this.wait[k]) continue; const o = this.t[k]; o.s -= dt; if (o.s <= 0) { delete this.t[k]; o.f(); } } }
@@ -87,9 +87,9 @@ export class UI {
     this.wordsL = this.wordsL.filter((w) => { w.t += dt; if (w.t > 1.15) w.e.remove(); return w.t <= 1.15; });
     // Newest first: it gets the spot, and older ones move up out of its way.
     for (let i = this.wordsL.length - 1; i >= 0; i--) {
-      const w = this.wordsL[i], k = w.t / 1.15; w.w ??= w.e.offsetWidth; w.s = Math.max(w.s, near); v3.set(w.x, w.y + k * 1.6, g.viewS - w.s).project(g.cam); const h = w.w / 2 + 6, X = Math.max(Math.min((v3.x * 0.5 + 0.5) * g.w, g.w - h), left + h); let lo = H * 0.4, hi = H - 150; for (const b of box) if (X + h > b.a && X - h < b.b) { if (b.low) hi = Math.min(hi, b.c - 34); else lo = Math.max(lo, b.d + 6); }
+      const w = this.wordsL[i], k = w.t / 1.15; w.w ??= w.e.offsetWidth; w.s = Math.max(w.s, near); v3.set(w.x, w.y + k * 1.6, g.viewS - w.s).project(g.cam); const p = 1 + 0.5 * Math.exp(-w.t * 9) * Math.cos(w.t * 22), h = (w.w / 2) * Math.max(p, 1) + 6, X = Math.max(Math.min((v3.x * 0.5 + 0.5) * g.w, g.w - h), left + h); let lo = H * 0.4, hi = H - 150; for (const b of box) if (X + h > b.a && X - h < b.b) { if (b.low) hi = Math.min(hi, b.c - 34); else lo = Math.max(lo, b.d + 6); }
       let Y = Math.min(Math.max((0.5 - v3.y * 0.5) * H, lo), hi); for (let n = 0; n < 6; n++) { const q = put.find((q) => X + h > q.a && X - h < q.b && Y + 29 > q.c && Y < q.d); if (!q) break; Y = q.c - 30; } const fits = Y >= lo - 1; if (fits) put.push({ a: X - h, b: X + h, c: Y, d: Y + 29 });
-      const p = 1 + 0.5 * Math.exp(-w.t * 9) * Math.cos(w.t * 22); w.e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%) scale(${p.toFixed(3)})`; w.e.style.opacity = fits ? sat((1 - k) * 3) * sat(w.t * 20) : 0;
+      w.e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%) scale(${p.toFixed(3)})`; w.e.style.opacity = fits ? sat((1 - k) * 3) * sat(w.t * 20) : 0;
     }
   }
   /** A change of energy and what caused it. One cause at a time: its changes add
@@ -106,7 +106,7 @@ export class UI {
     this.sp.setAttribute('d', this.trace.map((q, i) => `${i ? 'L' : 'M'}${x(i)} ${y(q)}`).join('')); this.sc.setAttribute('cx', 150); this.sc.setAttribute('cy', y(this.trace[n - 1])); this.sl.setAttribute('y1', y0); this.sl.setAttribute('y2', y0);
   }
   /** Which one is you: said at the start, and again whenever it changes. */
-  #you(g) { const e = this.e.you, k = g.playing ? sat(g.youT * 2.5) : 0; if (this.youK !== k) { this.youK = k; e.style.opacity = k; } if (!k) { this.youAt = null; return; } v3.copy(g.lead.pos); v3.y += 1.5; v3.project(g.cam); const x = Math.min(Math.max((v3.x * 0.5 + 0.5) * g.w, 26), g.w - 26); let y = (0.5 - v3.y * 0.5) * g.cssH; for (const b of this.#boxes(g, 0)) if (!b.low && x + 26 > b.a && x - 26 < b.b) y = Math.max(y, b.d + 56); this.youAt = { a: x - 26, b: x + 26, c: y - 54, d: y }; e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
+  #you(g) { const e = this.e.you, k = g.playing ? sat(g.youT * 2.5) : 0; if (this.youK !== k) { this.youK = k; e.style.opacity = k; } if (!k) { this.youAt = null; return; } v3.copy(g.lead.pos); v3.y += 1.5; v3.project(g.cam); const x = Math.min(Math.max((v3.x * 0.5 + 0.5) * g.w, this.tall ? this.gutter + 44 : 26), g.w - 26); let y = (0.5 - v3.y * 0.5) * g.cssH; for (const b of this.#boxes(g, 0)) if (!b.low && x + 26 > b.a && x - 26 < b.b) y = Math.max(y, b.d + 56); this.youAt = { a: x - 26, b: x + 26, c: y - 54, d: y }; e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
   /** The other one: named where they are, and marked on the scale. */
   #foe(g) {
     const e = this.e.foe, r = g.rival, z = g.foeZ, on = z != null && z < -2.5; if (e.hidden === on) e.hidden = !on; if (on) { v3.copy(g.foe.m.pos); v3.y += 1.3; v3.project(g.cam); e.style.transform = `translate(${((v3.x * 0.5 + 0.5) * g.w).toFixed(1)}px,${((0.5 - v3.y * 0.5) * g.cssH).toFixed(1)}px)`; }
@@ -123,7 +123,7 @@ export class UI {
     this.e.alt.style.top = `calc(${this.e.rule.getBoundingClientRect ? (this.ruleTop ??= this.e.rule.getBoundingClientRect().top) : 0}px + ${(railFrac(s) * this.H).toFixed(1)}px)`;
     // How far down your energy would take you, if nothing else happened.
     const far = g.fall.reach, fy = railFrac(far) * this.H, gap = fy - railFrac(s) * this.H; set('far', far > S.LZ ? '' : fy.toFixed(1), (v) => { this.e.reach.hidden = !v; this.e.reach.style.top = `calc(${this.ruleTop}px + ${v}px)`; }); const room = this.tall ? 21 : 15, shut = gap < room || (this.foeY != null && Math.abs(fy - this.foeY) < room + 6); set('faro', shut ? 0 : 1, (v) => { this.e.reach.style.opacity = v; });
-    for (const m of this.marks) { const off = Math.abs(m.y - railFrac(s) * this.H) < 15 || (far < S.LZ && !shut && Math.abs(m.y - fy) < (this.tall ? 18 : 12)) || (this.foeY != null && Math.abs(m.y - this.foeY) < (this.tall ? 20 : 14)); if (m.off !== off) { m.off = off; m.e.style.opacity = off ? 0 : ''; } }
+    for (const m of this.marks) { const off = Math.abs(m.y - railFrac(s) * this.H) < 18 || (far < S.LZ && !shut && Math.abs(m.y - fy) < (this.tall ? 18 : 12)) || (this.foeY != null && Math.abs(m.y - this.foeY) < (this.tall ? 20 : 14)); if (m.off !== off) { m.off = off; m.e.style.opacity = off ? 0 : ''; } }
     
   }
   resized() { this.medal.fit(); this.#shape(); this.ruleTop = this.railX = undefined; if (!this.e.hud.hidden) this.#rule(); }
