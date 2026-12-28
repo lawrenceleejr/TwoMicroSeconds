@@ -88,7 +88,7 @@ function wimp() {
 /** The two hours before, to scale. Both muons and the flash are from the paper. */
 function flash() {
   const x = (m) => 24 + (m + 127) / 127 * 316, Y = 158, F = x(0); let h = line(x(-127), Y, F, Y, 'thin') + `<line class="dash" x1="${f(F + 16)}" y1="${Y}" x2="432" y2="${Y}"/>`;
-  for (const [m, t, s, k] of [[-127, '127 min before', 'a muon in the xenon', 46], [-41, '41 min before', 'a muon in the tank around it', 46]]) h += line(x(m), Y - k, x(m), Y + k, 'you') + text(x(m) - (m < -100 ? 4 : 0), Y + k + 20, t, '', m < -100 ? 'start' : 'middle') + text(x(m) - (m < -100 ? 4 : 0), Y + k + 36, s, 'dim', m < -100 ? 'start' : 'middle');
+  for (const [m, t, s, k] of [[-127, '127 min before', 'a muon', 46], [-41, '41 min before', 'the last muon', 46]]) h += line(x(m), Y - k, x(m), Y + k, 'you') + text(x(m) - (m < -100 ? 4 : 0), Y + k + 20, t, '', m < -100 ? 'start' : 'middle') + text(x(m) - (m < -100 ? 4 : 0), Y + k + 36, s, 'dim', m < -100 ? 'start' : 'middle');
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; h += line(F + Math.cos(a) * 8, Y + Math.sin(a) * 8, F + Math.cos(a) * 14, Y + Math.sin(a) * 14, 'light'); }
   return h + dot(F, Y, 3.6, 'lit') + text(F, Y - 42, '21:22:39', 'blue', 'middle') + text(F, Y - 26, 'one flash', 'blue', 'middle') + text(432, Y - 12, '?', 'gold', 'end');
 }

@@ -112,7 +112,7 @@ export class Cosmos {
     for (const m of [this.stars, this.disc, this.halo, this.eye]) u(m, 'px').value = U.uH.value * 0.5 / Math.tan(cam.fov * Math.PI / 360) * (m === this.stars ? 1 : 1);
     const blow = smooth(2.4, 5.4, t) * (1 - smooth(15, 16.8, t)), wu = this.wind.material.uniforms, at = ((t - 3.6) * 0.15 % 1 + 1) % 1, s = 62 * q; if (show(this.wind, blow > 0)) { wu.C.value.copy(F); wu.k.value = blow; wu.you.value = smooth(3.4, 4, t) * (1 - smooth(14.4, 15.4, t)); wu.T.value = t; wu.Z.value = ln * 0.16; wu.at.value = at; wu.s1.value = q; }
     // The flash, slowed down: a glimmer everywhere, then a glow where it was.
-    const er = (wide ? 30 : 34) * q, C = V(wide ? hw * 0.44 : 0, wide ? half * 0.10 : half * 0.24, -D), seen = smooth(K.DARK + 0.6, K.DARK + 2.4, t); if (show(this.eye, seen > 0)) {
+    const er = (wide ? 30 : 34) * q, C = V(wide ? hw * 0.44 : 0, wide ? half * 0.10 : half * 0.24, -D), seen = smooth(K.DARK + 0.6, K.DARK + 2.4, t) * (1 - smooth(K.END - 1.3, K.END - 0.1, t)); if (show(this.eye, seen > 0)) {
       const E = this.eye.material.uniforms, w = t - K.S2, s2 = w < 0 ? 0 : smooth(0, 0.12, w) * Math.exp(-Math.max(0, w - 0.12) * 1.5); this.eye.position.copy(C); this.eye.scale.setScalar(er); E.unit.value = er; E.k.value = seen; E.s1.value = t < K.S1 ? 0 : Math.exp(-(t - K.S1) * 7); E.s2.value = s2;
       this.blip.position.copy(E.at.value).multiplyScalar(er).applyQuaternion(this.eye.quaternion).add(C); this.blip.scale.setScalar(er * 0.5); u(this.blip).value = s2 * 1.1; this.blip.visible = s2 > 0.004;
     } else this.blip.visible = false;
