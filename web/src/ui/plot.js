@@ -40,16 +40,16 @@ export function falls(a, b, narrow) {
  *  Every step to the right is ten times closer to the speed of light. `g` is
  *  the last run's best. */
 export function stretch(g, narrow) {
-  const NS = 'http://www.w3.org/2000/svg', W = narrow ? 350 : 480, H = narrow ? 216 : 240, L = 6, R = 14, T = 20, B = 46, s = document.createElementNS(NS, 'svg'), short = (b) => -Math.log10(1 - b), gam = (n) => { const b = 1 - 10 ** -n; return 1 / Math.sqrt((1 - b) * (1 + b)); };
+  const NS = 'http://www.w3.org/2000/svg', W = narrow ? 350 : 480, H = narrow ? 216 : 240, L = 6, R = 14, T = 28, B = 46, s = document.createElementNS(NS, 'svg'), gam = (n) => { const b = 1 - 10 ** -n; return 1 / Math.sqrt((1 - b) * (1 + b)); };
   const most = Math.max(5, Math.ceil(g ? Math.log10(g * g * (1 + beta(g))) + 0.15 : 0)), km = (q) => KM_PER_US * TAU_US * q * beta(q), x = (n) => L + ((n - 1) / (most - 1)) * (W - L - R), lo = Math.log10(km(gam(1))), hi = Math.log10(Math.max(km(gam(most)), 200)), y = (k) => H - B - ((Math.log10(k) - lo) / (hi - lo)) * (H - T - B), base = H - B + 7;
   s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'plot'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `How far an average muon gets before it decays, against its speed${g ? `; your last run lived ${times(g)} longer` : ''}`);
   let d = ''; for (let i = 0; i <= 60; i++) { const n = 1 + ((most - 1) * i) / 60; d += `${i ? 'L' : 'M'}${f(x(n))} ${f(y(km(gam(n))))}`; }
   let h = `<path d="${d}" fill="none" stroke="#efe7d6" stroke-width="1.6"/><line x1="${L}" x2="${f(x(most))}" y1="${base}" y2="${base}" stroke="#efe7d6" opacity=".5"/>`;
-  const every = most > 6 ? 2 : 1; for (let n = 1; n <= most; n += every) h += `<line x1="${f(x(n))}" x2="${f(x(n))}" y1="${base}" y2="${base + 4}" stroke="#efe7d6"/><text x="${f(x(n))}" y="${base + 19}" text-anchor="${n === 1 ? 'start' : n + every > most ? 'end' : 'middle'}">${n === 1 ? '90' : n === 2 ? '99' : `99.${'9'.repeat(n - 2)}`}${n === 1 ? '%' : ''}</text>`;
+  const every = most > (narrow ? 5 : 6) ? 2 : 1; for (let n = 1; n <= most; n += every) h += `<line x1="${f(x(n))}" x2="${f(x(n))}" y1="${base}" y2="${base + 4}" stroke="#efe7d6"/><text x="${f(x(n))}" y="${base + 19}" text-anchor="${n === 1 ? 'start' : n + every > most && n > most - 0.5 ? 'end' : 'middle'}">${n === 1 ? '90' : n === 2 ? '99' : `99.${'9'.repeat(n - 2)}`}${n === 1 ? '%' : ''}</text>`;
   h += `<text x="${f(x(most))}" y="${base + 36}" text-anchor="end">of light speed</text>`;
-  const sky = y(100), at = x(Math.log10((100 / (KM_PER_US * TAU_US)) ** 2 * 2)); h += `<line x1="${L}" x2="${f(x(most))}" y1="${f(sky)}" y2="${f(sky)}" stroke="#efe7d6" stroke-width=".8" stroke-dasharray="2 4" opacity=".7"/><text x="${L}" y="${f(sky - 7)}">the ground is 100 km away</text><text x="${f(Math.min(at, x(most) - 6) - 4)}" y="${f(sky + 19)}" text-anchor="end" class="q"></text>`;
-  h += `<text x="${f(x(1) + 4)}" y="${f(y(km(gam(1))) - 26)}">how far you’d get</text><text x="${f(x(1) + 4)}" y="${f(y(km(gam(1))) - 11)}">in an average life</text>`;
-  if (g > 2.4) { const X = x(Math.log10(g * g * (1 + beta(g)))), Y = y(km(g)), k = km(g); h += `<circle cx="${f(X)}" cy="${f(Y)}" r="4" fill="#ffc06a"/><text x="${f(Math.min(X + 8, W - R))}" y="${f(Y + 20)}" text-anchor="${X > W * 0.62 ? 'end' : 'start'}" style="fill:#ffc06a;opacity:1">your last run, ${k < 1000 ? Math.round(k) : (Math.round(k / 100) * 100).toLocaleString('en-US')} km</text>`; }
+  const sky = y(100); h += `<line x1="${L}" x2="${f(x(most))}" y1="${f(sky)}" y2="${f(sky)}" stroke="#efe7d6" stroke-width=".8" stroke-dasharray="2 4" opacity=".7"/><text x="${L}" y="${f(sky - 7)}">the ground is 100 km away</text>`;
+  const m = 1 + (most - 1) * 0.36; h += `<text x="${f(x(m) + 14)}" y="${f(y(km(gam(m))) + 14)}">how far you’d get</text><text x="${f(x(m) + 14)}" y="${f(y(km(gam(m))) + 30)}">in an average life</text>`;
+  if (g > 2.4) { const X = x(Math.log10(g * g * (1 + beta(g)))), Y = y(km(g)), k = km(g); h += `<circle cx="${f(X)}" cy="${f(Y)}" r="4" fill="#ffc06a"/><text x="${f(X + (X > W * 0.5 ? -9 : 0))}" y="${f(Y - 9)}" text-anchor="${X > W * 0.5 ? 'end' : 'start'}" style="fill:#ffc06a;opacity:1">your last run, ${k < 1000 ? Math.round(k) : (Math.round(k / 100) * 100).toLocaleString('en-US')} km</text>`; }
   s.innerHTML = h; return s;
 }
 

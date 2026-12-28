@@ -17,12 +17,12 @@ export const papers = (n) => `${n.toLocaleString('en-US')} paper${n === 1 ? '' :
  *  of someone who plays well, and the one after makes it routine. */
 export const TIERS = [
   { name: 'solar flare', energy: '10 GeV', muon: 3.7, gamma: 0, cost: 0 },
-  { name: 'red dwarf superflare', energy: '100 GeV', muon: 22, gamma: 1, cost: 40 },
-  { name: 'supernova shock front', energy: '10 TeV', muon: 60, gamma: 2.5, cost: 110 },
-  { name: 'pulsar wind nebula', energy: '1 PeV', muon: 160, gamma: 4, cost: 240 },
-  { name: 'magnetar flare', energy: '100 PeV', muon: 360, gamma: 6, cost: 420 },
-  { name: 'active galactic nucleus', energy: '10 EeV', muon: 1000, gamma: 9, cost: 700 },
-  { name: 'the Oh-My-God particle', energy: '320 EeV', muon: 1700, gamma: 14, cost: 1000 },
+  { name: 'red dwarf superflare', energy: '100 GeV', muon: 17, gamma: 1, cost: 60 },
+  { name: 'supernova shock front', energy: '10 TeV', muon: 60, gamma: 2.5, cost: 180 },
+  { name: 'pulsar wind nebula', energy: '1 PeV', muon: 160, gamma: 4, cost: 270 },
+  { name: 'magnetar flare', energy: '100 PeV', muon: 360, gamma: 6, cost: 430 },
+  { name: 'active galactic nucleus', energy: '10 EeV', muon: 1250, gamma: 9, cost: 560 },
+  { name: 'the Oh-My-God particle', energy: '320 EeV', muon: 1800, gamma: 14, cost: 750 },
 ];
 const blank = () => ({ papers: 0, tier: 0, owned: 0, discovered: false, seenIntro: false, lives: [], labs: [], best: 0, muted: false, calm: false, facts: {}, runs: 0, last: null, met: {}, hits: {}, lesson: 0, music: 0.8, sound: 0.8 });
 

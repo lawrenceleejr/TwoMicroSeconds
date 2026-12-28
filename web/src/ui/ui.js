@@ -48,7 +48,7 @@ export class UI {
     this.#after('pr3', 6.1, () => { const q = p('Nobody has been able to work out<br>what made it.'); this.#after('pr4', 3.3, () => q.classList.add('out')); });
   }
   /** What the collision made. It stays up into the first moments of play. */
-  born(n) { this.#note('say', `${n} muons`, 'came out of that collision, and you’re one of them', '', 2.6); }
+  born(n) { this.#note('say', `${n} muons`, 'came out of it, and you’re one of them', '', 2.6); }
   /** Names pinned to things in the opening. Each one is just text beside its thing. */
   #tags(g) { const T = g.state === 'birth' ? g.shape.tags : g.cosmos.tags, e = this.e.tags; if (this.tagN !== T) { this.tagN = T; e.innerHTML = ''; T.forEach((t) => e.append(el('span', t.cls || '', t.text))); } T.forEach((t, i) => { const c = e.children[i]; c.classList.toggle('on', t.on); if (!t.on && !(t.p.x || t.p.y)) return; v3.copy(t.p); if (!t.cls && !t.w) v3.applyMatrix4(g.shape.group.matrixWorld); v3.project(g.cam); if (t.on) c.classList.toggle('on', v3.y < 0.94); const x = Math.min((v3.x * 0.5 + 0.5) * g.w, g.w - c.offsetWidth - 10); c.style.transform = `translate(${x.toFixed(1)}px,${((0.5 - v3.y * 0.5) * g.cssH).toFixed(1)}px) translateY(-50%)`; }); }
   #note(k, h, p, cls, sec) { const e = this.e[k]; if (k === 'say' && !/det|org/.test(cls)) this.e.card.innerHTML = ''; e.className = cls || ''; e.innerHTML = ''; if (h) e.append(el(k === 'card' ? 'h2' : 'b', '', h)); if (p) e.append(el('p', '', p)); this.#after(k, sec, () => { e.classList.add('out'); this.#after(k, 0.6, () => { e.innerHTML = ''; e.className = ''; }); }); }
