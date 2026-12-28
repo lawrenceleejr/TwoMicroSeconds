@@ -298,7 +298,7 @@ export class Balloon extends Thing {
     } else { this.y = this.y0 + Math.sin(this.t * 0.8) * 0.5; this.b.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); }
   }
   touch(g) { this.zapped(g, true); }
-  zapped(g, hit) { if (this.used) return; this.used = true; this.fly = { t: 0 }; g.tasks.complete('balloon'); g.sfx('squeal'); g.reward(hit ? 55 : 40, 'balloon', this, { hit: 0.4 }); g.fx.burst(14, this.x, this.y, this.s, { speed: 14, colors: CONFETTI, shape: SHAPE.CHIP, size: 0.3, life: 1.2, fwd: g.fall.rate, glow: 0.9 }); }
+  zapped(g, hit) { if (this.used) return; this.used = true; this.fly = { t: 0 }; g.tasks.complete('balloon'); g.sfx('squeal'); g.reward(hit ? 55 : 40, 'balloon', this, { hit: 0.4 }); if (g.publish('balloon')) { g.ui.word('+1 paper', this.x, this.y + 4.2, this.s, 'gold'); g.lessons.cue('paper'); } g.fx.burst(14, this.x, this.y, this.s, { speed: 14, colors: CONFETTI, shape: SHAPE.CHIP, size: 0.3, life: 1.2, fwd: g.fall.rate, glow: 0.9 }); }
 }
 
 export class Ozone extends Thing {

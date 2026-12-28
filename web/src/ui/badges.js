@@ -14,6 +14,7 @@ const ART = {
   hawc: () => p('M14 24V48H50V24') + p('M31 25L20 47M31 25L46 47', 'c') + p('M29 11L35.5 53', 'y'),
   icecube: ice,
   cms: () => ring(20) + ring(14.5) + ring(8, 't') + p('M25 10C34 24 36 32 31 54', 'y'),
+  wimp: () => p('M9 22H55M9 32H55M9 42H55', 'b') + ring(13) + p('M5 27H46', 'y'),
   lz: () => p('M15 16H49V50H15Z', 't') + p('M22 22H42V44H22Z') + dot(32, 33, 3.2, 'b') + p('M28 9L36 55', 'y'),
 };
 export function badge(kind, found = true) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 64 64'); s.setAttribute('class', `badge${found ? '' : ' dim'}`); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ring(29.5, 'r') + ART[kind](); return s; }

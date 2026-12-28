@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Spring, damp, rng } from '../src/core/math.js';
-import { Chain, Clock, Fall, SECONDS_PER_US, TAU_US, beta, betaDigits, chainPay, drawLifetime, fallRate, gammaOf, percent, shownGamma, siblings, survival } from '../src/core/physics.js';
+import { Chain, Clock, Fall, SECONDS_PER_US, TAU_US, beta, betaDigits, drawLifetime, fallRate, gammaOf, percent, shownGamma, siblings, survival } from '../src/core/physics.js';
 import { compose } from '../src/world/score.js';
 import { SONG, degree } from '../src/audio/song.js';
 import { ABOUT, CORE, FACTS, Lessons, tell } from '../src/core/facts.js';
@@ -69,11 +69,12 @@ test('the shop, the mystery, and a corrupt save', () => {
   const mem = {}; const store = { getItem: (k) => mem[k], setItem: (k, v) => { mem[k] = v; } };
   const m = new Meta(store);
   assert.equal(m.choose(1), 'deny'); m.earn(TIERS[1].cost);
-  assert.equal(m.choose(2), 'deny'); assert.equal(m.choose(1), 'buy'); assert.equal(m.d.sparks, 0);
+  assert.equal(m.choose(2), 'deny'); assert.equal(m.choose(1), 'buy'); assert.equal(m.d.papers, 0);
   assert.equal(m.choose(0), 'equip'); assert.equal(new Meta(store).d.owned, 1);
   assert.equal(m.view(6).name, '? ? ?'); m.d.discovered = true; assert.match(m.view(6).name, /Oh-My-God/);
   mem['two-microseconds-v2'] = '{"sparks":"x","tier":99,"owned":2,"lives":[1,null,"a"]}';
-  const bad = new Meta(store); assert.equal(bad.d.sparks, 0); assert.equal(bad.d.tier, 2); assert.deepEqual(bad.d.lives, [1]);
+  const bad = new Meta(store); assert.equal(bad.d.papers, 0); assert.equal(bad.d.tier, 2); assert.deepEqual(bad.d.lives, [1]);
+  mem['two-microseconds-v2'] = '{"sparks":90,"owned":1}'; const old = new Meta(store); assert.deepEqual([old.d.papers, old.d.owned, 'sparks' in old.d], [90, 1, false]); old.save(); assert.equal(new Meta(store).d.papers, 90); // the old money, once
   mem['two-microseconds-v2'] = '{nope'; assert.equal(new Meta(store).d.tier, 0);
   assert.equal(new Meta(null).d.tier, 0);
 });
@@ -85,8 +86,8 @@ test('a perfect sheet is reachable', () => {
 });
 
 test('starting from scratch erases progress and keeps preferences', () => {
-  const box = {}, store = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }, m = new Meta(store); Object.assign(m.d, { sparks: 9, owned: 3, met: { hawc: 1 }, facts: { born: 1 }, lives: [1], muted: true, music: 0.3 }); m.reset();
-  const d = new Meta(store).d; assert.deepEqual([d.sparks, d.owned, d.met, d.facts, d.lives, d.muted, d.music], [0, 0, {}, {}, [], true, 0.3]);
+  const box = {}, store = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }, m = new Meta(store); Object.assign(m.d, { papers: 9, owned: 3, met: { hawc: 1 }, facts: { born: 1 }, lives: [1], muted: true, music: 0.3 }); m.reset();
+  const d = new Meta(store).d; assert.deepEqual([d.papers, d.owned, d.met, d.facts, d.lives, d.muted, d.music], [0, 0, {}, {}, [], true, 0.3]);
 });
 test('speed is a percentage of light speed and never rounds up to it', () => {
   assert.equal(percent(0.936, 4), '93.60'); assert.equal(percent(0.99999, 4), '99.99'); assert.equal(percent(beta(2), 4), '86.60');
@@ -96,7 +97,6 @@ test('chains grow, expire, pay out, and cap', () => {
   for (let i = 0; i < 30; i++) c.add();
   assert.equal(c.mult, 2); assert.ok(c.phased); assert.equal(c.step(1), 0);
   assert.equal(c.step(Chain.WINDOW), 30); assert.equal(c.n, 0); assert.equal(c.best, 30);
-  assert.deepEqual([3, 7, 14, 24].map(chainPay), [0, 1, 2, 3]);
 });
 
 test('the experiments are far apart, in the right order, at their true depths', () => {

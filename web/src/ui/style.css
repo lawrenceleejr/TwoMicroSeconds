@@ -42,7 +42,7 @@ b{font-weight:700}
 #rule{position:absolute;left:var(--l);top:max(20%,calc(var(--t) + 124px));height:62%;width:120px;overflow:visible}
 #rule line{stroke:var(--cream);stroke-width:1;opacity:.4}#rule text{transition:opacity .25s;fill:var(--cream);font:400 10px Mono;opacity:.62}
 #alt{position:absolute;left:calc(var(--l) + 9px);font-size:12px;font-weight:700;white-space:nowrap;transform:translateY(-50%)}#alt::before{content:'';position:absolute;left:-12px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:9px;background:var(--you)}
-#tr{position:absolute;top:var(--t);right:var(--r);display:flex;gap:12px;align-items:center;font-size:13px}#sparks.up{animation:tick .5s var(--back)}@keyframes tick{40%{transform:scale(1.35);color:var(--amber)}}
+#tr{position:absolute;top:var(--t);right:var(--r);display:flex;gap:12px;align-items:center;font-size:13px}#papers.up{animation:tick .5s var(--back)}@keyframes tick{40%{transform:scale(1.35);color:var(--amber)}}
 #b-pause{width:44px;height:44px;margin:-11px -12px 0 0;display:grid;place-items:center;font-size:12px;letter-spacing:.12em}
 .tri{display:inline-block;width:.86em;height:.74em;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%);margin-right:.42em}.tri.dn,.dn>.tri{clip-path:polygon(0 0,100% 0,50% 100%)}
 #speed{position:absolute;left:50%;top:calc(var(--t) - 4px);width:240px;margin-left:-120px;text-align:center;animation:fade .5s both}
@@ -70,12 +70,14 @@ b{font-weight:700}
 #photo{position:absolute;right:var(--r);bottom:calc(var(--b) + 22px);background:#f6f0e2;color:var(--ink);padding:8px 8px 0;width:178px;text-shadow:none;transform:rotate(3deg);animation:snap 3.2s var(--out) both;box-shadow:0 14px 40px rgba(10,5,25,.45)}
 #photo canvas,.pics canvas{display:block;width:100%}#photo figcaption,.pics figcaption{font:italic 420 16px/1 Fraun,Georgia,serif;padding:8px 2px 11px;text-align:center}
 @keyframes snap{0%{transform:translateY(60px) rotate(14deg) scale(.7);opacity:0}12%,80%{transform:rotate(3deg);opacity:1}100%{transform:translateY(34px) rotate(5deg);opacity:0}}
+#ruler{position:absolute;right:var(--r);bottom:calc(var(--b) + 14px);display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:12px;color:var(--cream);font-variant-numeric:tabular-nums}#ruler[hidden]{display:none}#ruler i{display:block;height:6px;border:solid var(--cream);border-width:0 1px 1px}
 #epi{position:absolute;left:max(7vw,var(--l));right:var(--r);bottom:18%;font:italic 400 clamp(25px,3.9vw,46px)/1.16 Fraun,Georgia,serif;max-width:21em;text-wrap:balance}#epi p{animation:rise 1.5s var(--out) both}#epi p.out{animation:away .8s ease-in both}#epi .big{font-size:1.55em;letter-spacing:.12em}
 
 /* paper-ish panels: no boxes, just type on the dimmed world */
 #receipt,#shop,#pause,#physics,#exp,#settings,#race{position:absolute;inset:0;padding:calc(var(--t) + 8px) var(--r) calc(var(--b) + 8px) var(--l);overflow-y:auto;pointer-events:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 #receipt{display:grid;grid-template-columns:minmax(260px,440px) minmax(280px,520px);gap:10px clamp(40px,8vw,130px);align-content:center;justify-content:center;max-width:1240px;margin:0 auto}
 #receipt h2{font-size:clamp(56px,8vw,104px);font-weight:360;line-height:.9}#receipt .lede{margin:18px 0 14px;color:var(--paper);max-width:34em}
+#say em{font-style:normal;color:var(--amber)}.tally{margin-top:16px;font-size:13px}.tally p{margin:0!important;font-size:13px!important}.tally b{font:italic 440 24px/1.1 Fraun,Georgia,serif;color:var(--amber);margin-right:2px}.tally dl{display:grid;grid-template-columns:auto 1fr;gap:3px 18px;margin:7px 0;font-variant-numeric:tabular-nums}.tally dt{color:var(--lilac)}.tally dd{display:flex;align-items:center;gap:7px}.tally svg{fill:var(--cream);opacity:.85;flex:none}.tally .sub{color:var(--lilac)}#shop .pays{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:12px;color:var(--lilac);margin-top:2px}#shop .pays b{font-weight:400;color:var(--cream)}
 #receipt dl{display:grid;grid-template-columns:auto 1fr;gap:3px 18px;font-size:13px}#receipt dt{color:var(--lilac)}#receipt dd{font-variant-numeric:tabular-nums}#receipt dd em{font-style:normal;color:var(--amber)}
 .lives{display:flex;gap:9px;align-items:flex-end;margin:2px 0 14px}.row{display:flex;gap:20px;align-items:center;flex-wrap:wrap}#receipt .row{margin-top:20px}
 .plot{width:100%;height:auto;overflow:visible;display:block}.plot text{fill:var(--cream);font:400 11px Mono}.plot .q{fill:var(--lilac)}.plot .h{stroke:var(--coral);fill:none}.plot .c{fill:var(--coral)}

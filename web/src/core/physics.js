@@ -91,8 +91,6 @@ export class Chain {
   }
   break() { const n = this.n; this.n = 0; this.t = 0; return n; }
 }
-/** Sparks paid out for a finished chain. */
-export const chainPay = (n) => (n >= 24 ? 3 : n >= 14 ? 2 : n >= 7 ? 1 : 0);
 
 /** One muon's own clock. Every member of a shower carries one, and they all
  *  tick at once; which stops first is luck. */

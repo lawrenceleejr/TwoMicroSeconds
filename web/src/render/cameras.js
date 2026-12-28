@@ -64,9 +64,11 @@ export function shotList(d) {
   // follow it down; then keep tilting until you are looking along it, from
   // behind. phi is the angle above the fall: a quarter turn is side-on.
   d.add('birth', (o, g) => {
-    const t = g.t, far = lerp(82, 60, smooth(0, BIRTH.TURN, t)) * lerp(1, 0.84, sat(g.aspect - 0.5)), a = smooth(0, 1.9, t), b = smooth(BIRTH.HIT, BIRTH.FIRST + 0.3, t), c = smooth(BIRTH.TURN, BIRTH.END, t), END = -0.0765;
-    const phi = lerp(a * Math.PI / 2, END, c), dist = lerp(lerp(6, far, a), 9.4, c), y = lerp(lerp(0.5, 0, a), 2.28, c), z = lerp(lerp(-1, g.shape.z0 + lerp(11, 0.5, b), a), 0, c), sin = Math.sin(phi), cos = Math.cos(phi);
-    o.p.set(lerp(-7, 5, smooth(0.6, BIRTH.TURN, t)) * a * (1 - c), y - sin * dist, z + cos * dist); o.t.set(0, y + sin * 18, z - cos * 18); o.up.set(0, cos, sin); o.fov = lerp(50, 55, c); o.roll = lerp(-0.05, 0.03, smooth(0, BIRTH.TURN, t)) * a * (1 - c); o.focus = 70; o.dof = 0;
+    const t = g.t, far = lerp(74, 45, smooth(0, BIRTH.FIRST + 0.3, t)) * lerp(1, 0.84, sat(g.aspect - 0.5)), a = smooth(0, 1.9, t), b = smooth(BIRTH.HIT, BIRTH.FIRST + 0.3, t), c = smooth(BIRTH.TURN, BIRTH.END, t), END = -0.0765;
+    const phi = lerp(a * (Math.PI / 2 - 0.70 * smooth(0.9, BIRTH.FIRST - 0.3, t)), END, c), dist = lerp(lerp(6, far, a), 9.4, c), y = lerp(lerp(0.5, 0, a), 2.28, c), z = lerp(lerp(-1, g.shape.z0 + lerp(11, 3, b), a), 0, c), sin = Math.sin(phi), cos = Math.cos(phi);
+    // It goes round the shower while it grows, so you see all sides of it, then comes in behind you.
+    const w = lerp(0.75, -0.75, smooth(0.5, BIRTH.TURN + 0.5, t)) * a * (1 - c), sw = Math.sin(w), cw = Math.cos(w), at = (r, h) => [r * sw, y - r * cw, z + h];
+    o.p.set(...at(sin * dist, cos * dist)); o.t.set(...at(-sin * 18, -cos * 18)); o.up.set(-cos * sw, cos * cw, sin); g.shape.u.uD.value = dist; o.fov = lerp(lerp(50, 58, b), 55, c); o.roll = lerp(-0.05, 0.03, smooth(0, BIRTH.TURN, t)) * a * (1 - c); o.focus = 70; o.dof = 0;
   });
   d.add('chase', (o, g, t, dt) => {
     const m = g.lead.pos, sp = g.speedF, un = g.under;

@@ -153,6 +153,8 @@ export class Audio {
       // Wreckage raining down, thicker as it goes; then one note per muon, climbing.
       case 'cascade': for (let k = 0; k < 20; k++) { const u = Math.sqrt(k / 20); this.key('harp', this.#deg(9 - Math.floor(u * 9) + (k % 3), 74), t + 0.08 + u * 1.15, { v: 0.09 + 0.05 * R(), bus: W, pan: Math.sin(k * 2.3) * 0.6 }); } this.hit('shaker', t + 0.1, { v: 0.2, rate: 0.7 }); break;
       case 'muon': this.key('glass', this.#deg(i + 1, 74), t, { v: 0.3, bus: W, pan: (i % 2 ? 0.3 : -0.3) }); this.key('piano', this.#deg(i + 1, 62), t, { v: 0.24, bus: W }); break;
+      case 'wind': for (let k = 0; k < 3; k++) this.hit('rise', t + k * 3.4, { v: 0.16, rate: 0.42 + k * 0.05, lp: 900, bus: W, pan: (k - 1) * 0.5 }); this.osc(hz(this.ch[0] - 12), t + 0.4, { v: 0.16, a: 2.5, d: 7 }); chime([0, 4, 2, 7, 5, 9], 0.14, 1.3, 'glass', 62); break;
+      case 'galaxy': this.osc(hz(this.ch[0] - 12), t, { v: 0.2, a: 2, d: 7 }); chime([0, 2, 4, 5, 7, 9, 11, 12, 14], 0.17, 0.33, 'glass', 62); chime([0, 4, 7], 0.3, 0.05, 'piano', 50); break;
       case 'streak': this.hit('rise', t + (o.after || 0), { v: 0.5, rate: 0.82 }); break;
       case 'star': this.hit('fall', t, { v: 0.3, rate: 0.7, hp: 700, bus: W }); chime([9, 7, 6, 4, 2], 0.13, 0.12, 'glass', 86); break;
       case 'squeal': this.osc(780, t, { type: 'sawtooth', v: 0.045, a: 0.03, d: 0.8, to: 300, lp: 2600, pan }); for (let k = 0; k < 11; k++) this.hit('shaker', t + k * 0.066, { v: 0.35 - k * 0.025, rate: 0.7 - k * 0.02, pan: Math.sin(k) * 0.5 }); break;

@@ -40,12 +40,16 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
   hail, dense ore, oil, lead walls (find the gap), and rock itself.
 - **Zap is a lasso.** It catches the nearest thing ahead and pulls you to it.
 - **Keep touching the sky.** Each catch plays the next note and multiplies the
-  push. Twelve in a row and debris can't touch you. Long chains pay sparks.
+  push. Twelve in a row and debris can't touch you.
 - **Ride** auroras, radio waves and mine tunnels from end to end.
 - **Detectors.** The first time you reach each one, it ends the run and explains
   itself: what it looks for, what it saw of you, what it has found. After that
   you fly through.
-- **Sparks** buy harder births. Rock slows you, so speed is what gets you deep.
+- **Papers.** Any instrument that measures you gets papers out of it, and the
+  deeper it is the more: a balloon 1, HAWC 3, CMS 8, IceCube 20, LZ 60. Papers
+  buy a more violent origin, and speed is what gets you deep.
+- **LZ** was buried to keep muons out. Reaching it raises a question, and the
+  camera goes a very long way out to ask it.
 - **R** starts again at once.
 
 ### race a friend

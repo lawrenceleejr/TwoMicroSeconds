@@ -12,10 +12,10 @@ import { ease, lerp, rng, sat, smooth } from '../core/math.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** Seconds: contact, the first muon, the turn into the chase, and play. */
 export const BIRTH = { HIT: 1.95, FIRST: 3.2, EACH: 0.17, TURN: 4.35, END: 6.05, DRIFT: 5 };
-const HIT = V(0, 15, 0), FROM = V(-21, 50, 8), R = 3.3, MAX = 420;
+const HIT = V(0, 15, 0), FROM = V(-21, 50, 8), R = 3.3, MAX = 720;
 const PION = lin('#c3b0ff'), LIGHT = lin('#7f9dff'), GHOST = lin('#8f86b8'), PROTON = lin('#fff0cf'), GOLD = lin('#ffc06a'), KIN = lin('#aaa6d8');
 // Where each muon starts: you in the middle, the others in the order of their seats.
-const SPOTS = [[0, -10.5], [-4.6, -8], [4.8, -9], [-8.6, -10.5], [8.8, -11.5], [2.6, -5]];
+const SPOTS = [[0, -10.5, 0], [-4.6, -8, 6], [4.8, -9, -7], [-8.6, -10.5, -4], [8.8, -11.5, 5], [2.6, -5, -9]];
 
 const ball = () => new THREE.ShaderMaterial({ uniforms: U,
   vertexShader: `${COMMON} varying vec3 n,w,c; void main(){ c=instanceColor; n=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal); vec4 W=modelMatrix*instanceMatrix*vec4(position,1.); w=W.xyz; gl_Position=projectionMatrix*viewMatrix*W; }`,
@@ -33,15 +33,19 @@ export class Shower {
     for (let i = 0; i < 17; i++) this.balls.setColorAt(i, i < 3 ? lin(['#ffe9bd', '#ffc27a', '#ffd9a0'][i]) : lin(i % 2 ? '#dfe6ff' : '#8fa3e8'));
     const q = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(1, 1); q.index = p.index; q.setAttribute('position', p.attributes.position);
     this.at = ['iA', 'iB', 'iC', 'iD'].map((k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); q.setAttribute(k, a); return a; });
-    this.u = { ...U, uT: { value: 0 }, uK: { value: 1 } };
+    this.u = { ...U, uT: { value: 0 }, uK: { value: 1 }, uD: { value: 60 } };
     this.lines = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: this.u,
       // A: start, when. B: end, how long. C: colour, half width. D: dashes, how much stays lit.
-      vertexShader: `attribute vec4 iA,iB,iC,iD; uniform float uT; varying vec2 v; varying vec3 c; varying float len,k,keep,dash,far;
+      vertexShader: `attribute vec4 iA,iB,iC,iD; uniform float uT,uD; varying vec2 v; varying vec3 c; varying float len,k,keep,dash,far;
         void main(){ k=clamp((uT-iA.w)/iB.w,0.,1.); vec4 a=modelViewMatrix*vec4(iA.xyz,1.), b=modelViewMatrix*vec4(mix(iA.xyz,iB.xyz,k),1.); vec2 d=b.xy/-b.z-a.xy/-a.z; d=length(d)>1e-6?normalize(d):vec2(0.,1.);
-          float u=position.y+.5; vec4 m=mix(a,b,u); float w=max(iC.w,.0011*-m.z)*step(1e-4,k); m.xy+=vec2(d.y,-d.x)*position.x*2.*w; v=vec2(position.x*2.,u); c=iC.rgb; len=length(b.xyz-a.xyz); float age=max(0.,uT-iA.w-iB.w); keep=mix(iD.y,1.,exp(-age*2.2)); dash=iD.x; far=smoothstep(3.,14.,-m.z); gl_Position=projectionMatrix*m; }`,
+          float u=position.y+.5; vec4 m=mix(a,b,u); float w=max(iC.w*mix(2.3,.7,smoothstep(-15.,13.,-m.z-uD)),.0008*-m.z)*step(1e-4,k); m.xy+=vec2(d.y,-d.x)*position.x*2.*w; v=vec2(position.x*2.,u); c=iC.rgb*mix(mix(vec3(1.6,1.45,1.25),vec3(.9),smoothstep(-15.,-1.,-m.z-uD)),vec3(.10,.11,.24),smoothstep(-3.,14.,-m.z-uD)); len=length(b.xyz-a.xyz); float age=max(0.,uT-iA.w-iB.w); keep=mix(iD.y,1.,exp(-age*2.2)); dash=iD.x; far=smoothstep(4.,24.,-m.z); gl_Position=projectionMatrix*m; }`,
       fragmentShader: `uniform float uK; varying vec2 v; varying vec3 c; varying float len,k,keep,dash,far;
-        void main(){ float x=(1.-v.y)*len, a=exp(-v.x*v.x*3.2)*(1.-v.x*v.x), tip=k<1.?exp(-x*.9):0.; a*=mix(1.,step(.5,fract(v.y*len*.8)),dash)*uK*far; gl_FragColor=vec4((c*keep*1.15+vec3(1.,.97,.9)*tip*1.6)*a,a*.5*keep); }` }));
+        void main(){ float x=(1.-v.y)*len, a=exp(-v.x*v.x*3.2)*(1.-v.x*v.x), tip=k<.999?exp(-x*.9):0.; a*=mix(1.,step(.5,fract(v.y*len*.8)),dash)*uK*far; gl_FragColor=vec4((c*keep*1.15+vec3(1.,.97,.9)*tip*1.6)*a,a*.5*keep); }` }));
     this.lines.frustumCulled = false; this.lines.renderOrder = 3; g.add(this.lines);
+    // The particles themselves, on the ends of the tracks they are drawing. Near ones are bigger.
+    this.heads = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, uniforms: this.u,
+      vertexShader: 'attribute vec4 iA,iB,iC,iD; uniform float uT,uD; varying vec2 v; varying vec3 c; void main(){ float k=clamp((uT-iA.w)/iB.w,0.,1.); vec4 m=modelViewMatrix*vec4(mix(iA.xyz,iB.xyz,k),1.); float on=step(1e-4,k)*(1.-smoothstep(0.,.5,uT-iA.w-iB.w))*(1.-iD.x); v=position.xy*2.; m.xy+=v*on*(.35+iC.w*3.2)*mix(1.9,.6,smoothstep(-15.,14.,-m.z-uD)); c=mix(iC.rgb,vec3(1.,.97,.92),.45)*mix(1.5,.18,smoothstep(-15.,14.,-m.z-uD)); gl_Position=projectionMatrix*m; }',
+      fragmentShader: 'uniform float uK; varying vec2 v; varying vec3 c; void main(){ float r=dot(v,v); gl_FragColor=vec4(c*(exp(-r*4.)*.5+exp(-r*22.)*1.6)*uK*step(r,1.),0.); }' })); this.heads.frustumCulled = false; this.heads.renderOrder = 3; g.add(this.heads);
     this.m = new THREE.Matrix4(); this.tags = []; this.born = [];
   }
 
@@ -49,18 +53,20 @@ export class Shower {
   begin(n, seed) {
     const r = rng(seed ^ 0x71c3a9), seg = []; this.t = 0; this.hit = false; this.n = n; this.group.visible = true; this.u.uK.value = 1;
     const put = (a, b, t, speed, c, w, dash = 0, stay = 0.4) => { const d = a.distanceTo(b) / speed; if (seg.length < MAX) seg.push([a, b, t, d, c, w, dash, stay]); return t + d; };
-    const go = (a, th, l) => V(a.x + Math.sin(th) * l, a.y - Math.cos(th) * l, a.z + (r() - 0.5) * l * 0.7);
+    const DOWN = V(0, -1, 0), go = (a, d, l) => a.clone().addScaledVector(d, l), fwd = (d, k) => d.clone().lerp(DOWN, k).normalize();
+    // A direction `th` off this one, `az` of the way round it. Everything below is a cone, not a fan.
+    const lean = (d, th, az) => { const u = Math.abs(d.x) < 0.8 ? V(1, 0, 0) : V(0, 0, 1), p = u.cross(d).normalize(), q = d.clone().cross(p); return d.clone().multiplyScalar(Math.cos(th)).addScaledVector(p, Math.sin(th) * Math.cos(az)).addScaledVector(q, Math.sin(th) * Math.sin(az)).normalize(); };
     put(FROM, HIT, BIRTH.HIT * 0.42, FROM.distanceTo(HIT) / (BIRTH.HIT * 0.58), PROTON, 0.2, 0, 0.5);
-    // Light and electrons: each one splits into two, thinner every time.
-    const light = (a, th, l, t, k) => { const b = go(a, th, l), e = put(a, b, t, 26, LIGHT, 0.06, 0, 0.3); if (k) { light(b, th - 0.1 - r() * 0.16, l * 0.72, e, k - 1); light(b, th + 0.1 + r() * 0.16, l * 0.72, e, k - 1); } };
-    // Hadrons: fly, hit more air, break up into more of the same.
-    const hadron = (a, th, l, t, k) => { const b = go(a, th, l), e = put(a, b, t, 23, PION, 0.07 + 0.045 * k, 0, 0.42); if (!k) return; const m = k > 1 ? 3 : 2; for (let i = 0; i < m; i++) hadron(b, th * 0.8 + (i - (m - 1) / 2) * 0.42 + (r() - 0.5) * 0.2, l * (0.55 + r() * 0.3), e, k - 1); if (r() < 0.75) light(b, th * 0.7 + (r() - 0.5) * 0.5, 3 + r() * 1.5, e, 2); };
-    for (let i = 0; i < 7; i++) { const f = i / 3 - 1; hadron(HIT, f * 0.92 + (r() - 0.5) * 0.12, 7 + r() * 3.5 - Math.abs(f) * 1.5, BIRTH.HIT, 2); }
-    light(HIT, -0.3, 6, BIRTH.HIT, 3); light(HIT, 0.36, 6, BIRTH.HIT, 3);
+    // Light and electrons: each one splits into two, thinner every time, and each pair in its own plane.
+    const light = (a, d, l, t, k) => { const b = go(a, d, l), e = put(a, b, t, 26, LIGHT, 0.075, 0, 0.3); if (k) { const az = r() * 6.283; light(b, lean(d, 0.12 + r() * 0.16, az), l * 0.72, e, k - 1); light(b, lean(d, 0.12 + r() * 0.16, az + Math.PI), l * 0.72, e, k - 1); } };
+    // Hadrons: fly, hit more air, break up into more of the same, all the way round.
+    const hadron = (a, d, l, t, k) => { const b = go(a, d, l), e = put(a, b, t, 23, PION, 0.10 + 0.055 * k, 0, 0.42); if (!k) return; const m = k > 1 ? 4 : 2, az = r() * 6.283, on = fwd(d, 0.16); for (let i = 0; i < m; i++) hadron(b, lean(on, 0.30 + r() * 0.2, az + (i / m) * 6.283 + (r() - 0.5) * 0.7), l * (0.55 + r() * 0.3), e, k - 1); if (r() < 0.7) light(b, lean(on, r() * 0.35, r() * 6.283), 3 + r() * 1.5, e, 2); };
+    const turn = r() * 6.283; for (let i = 0; i < 11; i++) { const out = i > 3, th = out ? 0.86 + r() * 0.24 : 0.28 + r() * 0.18; hadron(HIT, lean(DOWN, th, turn + (out ? (i - 4) / 7 : i / 4 + 0.1) * 6.283 + (r() - 0.5) * 0.3), (out ? 6 : 8) + r() * 3, BIRTH.HIT, 2); }
+    for (let i = 0; i < 3; i++) light(HIT, lean(DOWN, 0.5, turn + 0.5 + i * 2.094), 6, BIRTH.HIT, 3);
     // The pions that matter. Each breaks into a muon and a neutrino. You go last.
     this.born = Array.from({ length: n }, (_, i) => {
-      const [x, y] = SPOTS[i], p = i ? V(x + (r() - 0.5) * 0.8, y + (r() - 0.5) * 1.6, (r() - 0.5) * 3) : V(x, y, 0), at = BIRTH.FIRST + BIRTH.EACH * (n - 1 - i), dir = p.clone().sub(HIT).normalize();
-      put(HIT, p, BIRTH.HIT, HIT.distanceTo(p) / (at - BIRTH.HIT), PION, 0.2, 0, 0.75); const th = Math.atan2(dir.x, -dir.y) + (x < 0 ? -0.55 : 0.55); put(p, go(p, th, 24), at, 30, GHOST, 0.07, 1, 0.8);
+      const [x, y, z] = SPOTS[i], p = i ? V(x + (r() - 0.5) * 0.8, y + (r() - 0.5) * 1.6, z + (r() - 0.5) * 3) : V(x, y, 0), at = BIRTH.FIRST + BIRTH.EACH * (n - 1 - i), dir = p.clone().sub(HIT).normalize();
+      put(HIT, p, BIRTH.HIT, HIT.distanceTo(p) / (at - BIRTH.HIT), PION, 0.2, 0, 0.75); put(p, go(p, lean(dir, 0.5, r() * 6.283), 24), at, 30, GHOST, 0.07, 1, 0.8);
       dir.x *= 0.3; dir.z *= 0.3; dir.normalize(); const run = (BIRTH.TURN - at) * BIRTH.DRIFT; put(p, p.clone().addScaledVector(dir, run), at, BIRTH.DRIFT, i ? KIN : GOLD, i ? 0.2 : 0.3, 0, 1);
       return { p, at, dir, out: false, line: seg.length - 1 };
     });

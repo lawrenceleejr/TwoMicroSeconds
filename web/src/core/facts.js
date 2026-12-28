@@ -23,6 +23,7 @@ export const FACTS = {
   star: 'Most meteors burn up around here, 80 to 100 km up.',
   noctilucent: 'These are the highest clouds on Earth: ice, about 83 km up.',
   jet: 'Gigantic jets are lightning that climbs from a storm to the edge of space.',
+  paper: 'An instrument measured you, so someone published it. Papers buy a better origin.',
   balloon: 'Victor Hess discovered cosmic rays from a balloon in 1912.',
   ozone: 'Ozone is three oxygen atoms. It absorbs the Sun’s ultraviolet.',
   airplane: 'Cosmic radiation is far stronger at cruising altitude than on the ground.',
