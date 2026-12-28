@@ -25,7 +25,7 @@ export const COURSE = Object.keys(LESSONS);
 export const ENDING = {
   wimp: { name: 'dark matter wind', text: [
     'Dark matter might be made of particles that hardly touch anything. Millions could be going through your hand every second.',
-    'A dark matter particle would make one tiny flash in LZ. You lit up the whole tank. So you’re probably a muon.'] },
+    'One hitting LZ would make a little flash, like the one LZ saw that nobody has explained yet.'] },
 };
 
 // The first time you hit one of these, that run ends with what it has to do
