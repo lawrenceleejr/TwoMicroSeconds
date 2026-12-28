@@ -80,7 +80,7 @@ export class UI {
   /** v/c, always on screen while you exist, over a trace of the last few seconds. */
   #speed(g, dt) {
     const st = g.state, on = st === 'fall' || (st === 'birth' && g.beat >= 3) || st === 'decay' || (st === 'discover' && g.t < 5.2) || st === 'counted', e = this.e.speed; if (e.hidden === on) e.hidden = !on; if (!on) return;
-    const L = (this.last ??= {}), f = g.fall, b = f.beta, D = this.digits, txt = percent(b, D); if (L.b !== txt) { L.b = txt; this.sb.textContent = txt; }
+    const L = (this.last ??= {}), f = g.fall, b = f.beta, D = this.digits, txt = percent(b, D); if (L.b !== txt) { L.b = txt; this.sb.textContent = txt; const n = txt.length > 9 ? 'xl' : txt.length > 7 ? 'l' : ''; if (L.bn !== n) this.sb.className = L.bn = n; }
     const v = this.ev; if (v) { v.t -= dt; if (v.t <= 0) this.ev = null; } const strata = depthM(g.viewS) > 0 ? strataAt(g.viewS) : ''; if (g.playing && L.st !== strata) { L.st = strata; this.rockT = strata ? 2.5 : 0; } this.rockT = (this.rockT || 0) - dt; if (st === 'decay') this.ev = null; const rock = !this.ev && g.playing && this.rockT > 0, cls = this.ev ? (this.ev.up ? 'up' : 'dn') : rock ? 'dn soft' : ''; if (L.sc !== cls) { L.sc = cls; e.className = cls; }
     const note = this.ev ? `${this.ev.why}<em>${this.ev.up ? '+' : '−'}${gev(this.ev.d)}</em>` : rock ? strata : `<small>of light speed, ${gev(f.energy)}</small>`; if (L.sn !== note) { L.sn = note; this.sd.innerHTML = note; }
     this.traceT -= g.playing ? dt : 0; if (this.traceT > 0 && this.trace.length) return; this.traceT = 1 / HZ; if (g.playing || !this.trace.length) this.trace.push(Math.log(Math.max(f.energy, 0.01))); if (this.trace.length > SEC * HZ) this.trace.shift();
