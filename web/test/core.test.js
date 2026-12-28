@@ -5,7 +5,7 @@ import { Chain, Clock, Fall, SECONDS_PER_US, TAU_US, beta, betaDigits, drawLifet
 import { compose } from '../src/world/score.js';
 import { SONG, degree } from '../src/audio/song.js';
 import { ABOUT, CORE, FACTS, Lessons, tell } from '../src/core/facts.js';
-import { Meta, TIERS, Tasks, TASKS } from '../src/core/meta.js';
+import { Meta, TIERS, Tasks, TASKS, ways } from '../src/core/meta.js';
 import { packet, unpack } from '../src/net.js';
 import { Pace } from '../src/core/pace.js';
 import { LETTERS, cleanCode, newCode, readState, skyprint, verdict } from '../src/core/duel.js';
@@ -91,6 +91,9 @@ test('starting from scratch erases progress and keeps preferences', () => {
 });
 test('speed is a percentage of light speed and never rounds up to it', () => {
   assert.equal(percent(0.936, 4), '93.60'); assert.equal(percent(0.99999, 4), '99.99'); assert.equal(percent(beta(2), 4), '86.60');
+});
+test('a second kind of detector is multimessenger, more balloons are not', () => {
+  assert.equal(ways([{ k: 'balloon', of: 3 }, { k: 'fusion' }]), 1); assert.equal(ways([{ k: 'balloon' }, { k: 'hawc' }, { k: 'multi' }]), 2);
 });
 test('chains grow, expire, pay out, and cap', () => {
   const c = new Chain();

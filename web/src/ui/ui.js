@@ -3,7 +3,7 @@
 import './style.css';
 import * as THREE from 'three';
 import { MARKS, S, altitudeKm, depthM, railFrac, strataAt } from '../core/atmos.js';
-import { Chain, SPEED, beta, betaDigits, gammaOf, percent, shownGamma, survival } from '../core/physics.js';
+import { SPEED, beta, betaDigits, gammaOf, percent, shownGamma, survival } from '../core/physics.js';
 import { PAPERS, TASKS, TIERS, mean, papers } from '../core/meta.js';
 import { FACTS, INVENTED, readTime } from '../core/facts.js';
 import { ruler } from '../world/cosmos.js';
@@ -26,8 +26,8 @@ const curve = (to) => { let d = ''; for (let i = 0; i <= 40; i++) { const u = (t
 
 export class UI {
   constructor() {
-    this.t = {}; this.stack = []; this.wordsL = []; this.e = Object.fromEntries(['hud', 'us', 'pack', 'alt', 'papers', 'speed', 'chain', 'card', 'say', 'hint', 'notes', 'photo', 'epi', 'title', 'receipt', 'shop', 'pause', 'rule', 'list', 'fact', 'physics', 'exp', 'settings', 'you', 'ask', 'tags', 'race', 'foe', 'foeat', 'ruler'].map((i) => [i, $('#' + i)]));
-    $('#cv-all').setAttribute('d', curve(CMAX)); this.past = $('#cv-past'); this.dot = $('#cv-dot'); this.cb = this.e.chain.querySelector('b'); this.ci = this.e.chain.querySelector('i'); this.words = $('#words'); this.sb = $('#sp-b'); this.sd = $('#sp-d'); this.sl = $('#sp-t line'); this.sp = $('#sp-t path'); this.sc = $('#sp-t circle'); this.trace = []; this.digits = 4;
+    this.t = {}; this.stack = []; this.wordsL = []; this.e = Object.fromEntries(['hud', 'us', 'pack', 'alt', 'papers', 'speed', 'card', 'say', 'hint', 'notes', 'photo', 'epi', 'title', 'receipt', 'shop', 'pause', 'rule', 'list', 'fact', 'physics', 'exp', 'settings', 'you', 'ask', 'tags', 'race', 'foe', 'foeat', 'ruler'].map((i) => [i, $('#' + i)]));
+    $('#cv-all').setAttribute('d', curve(CMAX)); this.past = $('#cv-past'); this.dot = $('#cv-dot'); this.words = $('#words'); this.sb = $('#sp-b'); this.sd = $('#sp-d'); this.sl = $('#sp-t line'); this.sp = $('#sp-t path'); this.sc = $('#sp-t circle'); this.trace = []; this.digits = 4;
   }
   /** Scheduled on the game's clock, so captions pause when it does. */
   #after(k, s, f) { this.t[k] = { s, f }; }
@@ -55,8 +55,8 @@ export class UI {
   pack(n, reset) { const p = this.e.pack; if (reset) p.innerHTML = ''; const live = [...p.children].filter((c) => !c.classList.contains('x')); for (let i = live.length; i < n; i++) p.append(el('s')); for (let i = n; i < live.length; i++) live[i].classList.add('x'); [...p.children].filter((c) => !c.classList.contains('x')).forEach((c, i) => c.classList.toggle('l', i === 0)); }
   handoff(us, n) { this.#note('say', `lived ${us.toFixed(1)} µs`, `you’re the next one, ${n} left`, '', 1.7); }
   /** The last one. Every number says what it is. */
-  lived(us, n) { this.ev = null; this.wordsL.forEach((w) => w.e.remove()); this.wordsL = []; this.#note('say', `you lived ${us.toFixed(1)} µs`, n >= 7 ? `and hit ${n} things in a row` : '', '', 2.4); }
-  detected(q, brief, n) { delete this.t.hint; delete this.t.fact; this.e.hint.innerHTML = this.e.fact.innerHTML = ''; this.#note('say', q.label, `<em>+${papers(n)}</em>${brief ? '' : `<br>${FACTS[q.kind]}`}`, 'det', brief ? 3 : readTime(FACTS[q.kind])); }
+  lived(us) { this.ev = null; this.wordsL.forEach((w) => w.e.remove()); this.wordsL = []; this.#note('say', `you lived ${us.toFixed(1)} µs`, '', '', 2.4); }
+  detected(q, brief, n, saw) { delete this.t.hint; delete this.t.fact; this.e.hint.innerHTML = this.e.fact.innerHTML = ''; this.#note('say', q.label, `<em>+${papers(n)}</em>${saw ? `<br><em>+${PAPERS.multi} multimessenger</em><br>${['two', 'three', 'four', 'five'][saw - 2]} kinds of detector saw you` : ''}${brief ? '' : `<br>${FACTS[q.kind]}`}`, 'det', brief ? (saw ? 4 : 3) : readTime(FACTS[q.kind])); }
   layer(L, i, tasks, bare) {
     this.#note('card', L.name, '', '', 1.7); const n = this.e.notes, k = i === 0 ? 0 : i; n.innerHTML = ''; if (bare) return;
     TASKS.filter((t) => t.layer === k && !tasks.done.has(t.id)).forEach((t, j) => { const li = el('li', '', t.text); li.dataset.id = t.id; li.style.animationDelay = `${0.5 + j * 0.12}s`; n.append(li); });
@@ -64,7 +64,6 @@ export class UI {
   }
   task(t, tasks) { if (t.id === 'detected' || this.bare) return; const n = this.e.notes; let li = [...n.children].find((c) => c.dataset.id === t.id && !c.classList.contains('out')); if (!li) { li = el('li', '', t.text); n.append(li); } li.style.animationDelay = '0s'; requestAnimationFrame(() => li.classList.add('done')); this.#after('task' + t.id, 2.6, () => { li.classList.add('out'); this.#after('task' + t.id, 0.5, () => li.remove()); }); }
   papers(n, up) { const e = this.e.papers; e.textContent = papers(n); if (up) { e.classList.remove('up'); void e.offsetWidth; e.classList.add('up'); } }
-  chainEnd(n) { this.e.chain.className = ''; if (n >= 7) this.say(`${n} in a row`, '', 'gold'); this.cn = 0; }
   scramble(hard) { if (!hard) return; const e = $('#ui'); e.classList.remove('zapped'); void e.offsetWidth; e.classList.add('zapped'); this.#after('zapped', 0.7, () => e.classList.remove('zapped')); }
   /** A word pinned to a place in the world. */
   word(text, x, y, s, cls = '', d = null) { const e = el('span', cls, text); this.words.append(e); this.wordsL.push({ e, x, y, s, t: 0 }); if (this.wordsL.length > 5) this.wordsL.shift().e.remove(); }
@@ -98,7 +97,7 @@ export class UI {
     const s = g.viewS, alt = s < S.GROUND ? altitudeKm(s) : 0, d = depthM(s); set('alt', s < S.GROUND ? `${alt < 12 ? alt.toFixed(1) : Math.round(alt)} km` : `−${whole(d)} m`, (v) => { this.e.alt.textContent = v; });
     this.e.alt.style.top = `calc(${this.e.rule.getBoundingClientRect ? (this.ruleTop ??= this.e.rule.getBoundingClientRect().top) : 0}px + ${(railFrac(s) * this.H).toFixed(1)}px)`;
     for (const m of this.marks) { const off = Math.abs(m.y - railFrac(s) * this.H) < 13; if (m.off !== off) { m.off = off; m.e.style.opacity = off ? 0 : ''; } }
-    const n = g.chain.n; set('n', n, (v) => { if (v > 1) { this.cb.textContent = v; this.cb.classList.remove('k'); void this.cb.offsetWidth; this.cb.classList.add('k'); this.e.chain.classList.add('on'); } else this.e.chain.classList.remove('on'); this.e.chain.classList.toggle('ph', g.chain.phased); }); if (n > 1) this.ci.style.transform = `scaleX(${sat(g.chain.t / Chain.WINDOW).toFixed(3)})`;
+    
   }
   resized() { this.ruleTop = undefined; if (!this.e.hud.hidden) this.#rule(); }
   polaroid(src, caption, g) { if (g.aspect < 0.85) { delete this.t.fact; this.e.fact.innerHTML = ''; } const c = document.createElement('canvas'), W = 340, H = 300, x = c.getContext('2d'); c.width = W; c.height = H; v3.copy(g.lead.pos).project(g.cam); const k = Math.min(src.width, src.height) * 0.92, sw = Math.min(k * (W / H), src.width), sh = (sw * H) / W, X = Math.min(Math.max((v3.x * 0.5 + 0.5) * src.width - sw / 2, 0), src.width - sw), Y = Math.min(Math.max((0.5 - v3.y * 0.5) * src.height - sh * 0.55, 0), src.height - sh); x.drawImage(src, X, Y, sw, sh, 0, 0, W, H); const f = this.e.photo; f.innerHTML = ''; f.append(c, el('figcaption', '', caption)); f.hidden = true; void f.offsetWidth; f.hidden = false; this.#after('photo', 3.2, () => { f.hidden = true; }); return { c, caption }; }
@@ -114,7 +113,7 @@ export class UI {
   /** What this fall was worth and to whom: one page for every paper. */
   #tally(L, shop) {
     const d = this.meta.d, box = el('div', 'tally'), sum = L.reduce((a, q) => a + q.n, 0), top = Math.max(...L.map((q) => q.n), 1), w = Math.min(7, 200 / top), next = TIERS[d.owned + 1]; box.append(el('p', '', sum ? `<b>${papers(sum)}</b> about you` : 'No papers. Nothing measured you.'));
-    if (sum) { const dl = el('dl'); for (const q of L) { let h = ''; for (let i = 0; i < q.n; i++) h += `<path d="M${(i * w).toFixed(1)} 1h${(w * 0.68).toFixed(1)}v8h${(-w * 0.68).toFixed(1)}z"/>`; dl.append(el('dt', '', q.of > 1 ? `${q.of} ${q.label}s` : q.label), el('dd', '', `<svg width="${(q.n * w).toFixed(0)}" height="10" aria-hidden="true">${h}</svg>${q.n}`)); } box.append(dl); }
+    if (sum) { const dl = el('dl'); for (const q of L) { let h = ''; for (let i = 0; i < q.n; i++) h += `<path d="M${(i * w).toFixed(1)} 1h${(w * 0.68).toFixed(1)}v8h${(-w * 0.68).toFixed(1)}z"/>`; dl.append(el('dt', '', q.of > 1 && q.k !== 'multi' ? `${q.of} ${q.label}s` : q.label), el('dd', '', `<svg width="${(q.n * w).toFixed(0)}" height="10" aria-hidden="true">${h}</svg>${q.n}`)); } box.append(dl); }
     if (shop && next) box.append(el('p', 'sub', d.papers >= next.cost ? `You have ${whole(d.papers)}. Enough for a new origin.` : `You have ${whole(d.papers)}. The next origin costs ${whole(next.cost)}.`)); return box;
   }
   /** The numbers of a run: at its end, or later on top of another page. */
@@ -123,7 +122,7 @@ export class UI {
     const left = el('div'), right = el('div');
     left.append(el('h2', '', later ? 'last run' : r.lz ? 'LZ' : r.met ?? 'poof.'), el('p', 'lede', `Moving clocks run slow. ${r.lz || r.met ? 'The fall took' : 'Your longest life was'} ${r.trip.us.toFixed(1)} µs to you, ${r.trip.lab.toFixed(1)} µs on Earth.`));
     const dl = el('dl'), row = (k, v) => dl.append(el('dt', '', k), el('dd', '', v));
-    row('depth', `${km(r.s)}${r.best ? ' <em>best</em>' : ''}`); row(r.log.length > 1 ? 'lifetimes' : 'lifetime', r.log.map((q) => q.us.toFixed(1)).join(' · ') + ' µs'); row('top speed', `${percent(beta(r.peak), betaDigits(r.peak))}% of light speed`); if (r.deepest) row('detector', r.deepest); row('best chain', `${r.chain} hit${r.chain === 1 ? '' : 's'} in a row`); row('to-do', `${r.done} of ${r.of}${r.done === r.of ? ' <em>A++</em>' : ''}`); left.append(dl); left.append(this.#tally(r.tally, r.shop));
+    row('depth', `${km(r.s)}${r.best ? ' <em>best</em>' : ''}`); row(r.log.length > 1 ? 'lifetimes' : 'lifetime', r.log.map((q) => q.us.toFixed(1)).join(' · ') + ' µs'); row('top speed', `${percent(beta(r.peak), betaDigits(r.peak))}% of light speed`); if (r.deepest) row('detector', r.deepest); row('to-do', `${r.done} of ${r.of}${r.done === r.of ? ' <em>A++</em>' : ''}`); left.append(dl); left.append(this.#tally(r.tally, r.shop));
     const rw = el('p', 'row'); if (later) rw.append(this.#btn('back', 'back', 'go'), this.#btn('physics', 'physics', 'ln')); else rw.append(this.#btn('again', 'again', 'go'), ...(r.shop ? [this.#btn('shop', 'origins', 'ln')] : []), this.#btn('physics', 'physics', 'ln'), this.#btn('home', 'title', 'ln')); left.append(rw);
     right.append(lifetimes(r.lives, r.log.map((q) => q.us), mean(r.lives), later ? 'last run' : undefined)); if (r.photos.length) { const p = el('div', 'pics'); r.photos.slice(-3).forEach((q) => { const f = el('figure'); f.append(q.c, el('figcaption', '', q.caption)); p.append(f); }); right.append(p); } e.append(left, right); e.scrollTop = 0;
   }

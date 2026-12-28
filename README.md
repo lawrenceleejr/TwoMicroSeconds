@@ -40,13 +40,14 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
   hail, dense ore, oil, lead walls (find the gap), and rock itself.
 - **Zap is a lasso.** It catches the nearest thing ahead and pulls you to it.
 - **Keep touching the sky.** Each catch plays the next note and multiplies the
-  push. Twelve in a row and debris can't touch you.
+  push. Keep it up long enough and debris can't touch you.
 - **Ride** auroras, radio waves and mine tunnels from end to end.
 - **Detectors.** The first time you reach each one, it ends the run and explains
   itself: what it looks for, what it saw of you, what it has found. After that
   you fly through.
 - **Papers.** Any instrument that measures you gets papers out of it, and the
-  deeper it is the more: a balloon 1, HAWC 3, CMS 8, IceCube 20, LZ 60. Papers
+  deeper it is the more: a balloon 1, HAWC 3, CMS 8, IceCube 20, LZ 60.
+  Each extra kind of detector in one run is a multimessenger bonus of 5. Papers
   buy a more violent origin, and speed is what gets you deep.
 - **LZ** was buried to keep muons out. Reaching it is the end of the game, which
   goes a very long way out and comes back to a question: the single flash of

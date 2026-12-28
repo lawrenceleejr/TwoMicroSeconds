@@ -12,7 +12,7 @@ import { COSMOS, Cosmos } from './world/cosmos.js';
 import { World } from './world/world.js';
 import { Chain, Clock, Fall, shownGamma, LEARNING, siblings, SHOWER_MAX } from './core/physics.js';
 import { DETECTORS, LAYERS, S, X_LIMIT, burden, depthM, layerAt, underground, altitudeKm, AMBER, CORAL, CREAM, TEAL } from './core/atmos.js';
-import { PAPERS, papers, TIERS, Tasks } from './core/meta.js';
+import { PAPERS, papers, TIERS, Tasks, ways } from './core/meta.js';
 import { ABOUT, Lessons } from './core/facts.js';
 import { STEP } from './audio/song.js';
 import { COURSE, ENCOUNTERS, EXPERIMENTS } from './core/experiments.js';
@@ -98,8 +98,8 @@ export class Game {
   arp(kind, n) { this.rideN++; const f = kind === 'radio' ? [0, 3, 1, 4, 2, 5] : kind === 'tunnel' ? [0, 2, 4, 6, 5, 3, 1] : [0, 2, 4, 5, 7, 5, 4, 2, 1, 3]; this.audio.play('ride', { i: f[this.rideN % f.length] + (Math.floor(n / 16) % 3), pan: Math.sin(this.rideN) * 0.4 }); }
   #pan(x) { return clamp((x - this.lead.pos.x) / 12, -0.8, 0.8); }
   /** Somebody measured you and wrote it up. Nobody publishes a race. */
-  publish(k, label = k) { if (this.duel) return 0; const n = PAPERS[k], q = this.tally.find((t) => t.k === k); if (q) { q.n += n; q.of++; } else this.tally.push({ k, label, n, of: 1 }); this.meta.earn(n); this.ui.papers(this.meta.d.papers, n); return n; }
-  #chain(n) { const was = this.chain.phased; this.chain.add(n); if (!was && this.chain.phased) { this.ui.say('phased', '', 'teal'); this.audio.play('launch'); this.dir.punch(30, 2); this.lead.pop(1); } }
+  publish(k, label = k) { if (this.duel) return 0; const n = PAPERS[k], q = this.tally.find((t) => t.k === k); if (q) { q.n += n; q.of++; } else this.tally.push({ k, label, n, of: 1 }); this.meta.earn(n); this.ui.papers(this.meta.d.papers, n); this.saw = !q && k !== 'multi' && k !== 'fusion' && ways(this.tally) > 1 ? ways(this.tally) : 0; if (this.saw) { const w = this.saw; this.publish('multi', 'multimessenger'); this.saw = w; } return n; }
+  #chain(n) { const was = this.chain.phased; this.chain.add(n); if (!was && this.chain.phased) { this.ui.say('phased', 'debris can’t touch you', 'teal'); this.audio.play('launch'); this.dir.punch(30, 2); this.lead.pop(1); } }
   /** Every change of speed goes through these two, so the display never
    *  misses one. They return the change in v/c. */
   #gain(px, why) { const a = this.fall.beta; this.fall.boost(px); const d = this.fall.beta - a; this.ui.sped(d, why); return d; }
@@ -143,7 +143,7 @@ export class Game {
     this.#touched(name);
     this.fx.burst(24, t.x, t.y, t.s, { speed: 20, colors, shape: SHAPE.CHIP, size: 0.4, life: 1.1, fwd: this.fall.rate, glow: 0.9 });
     if (this.chain.phased) return this.#smash(name, t.x, t.y, t.s);
-    const d = this.#lose(px * HIT, name); this.lessons.cue(ABOUT[name] ?? 'slow'); this.#endChain(this.chain.break()); this.audio.play('hazard'); this.dir.shake(0.85); this.dir.punch(-50, -5, 0.5 * Math.sign(this.lead.pos.x - t.x || 1)); this.glitch = Math.max(this.glitch, 0.5); this.danger = 1; this.hitstop = 0.09; this.lead.pop(-1.4); this.lead.startle(1.3); this.lead.worry = 1; this.ui.word(name, t.x, t.y + 2, t.s, 'bad', d);
+    const d = this.#lose(px * HIT, name); this.lessons.cue(ABOUT[name] ?? 'slow'); this.chain.break(); this.audio.play('hazard'); this.dir.shake(0.85); this.dir.punch(-50, -5, 0.5 * Math.sign(this.lead.pos.x - t.x || 1)); this.glitch = Math.max(this.glitch, 0.5); this.danger = 1; this.hitstop = 0.09; this.lead.pop(-1.4); this.lead.startle(1.3); this.lead.worry = 1; this.ui.word(name, t.x, t.y + 2, t.s, 'bad', d);
   }
   /** You went through a machine, and the machine was also the display. */
   scramble() { this.glitchT = 0.55; this.glitch = 2; this.audio.play('glitch'); this.audio.play('glitch'); this.ui.scramble(!this.dir.calm); }
@@ -166,7 +166,6 @@ export class Game {
   }
 
   // ------------------------------------------------------------ the fall ----
-  #endChain(n) { if (n) this.ui.chainEnd(n); }
   #fall(dt, raw) {
     const f = this.fall, L = this.lead, s0 = f.s, steer = this.input.read(); f.step(dt, burden(f.s)); this.dragIn -= dt; this.viewS = f.s; const d = f.s - s0;
     // Lateral: quick to answer, a little heavy to stop.
@@ -174,7 +173,7 @@ export class Game {
     if (this.pull) { this.x = damp(this.x, this.pull.x, this.pull.k * (1 - 0.6 * Math.abs(steer)), dt); this.pull = null; }
     if (this.lasso) { const o = this.lasso; o.t -= dt; o.x = clamp(o.of.x, -X_LIMIT, X_LIMIT); this.x = damp(this.x, o.x, 11, dt); if (o.t <= 0 || o.of.used && o.of.s < this.viewS) this.lasso = null; }
     if (Math.abs(this.x) > X_LIMIT) { this.x = clamp(this.x, -X_LIMIT, X_LIMIT); this.vx *= 0.5; }
-    this.zapCd -= raw; if (this.back > 0) { this.back -= raw; if (this.back <= 0) this.dir.to('chase', 0.3); } const ended = this.chain.step(this.riding > 0 ? 0 : dt); if (ended) this.#endChain(ended); if (f.speed > f.birth + 60) this.tasks.complete('overclock'); this.riding = Math.max(0, (this.riding || 0) - dt);
+    this.zapCd -= raw; if (this.back > 0) { this.back -= raw; if (this.back <= 0) this.dir.to('chase', 0.3); } this.chain.step(this.riding > 0 ? 0 : dt); if (f.speed > f.birth + 60) this.tasks.complete('overclock'); this.riding = Math.max(0, (this.riding || 0) - dt);
     // Layers and instruments.
     const k = layerAt(f.s); if (k !== this.shown) { this.shown = k; if (k !== 4 && k !== 5) this.ui.layer(LAYERS[k], k, this.tasks, this.duel); if (k > 0 && k < 5) { this.dir.punch(24, 2); } if (k === 5) { this.audio.play('splash'); this.dir.shake(0.7); this.ui.layer(LAYERS[k], k, this.tasks, this.duel); this.lessons.cue('rock'); } }
     if (!this.slow?.then && !this.duel) { const say = this.lessons.step(raw, this.frameOfMind); if (say) this.ui.fact(say.text, say.sec); }
@@ -187,7 +186,7 @@ export class Game {
   #detect(q) {
     if (this.duel) { this.world.meet(q.s, this); this.audio.play('detect'); this.deepest = q; this.#chain(1); this.dir.shake(0.35); if (q.kind === 'lz') return this.#counted(q); return this.ui.say(q.label, '', 'det'); }
     const first = !this.meta.d.met[q.kind]; this.meta.d.met[q.kind] = 1; this.news = first;
-    this.world.meet(q.s, this); this.audio.play('detect'); this.deepest = q; this.tasks.complete('detected'); const n = this.publish(q.kind, q.label); this.#chain(2); this.dir.shake(0.35); this.lead.startle(1); this.lead.mood = 'joy'; this.joy = 1.6; this.ui.detected(q, first && q.kind !== 'lz', n); this.lessons.mark(q.kind); this.lessons.gap = Math.max(this.lessons.gap, 3.5); if (q.kind === 'lz') return this.#discover(); if (first) return this.#counted(q);
+    this.world.meet(q.s, this); this.audio.play('detect'); this.deepest = q; this.tasks.complete('detected'); const n = this.publish(q.kind, q.label); this.#chain(2); this.dir.shake(0.35); this.lead.startle(1); this.lead.mood = 'joy'; this.joy = 1.6; this.ui.detected(q, first && q.kind !== 'lz', n, this.saw); this.lessons.mark(q.kind); this.lessons.gap = Math.max(this.lessons.gap, 3.5); if (q.kind === 'lz') return this.#discover(); if (first) return this.#counted(q);
     this.orbitDir = this.x > 0 ? -1 : 1; this.orbitT = 2.35; this.slow = { t: 2.35, k: clamp(15 / (this.fall.rate * 2.35), 0.02, 0.25), then: () => { this.audio.play('launch'); this.back = 1.55; this.slow = { t: 0.85, k: 0.35 }; } }; this.orbitBack = 1.55; this.dir.to('orbit', 0.45, ease.outCubic); this.wantPhoto = { caption: q.label, in: 1.95 };
   }
   /** The first time in each detector is the end of the run, and a lesson. */
@@ -196,7 +195,7 @@ export class Game {
   }
   #counting(dt, raw) { this.t += raw; this.after = damp(this.after, 0, 4.5, raw); this.viewS += this.after * raw * 0.35; if (this.t > 3.7 && this.state === 'counted') { this.state = 'receipt'; this.summary(); if (this.duel) return this.onDuel?.(); this.ui.explain(this.met.kind, this, true, true); } }
   /** Everyone still alive is logged; what they would have lived is unbiased. */
-  #finish(how) { if (this.duel) this.meta.d.runs = Math.max(this.meta.d.runs, 1); const L = this.lead, c = this.pack.find((p) => p.m === L).clock; this.trip = { us: c.age, lab: c.lab }; this.pack.forEach((p) => { this.#log(p); p.m.mood = 'joy'; }); this.t = 0; this.ended = how; this.homeS = this.viewS; this.#endChain(this.chain.break()); this.meta.d.seenIntro = true; this.meta.save(); this.audio.mode('home'); this.ui.hush(); }
+  #finish(how) { if (this.duel) this.meta.d.runs = Math.max(this.meta.d.runs, 1); const L = this.lead, c = this.pack.find((p) => p.m === L).clock; this.trip = { us: c.age, lab: c.lab }; this.pack.forEach((p) => { this.#log(p); p.m.mood = 'joy'; }); this.t = 0; this.ended = how; this.homeS = this.viewS; this.chain.break(); this.meta.d.seenIntro = true; this.meta.save(); this.audio.mode('home'); this.ui.hush(); }
   #ghosts(p, y) { // the products: an electron and two neutrinos carry on
     const s = this.viewS - p.z, r = this.fall.rate; for (const [c, vx, vy, k] of [['#8fd8ff', -16, 11, 1], ['#b9a5ff', 14, 13, 1], [AMBER, 2, -4, 1.8]]) for (let i = 0; i < 9; i++) this.fx.emit({ x: p.x, y, s: s + i * 0.6, vx: vx * (1 + i * 0.05), vy: vy * (1 + i * 0.05), vs: r + 34, color: c, shape: SHAPE.STREAK, size: 0.2 * k, life: 1.8 - i * 0.12, drag: 0.15, glow: 2.4 });
     this.fx.burst(34, p.x, y, s, { speed: 17, colors: [CREAM, CORAL, AMBER], size: 0.3, life: 1.1, fwd: r, drag: 2.6 }); for (const [g, l, c] of [[24, 0.5, CREAM], [13, 0.85, CORAL]]) this.fx.emit({ x: p.x, y, s, vs: r, color: c, shape: SHAPE.RING, size: 0.6, grow: g, life: l, glow: 1.6, drag: 0 });
@@ -209,7 +208,7 @@ export class Game {
     if (this.pack.length) { // you are the next one
       const n = this.pack.reduce((a, b) => (Math.abs(b.m.pos.x - this.x) < Math.abs(a.m.pos.x - this.x) ? b : a)); this.lead = n.m; this.x = n.m.pos.x; this.vx = 0; this.lasso = null; n.dx.snap(0); n.m.pop(0.8); n.m.startle(1.2); this.slow = { t: 1.1, k: 0.14 }; this.youT = 2.6; { const a = p.m.pos.clone(); this.bolts.strike(() => a, () => n.m.pos, { life: 0.6, width: 0.5, color: RIMS[0] }); this.fx.burst(26, n.m.pos.x, n.m.pos.y, this.viewS - n.m.pos.z, { speed: 12, colors: [RIMS[0], '#fff1c8'], size: 0.26, life: 0.7, fwd: this.fall.rate }); } this.audio.play('handoff'); this.ui.handoff(p.clock.life, this.pack.length); this.ui.follow = 0.9; this.dir.punch(-20, 2); return;
     }
-    this.state = 'decay'; this.t = 0; this.after = this.fall.rate; const run = this.chain.break(); this.#endChain(run); this.ui.lived(p.clock.life, run); this.ended = 'decay'; this.lead = p.m; this.dir.to('decay', 0.9, ease.outCubic); this.ui.hush();
+    this.state = 'decay'; this.t = 0; this.after = this.fall.rate; this.chain.break(); this.ui.lived(p.clock.life); this.ended = 'decay'; this.lead = p.m; this.dir.to('decay', 0.9, ease.outCubic); this.ui.hush();
   }
   #decayed(dt) { this.t += dt; this.after = damp(this.after, 0, 5.5, dt); this.viewS += this.after * dt; this.graveX.z = 0; if (this.t > 1.9 && this.state === 'decay') { this.state = 'receipt'; const sum = this.summary(); if (this.duel) return this.onDuel?.(); const k = this.#lesson(); this.meta.d.seenIntro = true; this.meta.save(); if (k) this.ui.explain(k, this, true); else this.ui.receipt(sum); } }
   /** The life worth talking about: your longest, on both clocks. */
@@ -233,7 +232,7 @@ export class Game {
     const f = this.fall, best = this.log.reduce((a, b) => (b.us > a.us ? b : a), { us: 0, lab: 0 }), prev = this.prevBest, record = f.s > prev;
     if (record) { this.meta.d.best = Math.max(this.meta.d.best, f.s); this.meta.save(); }
     const t = this.tasks, trip = this.trip ?? best; this.album = this.photos;
-    this.meta.d.last = { log: this.log.map((q) => ({ ...q })), peak: f.peak, s: f.s, deepest: this.deepest?.label ?? null, done: t.count, of: t.total, tally: this.tally.map((q) => ({ ...q })), chain: this.chain.best, trip: { ...trip }, lz: this.ended === 'lz', met: this.met ? EXPERIMENTS[this.met.kind].name : null, best: record && prev > 0 }; this.meta.save(); return this.recall();
+    this.meta.d.last = { log: this.log.map((q) => ({ ...q })), peak: f.peak, s: f.s, deepest: this.deepest?.label ?? null, done: t.count, of: t.total, tally: this.tally.map((q) => ({ ...q })), trip: { ...trip }, lz: this.ended === 'lz', met: this.met ? EXPERIMENTS[this.met.kind].name : null, best: record && prev > 0 }; this.meta.save(); return this.recall();
   }
   /** Your last run, whenever you ask, even after closing the page. */
   recall() { const r = this.meta.d.last; return r && { ...r, photos: this.album ?? [], shop: this.meta.open, lives: this.meta.d.lives };

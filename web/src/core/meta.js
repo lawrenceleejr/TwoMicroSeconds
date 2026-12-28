@@ -3,7 +3,10 @@ const KEY = 'two-microseconds-v2';
 
 /** Get measured and somebody publishes. The deeper the instrument, the harder it
  *  was to reach, and the more it gets out of you. */
-export const PAPERS = { balloon: 1, hawc: 3, cms: 8, icecube: 20, lz: 60, fusion: 5 };
+export const PAPERS = { balloon: 1, hawc: 3, cms: 8, icecube: 20, lz: 60, fusion: 5, multi: 5 };
+/** How many different detectors measured you. Every one after the first is worth
+ *  a multimessenger bonus. */
+export const ways = (tally) => tally.filter((q) => q.k !== 'fusion' && q.k !== 'multi').length;
 export const papers = (n) => `${n.toLocaleString('en-US')} paper${n === 1 ? '' : 's'}`;
 
 /** Priced from what a run at the origin before brings in: a bot that plays about
