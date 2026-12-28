@@ -64,15 +64,16 @@ export class Cosmos {
 
   /** LZ itself, to scale, where 1 is the radius of the xenon: 73 cm. A drum of
    *  liquid xenon as tall as it is wide, light sensors above and below it, and
-   *  the tank of water it stands in. The event is where the paper puts it, 26 cm
+   *  the tank of water it stands in, 7.6 m across and 6.1 m tall (the cryostat and
+   *  scintillator in between are left out). The event is where the paper puts it, 26 cm
    *  over the bottom grid and 46 cm out from the middle. */
   #tpc() {
     const T = new THREE.Group(), L = [], loop = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 128 }, (_, i) => V(Math.cos((i / 128) * TAU), 0, Math.sin((i / 128) * TAU)))); for (let i = -12; i <= 12; i++) for (let j = -12; j <= 12; j++) L.push([i + j / 2, j * 0.866]); L.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); L.length = 253; const R = Math.hypot(...L[252]) + 0.5;
     T.rings = []; const ring = (r, y, o, water) => { const l = new THREE.LineLoop(loop, new THREE.LineBasicMaterial({ ...over, blending: THREE.AdditiveBlending, color: water ? '#6f8fd8' : '#9a94d8' })); l.scale.set(r, 1, r); l.position.y = y; T.rings.push([l, o, water]); T.add(l); };
-    for (let i = 1; i < 12; i++) ring(1, -1 + i / 6, 0.13); ring(1, -1, 0.6); ring(1, 1, 0.6); ring(1, 1.1, 0.35); ring(1, -1.19, 0.35); for (const y of [-4.05, 4.05]) ring(5.2, y, 0.55, 1);
+    for (let i = 1; i < 12; i++) ring(1, -1 + i / 6, 0.13); ring(1, -1, 0.6); ring(1, 1, 0.6); ring(1, 1.1, 0.35); ring(1, -1.19, 0.35); for (const y of [-4.19, 4.19]) ring(5.2, y, 0.55, 1);
     const wall = (r, h, y) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 96, 1, true), new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, s1: { value: 0 }, s2: { value: 0 } }, vertexShader: 'varying vec3 n,o; void main(){ o=position; n=normalMatrix*normal; n.z*=.3; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; }',
       fragmentShader: 'varying vec3 n,o; uniform float k,s1,s2; void main(){ float f=pow(1.-abs(normalize(n).z),3.); vec3 a=o-vec3(.52,1.,.36), b=o-vec3(.52,-.637,.36); gl_FragColor=vec4((vec3(.24,.34,.95)*(f*.16+.012)+vec3(.45,.66,1.)*(s2*(.34*exp(-dot(a,a)*2.6)+.03)+s1*(.16*exp(-dot(b,b)*3.)+.02)))*k,0.); }' })); m.position.y = y; T.add(m); return m; };
-    T.xe = wall(1, 2, 0); T.water = wall(5.2, 8.1, 0);
+    T.xe = wall(1, 2, 0); T.water = wall(5.2, 8.38, 0);
     const q = new THREE.InstancedBufferGeometry(), P = new THREE.PlaneGeometry(1, 1), c = new Float32Array(506 * 3); q.index = P.index; q.setAttribute('position', P.attributes.position); [1.1, -1.19].forEach((y, s) => L.forEach(([x, z], i) => c.set([x / R, y, z / R], (s * 253 + i) * 3))); q.setAttribute('c', new THREE.InstancedBufferAttribute(c, 3)); q.instanceCount = 506;
     T.eyes = new THREE.Mesh(q, new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, s1: { value: 0 }, s2: { value: 0 } },
       vertexShader: 'attribute vec3 c; uniform float s1,s2; varying float l; varying vec2 v; void main(){ v=position.xy*2.; float top=step(0.,c.y), d=distance(c.xz,vec2(.52,.36)), h=fract(sin(dot(c.xz,vec2(91.7,37.3)))*4375.5); l=s1*mix(.22+.75*step(.5,h)*h,.05+.35*step(.75,h),top)+s2*mix(.16*(.5+h),1.7*exp(-d*d*46.)+.34*exp(-d*d*7.)*(.6+.8*h),top); gl_Position=projectionMatrix*modelViewMatrix*vec4(c+vec3(position.x,0.,position.y)*.094,1.); }',

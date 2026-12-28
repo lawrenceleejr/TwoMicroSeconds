@@ -112,7 +112,7 @@ export class UI {
   }
   /** What this fall was worth and to whom: one page for every paper. */
   #tally(L, shop) {
-    const d = this.meta.d, box = el('div', 'tally'), sum = L.reduce((a, q) => a + q.n, 0), top = Math.max(...L.map((q) => q.n), 1), w = Math.min(7, 200 / top), next = TIERS[d.owned + 1]; box.append(el('p', '', sum ? `<b>${papers(sum)}</b> about you` : 'No papers. Nothing measured you.'));
+    const d = this.meta.d, box = el('div', 'tally'), sum = L.reduce((a, q) => a + q.n, 0), top = Math.max(...L.map((q) => q.n), 1), w = Math.min(7, 184 / top), next = TIERS[d.owned + 1]; box.append(el('p', '', sum ? `<b>${papers(sum)}</b> about you` : 'No papers. Nothing measured you.'));
     if (sum) { const dl = el('dl'); for (const q of L) { let h = ''; for (let i = 0; i < q.n; i++) h += `<path d="M${(i * w).toFixed(1)} 1h${(w * 0.68).toFixed(1)}v8h${(-w * 0.68).toFixed(1)}z"/>`; dl.append(el('dt', '', q.of > 1 && q.k !== 'multi' ? `${q.of} ${q.label}s` : q.label), el('dd', '', `<svg width="${(q.n * w).toFixed(0)}" height="10" aria-hidden="true">${h}</svg>${q.n}`)); } box.append(dl); }
     if (shop && next) box.append(el('p', 'sub', d.papers >= next.cost ? `You have ${whole(d.papers)}. Enough for a new origin.` : `You have ${whole(d.papers)}. The next origin costs ${whole(next.cost)}.`)); return box;
   }
