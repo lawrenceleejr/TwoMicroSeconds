@@ -21,7 +21,8 @@ window.note = (all, at) => { for (const c of clash()) { const k = c.replace(/[\d
 const list = (all) => Object.values(all).sort((a, b) => b[0] - a[0]).map(([n, t]) => `${n}x ${t}`);
 /** One whole fall, steering and zapping, to its last page. */
 window.fly = (tier, seed, met) => {
-  const { game: g, meta, input, act, step } = __game, all = {}; if (met) meta.d.met = met; meta.d.facts = {}; meta.d.tier = tier; g.seedFn = () => seed; let k = 0; input.bot = () => Math.sin(k++ / 40) * 0.8; act.start();
+  const { game: g, meta, input, act, step } = __game, all = {}; if (met) meta.d.met = met; meta.d.facts = {}; meta.d.tier = tier; g.seedFn = () => seed; let k = 0, r = seed * 7919 + 1; Math.random = () => { r = (Math.imul(r, 48271) >>> 0) % 2147483647; return r / 2147483647; }; // the same fall every time
+  input.bot = () => Math.sin(k++ / 40) * 0.8; act.start();
   for (let i = 0; i < 9000 && g.state !== 'receipt'; i++) { step(1 / 60); if (g.snap) g.render(); if (i % 5 === 0) note(all, `${g.state} ${i}`); if (i % 47 === 0) g.zap(); }
   step(1 / 60, 600); note(all, 'end'); return list(all);
 };
