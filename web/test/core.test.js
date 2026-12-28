@@ -43,8 +43,10 @@ test('nobody outruns light, and every number on show agrees with the others', ()
 });
 
 test('energy decides depth: each origin opens the next detector', () => {
+  // How much a good run multiplies your energy by: the best tenth of simulated runs, per origin.
+  const WELL = [4.9, 4.4, 3.3, 2.9, 2.5, 2.2, 2];
   const far = (tier, k) => DETECTORS.filter((d) => reach(TIERS[tier].muon * k) >= d.s && d.s > S.GROUND).map((d) => d.kind), n = (tier, k) => far(tier, k).length;
-  assert.deepEqual(TIERS.map((_, i) => n(i, 1)), [0, 0, 0, 1, 1, 2, 2], 'as it comes'); assert.deepEqual(TIERS.map((_, i) => n(i, 3)), [0, 1, 1, 2, 2, 3, 3], 'played well');
+  assert.deepEqual(TIERS.map((_, i) => n(i, 1)), [0, 0, 0, 1, 1, 2, 2], 'as it comes'); assert.deepEqual(TIERS.map((_, i) => n(i, WELL[i])), [0, 1, 1, 2, 2, 3, 3], 'played well');
   for (const [k, lo, hi] of [['cms', 50, 75], ['icecube', 330, 450], ['lz', 2200, 2700]]) { const e = energyFor(DETECTORS.find((d) => d.kind === k).s); assert.ok(e > lo && e < hi, `${k} ${e}`); }
   for (const e of [3, 40, 500, 5000]) { assert.ok(energyLeft(e, reach(e) - 1) > 0 && energyLeft(e, reach(e) + 1) === 0); }
 });
