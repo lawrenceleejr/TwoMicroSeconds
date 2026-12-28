@@ -10,6 +10,7 @@ import { ruler } from '../world/cosmos.js';
 import { COURSE, ENCOUNTERS, ENDING, EXPERIMENTS, LESSONS } from '../core/experiments.js';
 import { drawing } from './drawings.js';
 import { badge } from './badges.js';
+import { Medal } from './medal.js';
 import { sat } from '../core/math.js';
 import { falls, lifetimes, relay, stretch } from './plot.js';
 
@@ -26,7 +27,7 @@ const curve = (to) => { let d = ''; for (let i = 0; i <= 40; i++) { const u = (t
 
 export class UI {
   constructor() {
-    this.t = {}; this.stack = []; this.wordsL = []; this.e = Object.fromEntries(['hud', 'us', 'pack', 'alt', 'papers', 'speed', 'card', 'say', 'hint', 'notes', 'photo', 'epi', 'title', 'receipt', 'shop', 'pause', 'rule', 'list', 'fact', 'physics', 'exp', 'settings', 'you', 'ask', 'tags', 'race', 'foe', 'foeat', 'ruler', 'reach'].map((i) => [i, $('#' + i)]));
+    this.medal = new Medal(); this.t = {}; this.stack = []; this.wordsL = []; this.e = Object.fromEntries(['hud', 'us', 'pack', 'alt', 'papers', 'speed', 'card', 'say', 'hint', 'notes', 'photo', 'epi', 'title', 'receipt', 'shop', 'pause', 'rule', 'list', 'fact', 'physics', 'exp', 'settings', 'you', 'ask', 'tags', 'race', 'foe', 'foeat', 'ruler', 'reach'].map((i) => [i, $('#' + i)]));
     $('#cv-all').setAttribute('d', curve(CMAX)); this.past = $('#cv-past'); this.dot = $('#cv-dot'); this.words = $('#words'); this.sb = $('#sp-b'); this.sd = $('#sp-d'); this.sl = $('#sp-t line'); this.sp = $('#sp-t path'); this.sc = $('#sp-t circle'); this.trace = []; this.digits = 4;
   }
   /** Scheduled on the game's clock, so captions pause when it does. */
@@ -97,7 +98,7 @@ export class UI {
   }
   #rule() { const r = this.e.rule; r.innerHTML = ''; const H = r.clientHeight || 500; this.H = H; r.append(svg('line', { x1: 0, x2: 0, y1: 0, y2: H })); const met = this.meta?.d.met ?? {}; for (const [s, n] of MARKS) { const y = railFrac(s) * H, q = DETECTORS.find((d) => d.s === s && s > S.GROUND), un = q && !met[q.kind]; r.append(svg('line', { x1: 0, x2: 5, y1: y, y2: y }), svg('text', { x: 9, y: y + 3.5, class: un ? 'un' : '' }, un ? '?' : q ? `${q.label} ${n}` : n)); } this.marks = [...r.querySelectorAll('text')].map((e) => ({ e, y: +e.getAttribute('y') - 3.5, off: false })); }
   frame(g, dt) {
-    this.#tick(dt); this.at = g.viewS; this.leadX = g.lead.pos.x; this.#words(g, dt); this.#speed(g, dt); this.#you(g); this.#tags(g); this.#ruler(g); this.#foe(g); if (!g.playing) return; const L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, lead = g.pack.find((p) => p.m === g.lead), us = lead ? lead.clock.age : 0;
+    this.#tick(dt); this.medal.update(dt); this.at = g.viewS; this.leadX = g.lead.pos.x; this.#words(g, dt); this.#speed(g, dt); this.#you(g); this.#tags(g); this.#ruler(g); this.#foe(g); if (!g.playing) return; const L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, lead = g.pack.find((p) => p.m === g.lead), us = lead ? lead.clock.age : 0;
     set('us', us.toFixed(this.usD), (v) => { this.e.us.textContent = v; }); set('cx', cx(us).toFixed(1), () => { this.dot.setAttribute('cx', cx(us)); this.dot.setAttribute('cy', cy(us)); this.past.setAttribute('d', curve(Math.min(us, CMAX))); });
     const s = g.viewS, alt = s < S.GROUND ? altitudeKm(s) : 0, d = depthM(s); set('alt', s < S.GROUND ? `${alt < 12 ? alt.toFixed(1) : Math.round(alt)} km` : `−${whole(d)} m`, (v) => { this.e.alt.textContent = v; });
     this.e.alt.style.top = `calc(${this.e.rule.getBoundingClientRect ? (this.ruleTop ??= this.e.rule.getBoundingClientRect().top) : 0}px + ${(railFrac(s) * this.H).toFixed(1)}px)`;
@@ -106,7 +107,7 @@ export class UI {
     for (const m of this.marks) { const off = Math.abs(m.y - railFrac(s) * this.H) < 13 || far < S.LZ && gap >= 15 && Math.abs(m.y - fy) < 12; if (m.off !== off) { m.off = off; m.e.style.opacity = off ? 0 : ''; } }
     
   }
-  resized() { this.ruleTop = undefined; if (!this.e.hud.hidden) this.#rule(); }
+  resized() { this.medal.fit(); this.ruleTop = undefined; if (!this.e.hud.hidden) this.#rule(); }
   polaroid(src, caption, g) { if (g.aspect < 0.85) { delete this.t.fact; this.e.fact.innerHTML = ''; } const c = document.createElement('canvas'), W = 340, H = 300, x = c.getContext('2d'); c.width = W; c.height = H; v3.copy(g.lead.pos).project(g.cam); const k = Math.min(src.width, src.height) * 0.92, sw = Math.min(k * (W / H), src.width), sh = (sw * H) / W, X = Math.min(Math.max((v3.x * 0.5 + 0.5) * src.width - sw / 2, 0), src.width - sw), Y = Math.min(Math.max((0.5 - v3.y * 0.5) * src.height - sh * 0.55, 0), src.height - sh); x.drawImage(src, X, Y, sw, sh, 0, 0, W, H); const f = this.e.photo; f.innerHTML = ''; f.append(c, el('figcaption', '', caption)); f.hidden = true; void f.offsetWidth; f.hidden = false; this.#after('photo', 3.2, () => { f.hidden = true; }); return { c, caption }; }
 
   epilogue(omg, r) {
@@ -151,12 +152,19 @@ export class UI {
   /** A detector: what it is for, what it saw of you, what it has found. */
   explain(kind, g, end, won) {
     const lab = EXPERIMENTS[kind], x = lab ?? LESSONS[kind] ?? ENCOUNTERS[kind] ?? ENDING[kind], life = g.life(), e = this.e.exp, left = el('div'), r = el('p', 'row'); e.classList.toggle('lesson', !lab); const say = (t) => (typeof t === 'function' ? t(life) : t), ask = end && x.ask && this.told !== g.log ? x.ask : null; e.classList.toggle('quizzing', !!ask);
-    if (end) { this.ending = [kind, g, end, won]; this.#clear(); this.#show('exp'); left.append(badge(kind)); } else this.#open('exp'); e.innerHTML = '';
+    if (end) { this.ending = [kind, g, end, won]; this.#clear(); this.#show('exp'); } else this.#open('exp'); e.innerHTML = ''; e.classList.remove('award', 'awarded');
     // A guess first. It costs nothing to be wrong.
-    if (ask) { const q = el('div', 'ask'); ask.a.forEach((t, i) => { const b = this.#btn('guess', t, 'ln'); b.dataset.i = i; q.append(b); }); left.append(el('p', 'sub', lab ? x.name : 'before you go'), el('p', '', say(ask.q)), q); e.append(left); this.guessed = null; return; }
+    if (ask) { left.append(badge(kind, false)); const q = el('div', 'ask'); ask.a.forEach((t, i) => { const b = this.#btn('guess', t, 'ln'); b.dataset.i = i; q.append(b); }); left.append(el('p', 'sub', lab ? x.name : 'before you go'), el('p', '', say(ask.q)), q); e.append(left); this.guessed = null; return; }
     const mine = end && x.ask && this.guessed != null ? x.ask : null;
-    left.append(el('h2', '', x.name), ...(x.where ? [el('p', 'sub', x.where)] : []), ...(mine ? [el('p', 'inv', this.guessed === mine.right ? `You said “${mine.a[this.guessed]}”, and you were right.` : `You said “${mine.a[this.guessed]}”, ${mine.miss}.`)] : []), ...x.text.map((t) => el('p', '', say(t)))); if (x.paper) { const p = el('p', 'cite'), a = el('a', '', x.paper[0]); a.href = x.paper[1]; a.target = '_blank'; a.rel = 'noopener'; p.append(a); left.append(p); } if (won && !ENDING[kind] && kind !== 'lz') left.append(el('p', 'inv', 'Now that you know about it, you’ll fly straight through next time.'));
+    const slot = el('div', 'medal'); left.append(slot); left.append(el('h2', '', x.name), ...(x.where ? [el('p', 'sub', x.where)] : []), ...(mine ? [el('p', 'inv', this.guessed === mine.right ? `You said “${mine.a[this.guessed]}”, and you were right.` : `You said “${mine.a[this.guessed]}”, ${mine.miss}.`)] : []), ...x.text.map((t) => el('p', '', say(t)))); if (x.paper) { const p = el('p', 'cite'), a = el('a', '', x.paper[0]); a.href = x.paper[1]; a.target = '_blank'; a.rel = 'noopener'; p.append(a); left.append(p); } if (won && !ENDING[kind] && kind !== 'lz') left.append(el('p', 'inv', 'Now that you know about it, you’ll fly straight through next time.'));
     if (end) r.append(this.#btn('again', 'again', 'go'), this.#btn('run', 'this run', 'ln'), this.#btn('physics', 'physics', 'ln'), this.#btn('home', 'title', 'ln')); else r.append(this.#btn('back', 'back', 'go')); if (end && g.meta.known) left.append(this.#tally(g.tally, g.meta.open)); left.append(r); const side = el('div', 'side'); side.append(drawing(kind, life)); if (end && kind !== 'flash' && g.meta.d.lives.length) side.append(lifetimes(g.meta.d.lives, g.log.map((q) => q.us), mean(g.meta.d.lives))); e.append(left, side); e.scrollTop = 0;
+    // Whatever you just earned gets its moment before the page does.
+    const won_ = end && g.earned.length ? [...g.earned.filter((k) => k !== kind), kind] : null; if (end) g.earned = []; if (won_) e.classList.add('award');
+    if (!this.medal.set(slot, kind, won_, (what, k, i) => this.#award(e, g, what, k, i), g.dir.calm)) { slot.replaceWith(badge(kind)); e.classList.remove('award'); }
+  }
+  #award(e, g, what, k, i) {
+    e.querySelector('.won')?.remove(); if (what === 'show') { const all = { ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS, ...ENDING }, p = el('p', `won${i ? ' next' : ''}`, all[k].name); p.setAttribute('role', 'status'); e.append(p); g.sfx('badge', { i }); }
+    else if (what === 'fly') { e.classList.replace('award', 'awarded'); } else g.sfx('pinned');
   }
   guess(i) { const [k, g, end, won] = this.ending; this.told = g.log; this.explain(k, g, end, won, this.guessed = i); }
   /** Every page of a race. The code is the only thing on it that shouts. */

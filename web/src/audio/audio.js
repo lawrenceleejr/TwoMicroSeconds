@@ -168,6 +168,9 @@ export class Audio {
       case 'ride': this.key('harp', this.#deg(i, 74), t, { v: 0.24 * vary(0.3), bus: W, pan }); break;
       case 'launch': this.hit('rise', t, { v: 0.5, rate: 1.12 }); [0, 2, 4, 5].forEach((k, j) => this.key('harp', this.#deg(k, 62), t + j * 0.045, { v: 0.34, bus: W, pan: (j - 1.5) * 0.3 })); break;
       case 'task': this.key('glass', this.#deg(3, 74), t, { v: 0.24, bus: W, pan: 0.4 }); this.key('glass', this.#deg(5, 74), t + 0.1, { v: 0.24, bus: W, pan: 0.4 }); break;
+      // A coin spun up on a table, coming to rest on a chord.
+      case 'badge': { const w = i ? 0.3 : 0.95; this.hit('rise', t, { v: i ? 0.12 : 0.26, rate: i ? 1.7 : 1.15, bus: W }); if (!i) for (let k = 0; k < 9; k++) { const u = 1 - (1 - k / 9) ** 1.6; this.key('harp', this.#deg(k, 62), t + u * w, { v: 0.16 + k * 0.015, bus: W, pan: Math.sin(k * 1.9) * 0.5 }); } [0, 2, 4, 7].forEach((k, j) => this.key('glass', this.#deg(k + i, 74), t + w + j * 0.05, { v: 0.24, bus: W, pan: (j - 1.5) * 0.25 })); this.key('piano', this.ch[0] + 12, t + w, { v: 0.4, bus: W }); break; }
+      case 'pinned': this.hit('rim', t, { v: 0.12, rate: 1.1 }); this.key('glass', this.#deg(4, 74), t, { v: 0.14, bus: W, pan: -0.3 }); break;
       case 'snap': this.hit('shutter', t, { v: 0.4 }); break;
       case 'ui': this.key('harp', this.#deg(0, 74), t, { v: 0.24, bus: this.fx, d: 0.12 }); this.hit('rim', t, { v: 0.08, rate: 1.3 }); break;
       case 'buy': [0, 2, 4, 5, 7].forEach((k, j) => { this.key('harp', this.#deg(k, 62), t + j * 0.06, { v: 0.4, bus: W, pan: (j - 2) * 0.25 }); this.key('glass', this.#deg(k, 74), t + j * 0.06 + 0.02, { v: 0.16, bus: W }); }); this.key('piano', 50, t, { v: 0.45, bus: W }); break;

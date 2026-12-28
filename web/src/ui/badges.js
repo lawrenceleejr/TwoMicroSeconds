@@ -15,8 +15,17 @@ const ART = {
   hawc: () => p('M14 24V48H50V24') + p('M31 25L20 47M31 25L46 47', 'c') + p('M29 11L35.5 53', 'y'),
   icecube: ice,
   cms: () => ring(20) + ring(14.5) + ring(8, 't') + p('M25 10C34 24 36 32 31 54', 'y'),
-  flash: () => dot(32, 32, 2.6, 'b') + p('M32 21V26M32 38V43M21 32H26M38 32H43', 'b'),
-  wimp: () => p('M9 22H55M9 32H55M9 42H55', 'b') + ring(13) + p('M5 27H46', 'y'),
+  flash: () => dot(32, 32, 2.6, 'b') + p('M32 21V26M32 38V43M21 32H26M38 32H43', 'c'),
+  wimp: () => p('M9 22H55M9 32H55M9 42H55', 'c') + ring(13) + p('M5 27H46', 'y'),
   lz: () => p('M15 16H49V50H15Z', 't') + p('M22 22H42V44H22Z') + dot(32, 33, 3.2, 'b') + p('M28 9L36 55', 'y'),
 };
+/** The same mark as a mould for the medal: red is gold, green is blue light,
+ *  blue is plain wire, and ink is cut out. */
+export function strike(g, kind, n) {
+  const s = document.createElementNS(NS, 'svg'), at = (e, k) => +e.getAttribute(k); s.innerHTML = ART[kind](); g.translate(n / 2, n / 2); g.scale(n / 53, n / 53); g.translate(-32, -32); g.lineCap = g.lineJoin = 'round';
+  for (const e of s.children) {
+    const k = e.getAttribute('class') || '', t = e.tagName, d = t === 'path' ? new Path2D(e.getAttribute('d')) : new Path2D(), full = 'gbf'.includes(k) && k, ink = k === 'g' || k === 'y' ? '#f00' : k === 'b' || k === 'c' ? '#0f0' : '#00f'; if (t !== 'path') d.ellipse(at(e, 'cx'), at(e, 'cy'), at(e, t === 'circle' ? 'r' : 'rx'), at(e, t === 'circle' ? 'r' : 'ry'), 0, 0, 7);
+    g.globalCompositeOperation = k === 'k' ? 'destination-out' : 'source-over'; g.fillStyle = g.strokeStyle = ink; g.lineWidth = { y: 2.9, t: 1.5, c: 1.9, k: 2.8 }[k] ?? 2.2; if (full) g.fill(d); else g.stroke(d);
+  }
+}
 export function badge(kind, found = true) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 64 64'); s.setAttribute('class', `badge${found ? '' : ' dim'}`); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ring(29.5, 'r') + ART[kind](); return s; }
