@@ -31,13 +31,16 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 - **▲ teal speeds you up. ▼ red slows you down.** The marks sit on things as you
   get near them. Your speed flashes the same two colours.
 - **Your speed** is always at the top of the screen as a percentage of the
-  speed of light, over a trace of the
-  last few seconds, with whatever just changed it.
+  speed of light, with your energy, over a trace of the last few seconds and
+  whatever just changed it.
 - **One rule:** electricity, light and empty space push you (solar wind, auroras,
   jets, storms, caves, tunnels). Matter costs you. Balloons and birds are the
   friendly exceptions.
 - **Slower:** satellites, airplanes, junk, tumbling rocket stages, meteors, comet dust, volcanic ash,
   hail, dense ore, oil, lead walls (find the gap), and rock itself.
+- **Two halves.** In the sky you race your clock, and energy helps by shrinking
+  the sky. In rock your clock hardly moves and you run on energy instead. The
+  gold mark on the depth scale, *energy runs out*, shows where you'd stop.
 - **Zap is a lasso.** It catches the nearest thing ahead and pulls you to it.
 - **Keep touching the sky.** Each catch plays the next note and multiplies the
   push. Keep it up long enough and debris can't touch you.
@@ -45,10 +48,14 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 - **Detectors.** The first time you reach each one, it ends the run and explains
   itself: what it looks for, what it saw of you, what it has found. After that
   you fly through.
+- **To-do.** Most falls come with three things somebody would like to know,
+  read off the sky you're about to fall through. Doing one is worth 2 to 5 papers.
 - **Papers.** Any instrument that measures you gets papers out of it, and the
   deeper it is the more: a balloon 1, HAWC 3, CMS 8, IceCube 20, LZ 60.
   Each extra kind of detector in one run is a multimessenger bonus of 5. Papers
-  buy a more violent origin, and speed is what gets you deep.
+  buy a more violent origin, and each origin opens the next detector: HAWC, then
+  CMS, then IceCube, with LZ only near the end. You won't hear about papers
+  until something has measured you.
 - **LZ** was buried to keep muons out. Reaching it is the end of the game, which
   goes a very long way out and comes back to a question: the single flash of
   16 June 2023 that nobody has explained
@@ -59,8 +66,7 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 
 One phone hosts and gets a four-letter code; the other types it in, or opens the
 link. Both get the same sky and the same lifetimes, and nobody can pause. The
-other muon falls in pink. Whoever gets deeper wins; if both reach LZ, the
-earlier one on Earth's clock.
+other muon falls in pink. Whoever gets deeper wins.
 
 There is no game server. Messages go through three free public relays at once
 (MQTT, over the same kind of connection as a web page), so it works on phone
@@ -76,12 +82,19 @@ The harmony climbs from D minor to D major on the way down, the dots never play
 the same tune twice in a row, and in the rock everything goes muffled.
 
 Your first five runs each end with a lesson: what a muon is, cosmic rays, time
-dilation, length contraction, muon tomography. The first four are tuned to end
-before the first detector (one companion, weaker pushes), and origins open once
-they're done. Pausing shows your gamma factor.
+dilation, length contraction, muon tomography. The first four have different
+skies (a calm one, one to ride, one to dodge, one with a crowd) and are tuned to
+end before the first detector. Some lessons ask you to guess first. Origins open
+once they're done. Pausing shows your gamma factor.
 
-The first time you hit a satellite, a storm or an airplane, that run ends with
-what cosmic rays have to do with it, and the next lesson waits a run.
+The first time you hit a satellite, a storm or an airplane, the run stops there
+and tells you what cosmic rays have to do with it. The first time you run out of
+energy in rock gets a page too.
+
+The numbers agree with each other. Earth's clock is distance over speed (334 µs
+for the 100 km), yours is that over gamma, gamma is your energy over your mass,
+and rock takes energy at the published rate, so CMS needs about 64 GeV, IceCube
+395 GeV and LZ 2.5 TeV. What's made up is listed on the physics page.
 
 Every run opens with where you came from: a proton hits a molecule of air, the
 wreckage showers down, pions turn into muons, and the game tells you how many it
@@ -106,7 +119,7 @@ cd web
 npm install
 npm run dev        # play while you edit
 npm test           # rules, score and save
-npm run build      # one self-contained dist/index.html, about 890 KB
+npm run build      # one self-contained dist/index.html, about 1 MB
 node tools/play.mjs --out shots   # plays the whole game headlessly
 ```
 
