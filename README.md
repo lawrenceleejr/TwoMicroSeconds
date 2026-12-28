@@ -101,6 +101,10 @@ wreckage showers down, pions turn into muons, and the game tells you how many it
 made. The camera watches from the side, then tilts to follow you down. Tap to
 skip it. Real showers are far bigger.
 
+Messages take turns: an announcement goes before a fact, and on a phone either goes
+before the to-do list. `web/tools/clash.js` flies whole runs at real phone sizes
+and fails the build if any two pieces of text touch.
+
 As you fall, the game explains the physics one sentence at a time, when it
 happens. *physics*, on every menu, has a badge for each thing explained: lit
 once you've earned it, a dim outline until then. Earning one strikes it as a 3D
