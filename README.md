@@ -48,8 +48,10 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 - **Papers.** Any instrument that measures you gets papers out of it, and the
   deeper it is the more: a balloon 1, HAWC 3, CMS 8, IceCube 20, LZ 60. Papers
   buy a more violent origin, and speed is what gets you deep.
-- **LZ** was buried to keep muons out. Reaching it raises a question, and the
-  camera goes a very long way out to ask it.
+- **LZ** was buried to keep muons out. Reaching it is the end of the game, which
+  goes a very long way out and comes back to a question: the single flash of
+  16 June 2023 that nobody has explained
+  ([LZ's paper](https://arxiv.org/abs/2609.02823)).
 - **R** starts again at once.
 
 ### race a friend

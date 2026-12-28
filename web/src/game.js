@@ -91,7 +91,7 @@ export class Game {
     this.shape.end(); this.fx.behind = 12; this.world.root.visible = true; this.pack.forEach((p) => p.m.group.scale.setScalar(1));
     this.state = 'fall'; this.youT = this.meta.d.runs < 6 ? 5 : 3; this.viewS = 0; this.fall.s = 0; this.lead.pos.set(0, 0, 0); this.x = 0; this.ui.play(this); if (this.first) this.ui.intro();
   }
-  skip() { if (this.duel) return; if (this.state === 'birth' && this.t > 0.25) this.#fallNow(); else if (this.state === 'discover' && this.t > (this.meta.d.met.wimp ? 7 : COSMOS.FROM + COSMOS.GALAXY[1])) { this.t = this.dur; this.cosmos.finish(); } else if (this.state === 'counted' && this.t > 1.4) this.t = 9; }
+  skip() { if (this.duel) return; if (this.state === 'birth' && this.t > 0.25) this.#fallNow(); else if (this.state === 'discover' && this.t > (this.meta.d.met.flash ? 7 : COSMOS.FROM + COSMOS.S2)) { this.t = this.dur; this.cosmos.finish(); } else if (this.state === 'counted' && this.t > 1.4) this.t = 9; }
 
   // ----------------------------------------------------- what props call ----
   sfx(n, o) { this.audio.play(n, o); }
@@ -226,7 +226,8 @@ export class Game {
     if (t > 5.2) { this.rise = ease.inOut(sat((t - 5.2) / (COSMOS.FROM - 5))); const q = this.rise; this.viewS = lerp(this.homeS, -120, q < 0.35 ? lerp(0, 0.42, q / 0.35) : lerp(0.42, 1, (q - 0.35) / 0.65)); }
     this.pack.forEach((p) => { if (t < 5.2) return; p.m.pos.z = this.viewS - this.homeS + (p.m === this.lead ? 0 : p.z.x); p.m.group.visible = p.m.pos.z > -400; p.t.mesh.visible = false; });
     if (t > COSMOS.FROM && this.beat === 1) { this.beat = 2; if (!this.cosmos.on) this.cosmos.begin(); this.audio.play('wind'); } if (this.beat === 2 && t > COSMOS.FROM + COSMOS.GALAXY[0]) { this.beat = 3; this.audio.play('galaxy'); }
-    if (t > this.dur && this.state === 'discover') { this.state = 'receipt'; const seen = this.meta.d.met.wimp; this.meta.d.met.wimp = 1; if (!seen) this.summary(), this.ui.explain('wimp', this, true, true); else if (this.news) this.summary(), this.ui.explain('lz', this, true, true); else this.ui.receipt(this.summary()); }
+    for (const [n, at, cue] of [[4, COSMOS.S1, 's1'], [5, COSMOS.S2, 's2']]) if (this.beat === n - 1 && t > COSMOS.FROM + at) { this.beat = n; this.audio.play(cue); }
+    if (t > this.dur && this.state === 'discover') { this.state = 'receipt'; this.meta.d.met.wimp = this.meta.d.met.flash = 1; this.summary(); this.ui.explain('flash', this, true, true); }
   }
   summary() {
     const f = this.fall, best = this.log.reduce((a, b) => (b.us > a.us ? b : a), { us: 0, lab: 0 }), prev = this.prevBest, record = f.s > prev;
@@ -248,7 +249,7 @@ export class Game {
     FACE_UP.copy(this.dir.out.up); this.#actors(dt, raw); if (this.state !== 'discover' || this.t < 5.2) this.world.update(dt, this); else { this.world.live.forEach((t) => t.root.position.setZ(t.z(this))); this.world.land.update(raw, this); this.world.rocks.update(this.viewS); this.world.dets.forEach((d) => d.update(raw, this)); }
     U.uSquash.value = lerp(1, 0.5, this.speedF); U.uLamp.value = damp(U.uLamp.value, 1 + 0.6 * (this.heat || 0), 8, raw); U.uLampPos.value.copy(this.lead.pos).add(V(0, 0.8, -2.5));
     this.heat = damp(this.heat || 0, 0, 2.4, raw); if ((this.glitchT = (this.glitchT || 0) - raw) < 0) this.glitch = damp(this.glitch, 0, 5, raw); this.danger = damp(this.danger, 0, 2.2, raw); this.flashW = damp(this.flashW || 0, 0, 5, raw);
-    this.fx.update(dt, this.viewS); this.dir.update(raw, this, this.aspect); this.bolts.update(raw, this.cam); this.sky.update(this.viewS, this.cam, this.h || 720, raw); if (this.cosmos.on) { this.cosmos.update(raw, this.cam, this.state === 'discover'); if (this.cosmos.full) this.sky.mesh.visible = this.sky.stars.visible = this.world.root.visible = false; }
+    this.fx.update(dt, this.viewS); this.dir.update(raw, this, this.aspect); this.bolts.update(raw, this.cam); this.sky.update(this.viewS, this.cam, this.h || 720, raw); this.audio.hush(this.cosmos.dark); if (this.cosmos.on) { this.cosmos.update(raw, this.cam, this.state === 'discover'); if (this.cosmos.full) this.sky.mesh.visible = this.sky.stars.visible = this.world.root.visible = false; }
     const un = this.under, L = layerAt(this.viewS); this.moteC ??= MOTE[0].clone(); this.moteC.lerp(un > 0.5 ? MOTE[this.viewS > S.ICE && this.viewS < S.DEEP ? 2 : 3] : L < 2 ? MOTE[0] : MOTE[1], 1 - Math.exp(-raw * 2)); this.motes.update(this.viewS, st === 'title' || this.state === 'receipt' ? 2 : st === 'discover' ? 10 : st === 'birth' ? 2 + this.drift : this.fall.rate * (dt / raw), 0.35 + 0.55 * this.speedF, this.moteC, this.cam.position.x * 0.8);
     this.#grade(raw); const near = sat(1 - this.pack.length / 3); this.audio.update({ cue: this.playing && !this.slow ? this.world.cue(this) : null, speed: st === 'fall' ? this.speedF : 0, under: un, ride: this.riding > 0 && this.playing ? 0.5 + 0.5 * this.speedF : 0, quiet: this.slow && this.playing ? 0.7 : st === 'decay' ? 0.75 : 0, worry: this.playing ? near : 0, layer: L, chain: this.chain.n, still: this.playing || st === 'birth' ? 0 : 1, drag: this.dragIn > 0 ? 1 : 0 });
     this.ui.frame(this, raw); if (this.wantPhoto) { this.wantPhoto.in -= raw; if (this.wantPhoto.in <= 0) this.snap = this.wantPhoto, this.wantPhoto = null; }

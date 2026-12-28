@@ -57,6 +57,8 @@ export class Audio {
   #to(p, v, k = 0.12) { p.setTargetAtTime(v, this.ctx.currentTime, k); }
   mute(v) { this.muted = v; if (this.ctx) this.#to(this.master.gain, v ? 0 : 1, 0.05); }
   volume(music, sound) { this.vol = { music, sound }; if (!this.ctx) return; for (const g of [this.mv, this.mSend]) this.#to(g.gain, music * TRIM.music, 0.04); for (const g of [this.sv, this.sSend]) this.#to(g.gain, sound * TRIM.sound, 0.04); }
+  /** Nothing but the room. For the dark at the end. */
+  hush(on) { if (!!this.hushed === on || !this.ctx) return; this.hushed = on; for (const g of [this.mv, this.mSend]) this.#to(g.gain, on ? 0 : this.vol.music * TRIM.music, on ? 0.35 : 0.2); }
   mode(m) { if (this.st.mode === m) return; this.st.mode = m; this.i = 0; if (this.ctx) { this.next = Math.max(this.ctx.currentTime + 0.08, this.next); if (m === 'fall') this.#to(this.b.drums.gain, 0); } }
   /** The music steps back for a moment, so a hit has room. */
   duck(to, t, back) { const g = this.duckG.gain; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.012); g.setTargetAtTime(1, t + 0.09, back); }
@@ -155,6 +157,8 @@ export class Audio {
       case 'muon': this.key('glass', this.#deg(i + 1, 74), t, { v: 0.3, bus: W, pan: (i % 2 ? 0.3 : -0.3) }); this.key('piano', this.#deg(i + 1, 62), t, { v: 0.24, bus: W }); break;
       case 'wind': for (let k = 0; k < 3; k++) this.hit('rise', t + k * 3.4, { v: 0.16, rate: 0.42 + k * 0.05, lp: 900, bus: W, pan: (k - 1) * 0.5 }); this.osc(hz(this.ch[0] - 12), t + 0.4, { v: 0.16, a: 2.5, d: 7 }); chime([0, 4, 2, 7, 5, 9], 0.14, 1.3, 'glass', 62); break;
       case 'galaxy': this.osc(hz(this.ch[0] - 12), t, { v: 0.2, a: 2, d: 7 }); chime([0, 2, 4, 5, 7, 9, 11, 12, 14], 0.17, 0.33, 'glass', 62); chime([0, 4, 7], 0.3, 0.05, 'piano', 50); break;
+      case 's1': this.key('glass', 98, t, { v: 0.16, bus: W, pan: 0.2 }); break;
+      case 's2': this.key('glass', 81, t, { v: 0.34, bus: W, pan: 0.25 }); this.key('glass', 88, t + 0.05, { v: 0.2, bus: W, pan: 0.25 }); this.osc(hz(45), t, { v: 0.14, a: 0.12, d: 2.6 }); break;
       case 'streak': this.hit('rise', t + (o.after || 0), { v: 0.5, rate: 0.82 }); break;
       case 'star': this.hit('fall', t, { v: 0.3, rate: 0.7, hp: 700, bus: W }); chime([9, 7, 6, 4, 2], 0.13, 0.12, 'glass', 86); break;
       case 'squeal': this.osc(780, t, { type: 'sawtooth', v: 0.045, a: 0.03, d: 0.8, to: 300, lp: 2600, pan }); for (let k = 0; k < 11; k++) this.hit('shaker', t + k * 0.066, { v: 0.35 - k * 0.025, rate: 0.7 - k * 0.02, pan: Math.sin(k) * 0.5 }); break;
