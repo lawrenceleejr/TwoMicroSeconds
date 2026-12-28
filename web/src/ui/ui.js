@@ -119,7 +119,7 @@ export class UI {
   }
   /** The numbers of a run: at its end, or later on top of another page. */
   receipt(r, later) {
-    if (later) this.#open('receipt'); else { this.#clear(); this.#show('receipt'); } this.e.receipt.classList.toggle('later', !!later); const e = this.e.receipt, km = (s) => (s < S.GROUND ? `${altitudeKm(s).toFixed(1)} km up` : `${whole(depthM(s))} m down`), n = r.log.length; e.innerHTML = '';
+    if (later) this.#open('receipt'); else { this.#clear(); this.#show('receipt'); } this.e.receipt.classList.toggle('later', !!later); this.e.receipt.classList.toggle('deep', !later && !!r.lz); const e = this.e.receipt, km = (s) => (s < S.GROUND ? `${altitudeKm(s).toFixed(1)} km up` : `${whole(depthM(s))} m down`), n = r.log.length; e.innerHTML = '';
     const left = el('div'), right = el('div');
     left.append(el('h2', '', later ? 'last run' : r.lz ? 'LZ' : r.met ?? 'poof.'), el('p', 'lede', `Moving clocks run slow. ${r.lz || r.met ? 'The fall took' : 'Your longest life was'} ${r.trip.us.toFixed(1)} µs to you, ${r.trip.lab.toFixed(1)} µs on Earth.`));
     const dl = el('dl'), row = (k, v) => dl.append(el('dt', '', k), el('dd', '', v));
@@ -144,7 +144,7 @@ export class UI {
   explain(kind, g, end, won) {
     const lab = EXPERIMENTS[kind], x = lab ?? LESSONS[kind] ?? ENCOUNTERS[kind] ?? ENDING[kind], life = g.life(), e = this.e.exp, left = el('div'), r = el('p', 'row'); e.classList.toggle('lesson', !lab); if (end) { this.ending = [kind, g, end, won]; this.#clear(); this.#show('exp'); left.append(badge(kind)); } else this.#open('exp'); e.innerHTML = '';
     left.append(el('h2', '', x.name), ...(x.where ? [el('p', 'sub', x.where)] : []), ...x.text.map((t) => el('p', '', typeof t === 'function' ? t(life) : t))); if (won && kind !== 'lz' && kind !== 'wimp') left.append(el('p', 'inv', 'Next time you’ll fly straight through.'));
-    if (end) r.append(this.#btn('again', 'again', 'go'), this.#btn('run', 'this run', 'ln'), this.#btn('physics', 'physics', 'ln'), this.#btn('home', 'title', 'ln')); else r.append(this.#btn('back', 'back', 'go')); if (end && g.tally.length) left.append(this.#tally(g.tally, g.meta.open)); left.append(r); e.append(left, drawing(kind, life)); e.scrollTop = 0;
+    if (end) r.append(this.#btn('again', 'again', 'go'), this.#btn('run', 'this run', 'ln'), this.#btn('physics', 'physics', 'ln'), this.#btn('home', 'title', 'ln')); else r.append(this.#btn('back', 'back', 'go')); if (end) left.append(this.#tally(g.tally, g.meta.open)); left.append(r); e.append(left, drawing(kind, life)); e.scrollTop = 0;
   }
   /** Every page of a race. The code is the only thing on it that shouts. */
   race(r) {

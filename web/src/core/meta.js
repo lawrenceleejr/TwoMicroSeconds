@@ -25,7 +25,7 @@ export class Meta {
   #read() { try { return JSON.parse(this.store?.getItem(KEY) || '{}') || {}; } catch { return {}; } }
   #sanitize() {
     const d = this.d, top = TIERS.length - 1, n = (v) => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
-    d.papers = n(d.papers ?? d.sparks); delete d.sparks; // what they used to be called d.owned = Math.min(n(d.owned), top); d.tier = Math.min(n(d.tier), d.owned);
+    d.papers = n(d.papers ?? d.sparks); delete d.sparks; /* what they used to be called */ d.owned = Math.min(n(d.owned), top); d.tier = Math.min(n(d.tier), d.owned);
     d.lives = Array.isArray(d.lives) ? d.lives.filter(Number.isFinite) : [];
     d.labs = Array.isArray(d.labs) ? d.labs.filter(Number.isFinite) : [];
     d.facts = d.facts && typeof d.facts === 'object' && !Array.isArray(d.facts) ? d.facts : {}; d.runs = n(d.runs); d.lesson = Math.min(n(d.lesson), 5); d.met = d.met && typeof d.met === 'object' && !Array.isArray(d.met) ? d.met : {}; d.hits = d.hits && typeof d.hits === 'object' && !Array.isArray(d.hits) ? d.hits : {};
