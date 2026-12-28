@@ -10,7 +10,7 @@ export const cleanCode = (t) => [...String(t ?? '').toUpperCase()].filter((c) =>
 export const skyprint = () => { let h = 7; for (const c of JSON.stringify(compose(1, 1))) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return h; };
 
 /** 1: a won. -1: b won. 0: dead heat. Deeper wins; if both make LZ, whoever
- *  got there first by Earth's clock, so a slow phone costs nobody the race. */
+ *  got there in fewer seconds of falling, so a slow phone costs nobody the race. */
 export function verdict(a, b) {
   if (a.lz && b.lz) return Math.abs(a.t - b.t) < 0.005 ? 0 : a.t < b.t ? 1 : -1;
   if (a.lz !== b.lz) return a.lz ? 1 : -1;

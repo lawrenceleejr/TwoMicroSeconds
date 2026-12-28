@@ -1,4 +1,7 @@
 // What persists between lives: papers, origins, and the log of every death.
+import { S } from './atmos.js';
+import { reach } from './physics.js';
+import { rng } from './math.js';
 const KEY = 'two-microseconds-v2';
 
 /** Get measured and somebody publishes. The deeper the instrument, the harder it
@@ -6,20 +9,20 @@ const KEY = 'two-microseconds-v2';
 export const PAPERS = { balloon: 1, hawc: 3, cms: 8, icecube: 20, lz: 60, fusion: 5, multi: 5 };
 /** How many different detectors measured you. Every one after the first is worth
  *  a multimessenger bonus. */
-export const ways = (tally) => tally.filter((q) => q.k !== 'fusion' && q.k !== 'multi').length;
+export const ways = (tally) => tally.filter((q) => !['fusion', 'multi', 'todo'].includes(q.k)).length;
 export const papers = (n) => `${n.toLocaleString('en-US')} paper${n === 1 ? '' : 's'}`;
 
-/** Priced from what a run at the origin before brings in: a bot that plays about
- *  as well as a person averages 17, 30, 57, 55, 80 and 92 papers. So these take
- *  about 7, 12, 12, 18, 19 and 27 falls. */
+/** `energy` is the cosmic ray's. `muon` is what you get of it, in GeV, and that
+ *  decides how deep you can go. Each origin puts the next detector within reach
+ *  of someone who plays well, and the one after makes it routine. */
 export const TIERS = [
-  { name: 'solar flare', flavor: 'a modest belch from our own sun', energy: '10 GeV', gamma: 0, cost: 0 },
-  { name: 'red dwarf superflare', flavor: 'small star, terrible temper', energy: '100 GeV', gamma: 1, cost: 120 },
-  { name: 'supernova shock front', flavor: 'surf a dying star’s blast wave, Fermi-style', energy: '10 TeV', gamma: 2.5, cost: 350 },
-  { name: 'pulsar wind nebula', flavor: 'spun up by a lighthouse made of star corpse', energy: '1 PeV', gamma: 4, cost: 700 },
-  { name: 'magnetar flare', flavor: 'the loudest magnet in the galaxy', energy: '100 PeV', gamma: 6, cost: 1000 },
-  { name: 'active galactic nucleus', flavor: 'launched by a feeding supermassive black hole', energy: '10 EeV', gamma: 9, cost: 1500 },
-  { name: 'the Oh-My-God particle', flavor: 'Utah, 1991. 3×10²⁰ eV. oh. my. god.', energy: '320 EeV', gamma: 14, cost: 2500 },
+  { name: 'solar flare', energy: '10 GeV', muon: 3.7, gamma: 0, cost: 0 },
+  { name: 'red dwarf superflare', energy: '100 GeV', muon: 22, gamma: 1, cost: 40 },
+  { name: 'supernova shock front', energy: '10 TeV', muon: 60, gamma: 2.5, cost: 110 },
+  { name: 'pulsar wind nebula', energy: '1 PeV', muon: 160, gamma: 4, cost: 240 },
+  { name: 'magnetar flare', energy: '100 PeV', muon: 360, gamma: 6, cost: 420 },
+  { name: 'active galactic nucleus', energy: '10 EeV', muon: 1000, gamma: 9, cost: 700 },
+  { name: 'the Oh-My-God particle', energy: '320 EeV', muon: 1700, gamma: 14, cost: 1000 },
 ];
 const blank = () => ({ papers: 0, tier: 0, owned: 0, discovered: false, seenIntro: false, lives: [], labs: [], best: 0, muted: false, calm: false, facts: {}, runs: 0, last: null, met: {}, hits: {}, lesson: 0, music: 0.8, sound: 0.8 });
 
@@ -40,12 +43,15 @@ export class Meta {
   view(i) {
     const t = { ...TIERS[i] };
     if (i === TIERS.length - 1 && !this.d.discovered) {
-      Object.assign(t, { name: '? ? ?', energy: '??? eV', flavor: 'an energy that shouldn’t exist. take it all the way down' });
+      Object.assign(t, { name: '? ? ?', energy: '??? eV' });
     }
     return t;
   }
   /** Origins open once the lessons are over (or if you already have some). */
   get open() { return this.d.lesson >= 4 || this.d.owned > 0; }
+  /** Papers mean nothing until something has measured you, so nobody mentions
+   *  them before that. */
+  get known() { return this.d.papers > 0 || this.d.owned > 0 || Object.keys(this.d.met).length > 0; }
   get bonus() { return TIERS[this.d.tier].gamma; }
   get isMax() { return this.d.tier === TIERS.length - 1; }
   earn(n) { this.d.papers += n; this.save(); }
@@ -66,27 +72,45 @@ export class Meta {
 }
 export const mean = (a) => (a.length ? a.reduce((p, c) => p + c, 0) / a.length : 0);
 
+/** Things somebody would like to know about, and will write up if you do them.
+ *  `need` is read off the sky you are about to fall through: every one of them
+ *  is there, and usually all of them have to be done. */
+const all = (k, least = 1) => (sky) => { const n = sky.filter((e) => e.k === k).length; return n >= least ? n : 0; };
+const most = (k, least, f) => (sky) => { const n = all(k, least)(sky); return n && Math.ceil(n * f); };
+const rail = (k) => (sky) => (sky.some((e) => e.k === k) ? 1 : 0);
+const many = (n, one, more) => (n === 1 ? one : more.replace('#', n));
 export const TASKS = [
-  { id: 'aurora', layer: 0, text: 'surf an aurora' },
-  { id: 'wind', layer: 0, text: 'catch the solar wind' },
-  { id: 'overclock', layer: 0, text: 'go faster than you were born' },
-  { id: 'radio', layer: 1, text: 'surf a stray radio wave' },
-  { id: 'star', layer: 1, text: 'photobomb a shooting star' },
-  { id: 'noctilucent', layer: 1, text: 'zap a night-glowing cloud' },
-  { id: 'balloon', layer: 2, text: 'get measured by a balloon' },
-  { id: 'ozone', layer: 2, text: 'thread a ring of ozone' },
-  { id: 'birds', layer: 3, text: 'join a flock of birds' },
-  { id: 'airplane', layer: 3, text: 'dodge an airplane' },
-  { id: 'rain', layer: 3, text: 'make a cloud rain' },
-  { id: 'detected', layer: 4, text: 'get counted by a detector' },
-  { id: 'tomb', layer: 5, text: 'disturb an ancient tomb' },
-  { id: 'cave', layer: 5, text: 'fall into a crystal cave' },
-  { id: 'tunnel', layer: 5, text: 'find a secret tunnel' },
+  { id: 'aurora', layer: 0, pays: 2, need: rail('aurora'), text: () => 'ride an aurora from end to end' },
+  { id: 'wind', layer: 0, pays: 2, need: all('wind', 2), text: (n) => many(n, '', 'catch all # gusts of solar wind') },
+  { id: 'radio', layer: 1, pays: 2, need: rail('radio'), text: () => 'ride a radio wave from end to end' },
+  { id: 'jet', layer: 1, pays: 3, need: most('jet', 3, 0.7), text: (n) => many(n, '', 'hit # gigantic jets') },
+  { id: 'noctilucent', layer: 1, pays: 2, need: all('noctilucent'), text: (n) => many(n, 'zap the night-glowing cloud', 'zap all # night-glowing clouds') },
+  { id: 'ozone', layer: 2, pays: 3, need: all('ozone', 2), text: (n) => many(n, '', 'go through all # rings of ozone') },
+  { id: 'balloon', layer: 2, pays: 2, need: all('balloon'), text: (n) => many(n, 'get measured by the balloon', 'get measured by all # balloons') },
+  { id: 'string', layer: 2, pays: 3, need: () => 12, text: (n) => many(n, '', 'catch # whole strings of ions') },
+  { id: 'fast', layer: 2, pays: 3, need: () => 1, text: () => 'double the energy you were born with' },
+  { id: 'birds', layer: 3, pays: 3, need: all('birds', 2), text: (n) => many(n, '', 'join all # flocks of birds') },
+  { id: 'airplane', layer: 3, pays: 2, need: all('airplane'), text: (n) => many(n, 'get past the plane without touching it', 'get past all # planes without touching one') },
+  { id: 'rain', layer: 3, pays: 3, need: most('storm', 2, 0.75), text: (n) => many(n, '', 'make # clouds rain') },
+  { id: 'clean', layer: 4, pays: 5, need: () => 1, text: () => 'reach the ground without hitting anything' },
+  { id: 'together', layer: 4, pays: 4, tiers: [0, 1], need: () => 1, text: () => 'reach the ground with three of you left' },
+  { id: 'tomb', layer: 5, pays: 2, at: S.GROUND + 160, need: rail('tomb'), text: () => 'disturb an ancient tomb' },
+  { id: 'cave', layer: 5, pays: 4, at: S.CMS, need: () => 3, text: (n) => many(n, '', 'fall into # crystal caves') },
+  { id: 'tunnel', layer: 5, pays: 4, at: S.CMS, need: rail('tunnel'), text: () => 'ride a secret tunnel from end to end' },
 ];
+/** Three for this fall: one of them in the rock, if you could get that far. */
+export function wishes(seed, tier, sky, n = 3) {
+  const r = rng(seed ^ 0x3c6ef372), far = reach(TIERS[tier].muon * 1.3), out = [];
+  const pool = TASKS.filter((t) => (!t.at || t.at < far) && (!t.tiers || t.tiers.includes(tier))).map((t) => ({ ...t, n: t.need(sky) })).filter((t) => t.n);
+  const deal = (ok) => { const q = pool.filter((t) => ok(t) && !out.some((o) => o.layer === t.layer)); if (q.length) out.push(q[r.int(q.length)]); };
+  deal((t) => t.layer === 5); while (out.length < n && pool.some((t) => !out.some((o) => o.layer === t.layer))) deal((t) => t.layer < 5);
+  return out.map((t) => ({ id: t.id, layer: t.layer, pays: t.pays, n: t.n, text: t.text(t.n) })).sort((a, b) => a.layer - b.layer);
+}
 export class Tasks {
-  constructor(onDone) { this.done = new Set(); this.onDone = onDone; }
-  complete(id) { if (this.done.has(id)) return; this.done.add(id); this.onDone?.(TASKS.find((t) => t.id === id)); }
-  get count() { return TASKS.filter((t) => t.id !== 'detected' && this.done.has(t.id)).length; }
-  get total() { return TASKS.length - 1; }
-  get perfect() { return this.count === this.total; }
+  constructor(list, onDone) { this.list = list; this.done = new Set(); this.got = {}; this.onDone = onDone; }
+  /** One more of whatever this is. */
+  complete(id) { const t = this.list.find((q) => q.id === id); if (!t || this.done.has(id)) return; this.got[id] = (this.got[id] || 0) + 1; if (this.got[id] < t.n) return; this.done.add(id); this.onDone?.(t); }
+  get count() { return this.done.size; }
+  get total() { return this.list.length; }
+  get perfect() { return this.total > 0 && this.count === this.total; }
 }

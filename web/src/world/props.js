@@ -162,7 +162,7 @@ class Rail extends Thing {
     const c = this.x + this.px(u), d = Math.abs(g.lead.pos.x - c), on = d < this.w * (this.on ? 1.35 : 1);
     if (on) {
       if (!this.on) { this.on = true; g.surfing++; this.enter(g); }
-      this.rode += dt; g.magnet(c, this.pull ?? 3.2); g.ride(dt, this.gain ?? 62, this.name, this.kind);
+      this.rode += dt; this.far = (this.far || 0) + g.fall.rate * dt; if (!this.whole && this.far > this.len * 0.86) { this.whole = true; g.tasks.complete(this.kind); } g.magnet(c, this.pull ?? 3.2); g.ride(dt, this.gain ?? 62, this.name, this.kind);
       const n = Math.floor(g.pulse); if (n !== this.note) { this.note = n; g.arp(this.kind, n); } // a note every sixteenth, on the grid
       this.spray(g, dt);
     } else if (this.on) this.off(g);
@@ -197,7 +197,7 @@ export class Aurora extends Rail {
   px(u) { return Math.sin(u * this.k + this.ph) * this.amp * smooth(0, 60, u) + Math.sin(u * this.k * 2.3 + 1) * 1.6; }
   idle(dt, g) { super.idle(dt, g); const h = this.c.material.uniforms.hot; h.value = damp(h.value, this.on ? 1 : 0, 6, dt); }
   enter(g) { g.surfStart('aurora'); }
-  spray(g) { if (Math.random() < 0.8) g.fx.emit({ x: g.lead.pos.x + (Math.random() - 0.5), y: -0.7, s: g.s, vx: (Math.random() - 0.5) * 13, vy: 3 + Math.random() * 6, vs: g.fall.rate * (0.55 + Math.random() * 0.4), color: Math.random() < 0.6 ? TEAL : '#b9ffe9', shape: SHAPE.STREAK, size: 0.13, life: 0.6, g: 10 }); if (this.rode > 0.9) g.tasks.complete('aurora'); }
+  spray(g) { if (Math.random() < 0.8) g.fx.emit({ x: g.lead.pos.x + (Math.random() - 0.5), y: -0.7, s: g.s, vx: (Math.random() - 0.5) * 13, vy: 3 + Math.random() * 6, vs: g.fall.rate * (0.55 + Math.random() * 0.4), color: Math.random() < 0.6 ? TEAL : '#b9ffe9', shape: SHAPE.STREAK, size: 0.13, life: 0.6, g: 10 }); }
   free(g) { this.c.geometry.dispose(); this.haze.geometry.dispose(); super.free(g); }
 }
 
@@ -221,7 +221,7 @@ export class Radio extends Rail {
   }
   px(u) { return Math.sin((u / 105) * TAU + this.ph) * 6.6 * smooth(0, 30, u); }
   idle(dt, g) { super.idle(dt, g); this.m.uniforms.at.value = this.on ? g.s - this.s : this.m.uniforms.at.value; }
-  enter(g) { g.surfStart('radio'); g.tasks.complete('radio'); }
+  enter(g) { g.surfStart('radio'); }
 }
 
 export class Noctilucent extends Thing {
@@ -246,7 +246,7 @@ export class Jet extends Thing { // real: a gigantic jet, blue lightning that cl
   }
   idle(dt, g) { this.cd -= dt; if (this.cd < 0) { this.cd = 0.9 + Math.random() * 1.6; this.lit = Math.max(this.lit, 0.55); } this.lit = damp(this.lit, 0.10, this.used ? 1.3 : 3.6, dt); this.m.uniforms.k.value = this.lit * (0.8 + 0.2 * Math.sin(this.t * 60)); this.q.quaternion.copy(g.cam.quaternion); }
   touch(g) { this.zapped(g); }
-  zapped(g) { if (this.used) return; this.used = true; this.lit = 2.6; g.reward(95, 'gigantic jet', this, { hit: 0.5 }); g.sky.flash = 0.5; }
+  zapped(g) { if (this.used) return; this.used = true; this.lit = 2.6; g.tasks.complete('jet'); g.reward(95, 'gigantic jet', this, { hit: 0.5 }); g.sky.flash = 0.5; }
 }
 
 export class ShootingStar extends Thing {
@@ -255,7 +255,7 @@ export class ShootingStar extends Thing {
     this.t += dt; this.u += dt / 1.5; const k = this.u; const px = this.x, py = this.y;
     this.x = lerp(this.x0, this.tx + this.dir * 70, k); this.y = lerp(34, -26, k); const z = lerp(-120, 30, k); this.s = g.s - z; this.end = k > 1.15;
     for (let i = 0; i < 5; i++) { const f = Math.random() * dt; g.fx.emit({ x: this.x - ((this.x - px) / dt) * f, y: this.y - ((this.y - py) / dt) * f, s: this.s, vx: (this.x - px) / dt * 0.12, vy: (this.y - py) / dt * 0.12, vs: g.fall.rate * 0.97, color: i % 2 ? '#fff4d6' : '#9fe8ff', size: i ? 0.5 : 1.7, life: i ? 0.55 : 0.08, glow: i ? 1.4 : 5, drag: 1.2 }); }
-    if (!this.done && g.playing && k > 0.52) { this.done = true; if (Math.abs(this.x - g.lead.pos.x) < 9) { g.tasks.complete('star'); g.photo('shooting star'); g.reward(40, 'shooting star', this, {}); } }
+    if (!this.done && g.playing && k > 0.52) { this.done = true; if (Math.abs(this.x - g.lead.pos.x) < 9) { g.photo('shooting star'); g.reward(40, 'shooting star', this, {}); } }
   }
 }
 
@@ -421,7 +421,7 @@ export class Tunnel extends Rail {
     const rails = strip(this.len, 60, 1, (u, v) => [this.px(u) + (v - 0.5) * 2.6, -3.1, -u]); this.g0 = rails; const m = new THREE.Mesh(rails, this.mat(light({ fragment: 'float q=abs(abs(vUv.y-.5)-.42); col=vec3(1.,.6,.3); a=smoothstep(.06,.02,q)*.8+step(.86,fract(vUv.x*70.))*.16;' }))); m.frustumCulled = false; this.root.add(m); this.lane(-2.6);
   }
   px(u) { return Math.sin(u * 0.022 + this.spec.seed * 6) * 5 * smooth(0, 50, u); }
-  enter(g) { g.surfStart('tunnel'); g.tasks.complete('tunnel'); g.dig('tunnel', this, true); }
+  enter(g) { g.surfStart('tunnel'); g.dig('tunnel', this, true); }
   free(g) { this.g0.dispose(); super.free(g); }
 }
 export class Ore extends Thing {

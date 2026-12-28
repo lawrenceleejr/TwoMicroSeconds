@@ -2,7 +2,8 @@
 // Tufte rules: no frame, no grid, no legend; the axis spans only the data;
 // the curve and the mean are labelled where they are.
 import { MARKS, railFrac } from '../core/atmos.js';
-import { TAU_US } from '../core/physics.js';
+import { KM_PER_US, TAU_US, beta, gammaOf, times } from '../core/physics.js';
+import { S } from '../core/atmos.js';
 const f = (v) => v.toFixed(1);
 export function lifetimes(all, now, avg, tag = 'this run') {
   const NS = 'http://www.w3.org/2000/svg', W = 480, H = 210, L = 4, B = 34, TOP = 44, s = document.createElementNS(NS, 'svg'), bw = 0.5, last = 12, n = all.length;
@@ -28,22 +29,34 @@ export function falls(a, b, narrow) {
   s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'plot'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'Depth against time for both of you');
   const deep = Math.max(railFrac(end(a)[1]), railFrac(end(b)[1]), 0.08), x = (t) => L + (t / tm) * (W - L - R), y = (q) => T + (railFrac(q) / deep) * (H - T - B), line = (p, c) => `<path d="${p.map(([t, q], i) => `${i ? 'L' : 'M'}${f(x(t))} ${f(y(q))}`).join('')}" fill="none" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"/>`;
   let h = '', last = -99; for (const [q, n] of MARKS) if (railFrac(q) <= deep + 0.001 && y(q) - last > 15) { last = y(q); h += `<line x1="${L - 10}" x2="${L - 5}" y1="${f(y(q))}" y2="${f(y(q))}" stroke="#efe7d6"/><text x="${L - 14}" y="${f(y(q) + 4)}" text-anchor="end">${n}</text>`; }
-  h += `<line x1="${L - 5}" x2="${L - 5}" y1="${T}" y2="${H - B}" stroke="#efe7d6" opacity=".5"/>`; const step = [0.5, 1, 2, 5, 10, 20, 50, 100].find((k) => tm / k <= 5) ?? 200, base = H - B + 6; h += `<line x1="${L}" x2="${f(x(tm))}" y1="${base}" y2="${base}" stroke="#efe7d6" opacity=".5"/>`; for (let t = 0; t <= tm; t += step) h += `<line x1="${f(x(t))}" x2="${f(x(t))}" y1="${base}" y2="${base + 4}" stroke="#efe7d6"/><text x="${f(x(t))}" y="${base + 18}" text-anchor="middle">${t}</text>`; h += `<text x="${L}" y="${base + 34}" class="q">µs, on Earth’s clock</text>`;
+  h += `<line x1="${L - 5}" x2="${L - 5}" y1="${T}" y2="${H - B}" stroke="#efe7d6" opacity=".5"/>`; const step = [0.5, 1, 2, 5, 10, 20, 50, 100].find((k) => tm / k <= 5) ?? 200, base = H - B + 6; h += `<line x1="${L}" x2="${f(x(tm))}" y1="${base}" y2="${base}" stroke="#efe7d6" opacity=".5"/>`; for (let t = 0; t <= tm; t += step) h += `<line x1="${f(x(t))}" x2="${f(x(t))}" y1="${base}" y2="${base + 4}" stroke="#efe7d6"/><text x="${f(x(t))}" y="${base + 18}" text-anchor="middle">${t}</text>`; h += `<text x="${L}" y="${base + 34}" class="q">seconds of falling</text>`;
   let ya = y(end(a)[1]) + 4, yb = y(end(b)[1]) + 4; if (Math.abs(ya - yb) < 15 && Math.abs(x(end(a)[0]) - x(end(b)[0])) < 46) { const m = (ya + yb) / 2, up = ya <= yb ? 1 : -1; ya = m - 7.5 * up; yb = m + 7.5 * up; }
   const both = [[b, '#ff9ddf', 'them', yb], [a, '#ffc06a', 'you', ya]].filter(([p]) => p.length); for (const [p, c] of both) h += line(p, c);
   for (const [p, c, n, Y] of both) h += `<circle cx="${f(x(end(p)[0]))}" cy="${f(y(end(p)[1]))}" r="3" fill="${c}"/><text x="${f(x(end(p)[0]) + 8)}" y="${f(Y)}" style="fill:${c};opacity:1;paint-order:stroke;stroke:#241a2c;stroke-width:5px;stroke-linejoin:round">${n}</text>`;
   s.innerHTML = h; return s;
 }
 
-/** The whole idea in one line: nothing much happens until you are nearly at
- *  light speed, and then everything does. `g` is the last run's best. */
+/** The whole idea in one line: how far an average life gets you, against speed.
+ *  Every step to the right is ten times closer to the speed of light. `g` is
+ *  the last run's best. */
 export function stretch(g, narrow) {
-  const NS = 'http://www.w3.org/2000/svg', W = narrow ? 350 : 480, H = narrow ? 196 : 220, L = 34, R = 14, T = 16, B = 46, s = document.createElementNS(NS, 'svg'), top = Math.max(5, (g || 0) * 1.12), v = (q) => Math.sqrt(1 - 1 / (q * q)), x = (b) => L + b * (W - L - R), y = (q) => H - B - ((q - 1) / (top - 1)) * (H - T - B), base = H - B + 7;
-  s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'plot'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `How much longer you live against speed${g ? `; your last run reached ${f(g)} times` : ''}`);
-  let d = ''; for (let i = 0; i <= 90; i++) { const q = 1 + (top - 1) * (i / 90) ** 2.2; d += `${i ? 'L' : 'M'}${f(x(v(q)))} ${f(y(q))}`; }
-  let h = `<path d="${d}" fill="none" stroke="#efe7d6" stroke-width="1.6"/><line x1="${L}" x2="${f(x(1))}" y1="${base}" y2="${base}" stroke="#efe7d6" opacity=".5"/>`;
-  for (const [b, t, a] of [[0, '0', 'start'], [0.5, '50%', 'middle'], [1, '100%', 'end']]) h += `<line x1="${f(x(b))}" x2="${f(x(b))}" y1="${base}" y2="${base + 4}" stroke="#efe7d6"/><text x="${f(x(b))}" y="${base + 19}" text-anchor="${a}">${t}</text>`;
-  h += `<text x="${f(x(1))}" y="${base + 36}" text-anchor="end">of light speed</text><text x="${L - 6}" y="${f(y(1) + 4)}" text-anchor="end">1×</text>`; if (!g) h += `<text x="${L - 6}" y="${f(y(top) + 4)}" text-anchor="end">${top}×</text>`;
-  h += `<text x="${L}" y="${T + 8}">how much longer you live,</text><text x="${L}" y="${T + 25}">seen from Earth</text>`; if (g) { const X = x(v(g)), Y = y(g); h += `<circle cx="${f(X)}" cy="${f(Y)}" r="4" fill="#ffc06a"/><text x="${f(X - 11)}" y="${f(Math.max(Y + 5, T + 50))}" text-anchor="end" style="fill:#ffc06a;opacity:1">your last run, ${f(g)}×</text>`; }
+  const NS = 'http://www.w3.org/2000/svg', W = narrow ? 350 : 480, H = narrow ? 216 : 240, L = 6, R = 14, T = 20, B = 46, s = document.createElementNS(NS, 'svg'), short = (b) => -Math.log10(1 - b), gam = (n) => { const b = 1 - 10 ** -n; return 1 / Math.sqrt((1 - b) * (1 + b)); };
+  const most = Math.max(5, Math.ceil(g ? Math.log10(g * g * (1 + beta(g))) + 0.15 : 0)), km = (q) => KM_PER_US * TAU_US * q * beta(q), x = (n) => L + ((n - 1) / (most - 1)) * (W - L - R), lo = Math.log10(km(gam(1))), hi = Math.log10(Math.max(km(gam(most)), 200)), y = (k) => H - B - ((Math.log10(k) - lo) / (hi - lo)) * (H - T - B), base = H - B + 7;
+  s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'plot'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `How far an average muon gets before it decays, against its speed${g ? `; your last run lived ${times(g)} longer` : ''}`);
+  let d = ''; for (let i = 0; i <= 60; i++) { const n = 1 + ((most - 1) * i) / 60; d += `${i ? 'L' : 'M'}${f(x(n))} ${f(y(km(gam(n))))}`; }
+  let h = `<path d="${d}" fill="none" stroke="#efe7d6" stroke-width="1.6"/><line x1="${L}" x2="${f(x(most))}" y1="${base}" y2="${base}" stroke="#efe7d6" opacity=".5"/>`;
+  const every = most > 6 ? 2 : 1; for (let n = 1; n <= most; n += every) h += `<line x1="${f(x(n))}" x2="${f(x(n))}" y1="${base}" y2="${base + 4}" stroke="#efe7d6"/><text x="${f(x(n))}" y="${base + 19}" text-anchor="${n === 1 ? 'start' : n + every > most ? 'end' : 'middle'}">${n === 1 ? '90' : n === 2 ? '99' : `99.${'9'.repeat(n - 2)}`}${n === 1 ? '%' : ''}</text>`;
+  h += `<text x="${f(x(most))}" y="${base + 36}" text-anchor="end">of light speed</text>`;
+  const sky = y(100), at = x(Math.log10((100 / (KM_PER_US * TAU_US)) ** 2 * 2)); h += `<line x1="${L}" x2="${f(x(most))}" y1="${f(sky)}" y2="${f(sky)}" stroke="#efe7d6" stroke-width=".8" stroke-dasharray="2 4" opacity=".7"/><text x="${L}" y="${f(sky - 7)}">the ground is 100 km away</text><text x="${f(Math.min(at, x(most) - 6) - 4)}" y="${f(sky + 19)}" text-anchor="end" class="q"></text>`;
+  h += `<text x="${f(x(1) + 4)}" y="${f(y(km(gam(1))) - 26)}">how far you’d get</text><text x="${f(x(1) + 4)}" y="${f(y(km(gam(1))) - 11)}">in an average life</text>`;
+  if (g > 2.4) { const X = x(Math.log10(g * g * (1 + beta(g)))), Y = y(km(g)), k = km(g); h += `<circle cx="${f(X)}" cy="${f(Y)}" r="4" fill="#ffc06a"/><text x="${f(Math.min(X + 8, W - R))}" y="${f(Y + 20)}" text-anchor="${X > W * 0.62 ? 'end' : 'start'}" style="fill:#ffc06a;opacity:1">your last run, ${k < 1000 ? Math.round(k) : (Math.round(k / 100) * 100).toLocaleString('en-US')} km</text>`; }
   s.innerHTML = h; return s;
+}
+
+/** Who carried it, and how far: one line down, handed from muon to muon. */
+export function relay(L, narrow) {
+  const NS = 'http://www.w3.org/2000/svg', W = narrow ? 350 : 440, H = 52, s = document.createElementNS(NS, 'svg'), end = Math.max(L[L.length - 1].s, 1), x = (q) => 2 + (Math.min(q, end) / end) * (W - 6); let h = '', at = 0, free = -9;
+  s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'relay'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `The fall, handed on ${L.length - 1} times`);
+  L.forEach((q, i) => { const a = x(at), b = Math.max(x(q.s), a + 3), t = `${q.us.toFixed(1)}${i ? '' : ' µs'}`, w = t.length * 6.8; h += `<path d="M${f(a)} 26H${f(b - 2)}" stroke="${['#ffc06a', '#efe7d6'][i % 2]}"/>`; const m = Math.min(Math.max((a + b) / 2 - w / 2, 0), W - w); if (m > free) { h += `<text x="${f(m)}" y="16">${t}</text>`; free = m + w + 6; } at = q.s; });
+  s.innerHTML = h + `<text x="2" y="45" class="q">100 km up</text>`; return s;
 }

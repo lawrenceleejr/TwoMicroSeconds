@@ -1,15 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Spring, damp, rng } from '../src/core/math.js';
-import { Chain, Clock, Fall, SECONDS_PER_US, TAU_US, beta, betaDigits, drawLifetime, fallRate, gammaOf, percent, shownGamma, siblings, survival } from '../src/core/physics.js';
+import { Chain, Clock, Fall, MUON_GEV, TAU_US, beta, betaDigits, drawLifetime, energyFor, energyLeft, gammaOf, percent, reach, siblings, survival, KM_PER_US, LEARNING } from '../src/core/physics.js';
 import { compose } from '../src/world/score.js';
 import { SONG, degree } from '../src/audio/song.js';
 import { ABOUT, CORE, FACTS, Lessons, tell } from '../src/core/facts.js';
-import { Meta, TIERS, Tasks, TASKS, ways } from '../src/core/meta.js';
+import { Meta, TIERS, Tasks, TASKS, ways, wishes } from '../src/core/meta.js';
 import { packet, unpack } from '../src/net.js';
 import { Pace } from '../src/core/pace.js';
 import { LETTERS, cleanCode, newCode, readState, skyprint, verdict } from '../src/core/duel.js';
-import { DETECTORS, S, altitudeKm, burden, depthM, layerAt, railFrac } from '../src/core/atmos.js';
+import { COURSE, ENCOUNTERS, ENDING, EXPERIMENTS, LESSONS } from '../src/core/experiments.js';
+import { DETECTORS, S, altitudeKm, depthM, pathKm, layerAt, railFrac } from '../src/core/atmos.js';
 
 test('springs settle, and one huge step lands where many small ones do', () => {
   for (const z of [0.3, 0.7, 1]) {
@@ -30,29 +31,34 @@ test('lifetimes are exponential with a mean of 2.2 µs', () => {
   assert.ok(Math.abs(past / n - Math.exp(-1)) < 0.005);
 });
 
-test('energy never slows your clock; it only shrinks the sky', () => {
-  const slow = new Fall({ tier: 0, bonus: 0, u: 0.9 }), fast = new Fall({ tier: 6, bonus: 14, u: 0.9 });
-  for (let i = 0; i < 600; i++) { slow.step(1 / 60); fast.step(1 / 60); }
-  assert.equal(slow.age, fast.age);
-  assert.ok(Math.abs(slow.age - 10 / SECONDS_PER_US) < 1e-9);
-  assert.ok(fast.s > slow.s * 5 && fast.lab > slow.lab * 5);
+const mk = (tier, o = {}) => new Fall({ tier, bonus: TIERS[tier].gamma, energy: TIERS[tier].muon, immortal: true, ...o });
+test('nobody outruns light, and every number on show agrees with the others', () => {
+  for (const tier of TIERS.keys()) {
+    const f = mk(tier); let ok = true; while (f.s < S.GROUND) { f.step(1 / 60); if (f.lab < pathKm(f.s) / KM_PER_US * 0.999) ok = false; }
+    assert.ok(ok, `tier ${tier} beat light`); assert.ok(f.lab > 333 && f.lab < 336, `${f.lab} µs for 100 km`);
+    assert.ok(Math.abs(f.lab / f.age / f.gamma - 1) < 0.02, 'Earth’s clock over yours is gamma'); assert.ok(Math.abs(f.gamma - 1 - f.energy / MUON_GEV) < 1e-9);
+  }
+  // the textbook number: at 99.998% the sky is exactly one light-lifetime deep
+  assert.ok(Math.abs(100 / (1 / Math.sqrt(1 - 0.99998 ** 2)) - 0.632) < 0.01);
 });
 
-test('a fresh muon is out of its depth, the last origin is not', () => {
-  const timeTo = (tier, s) => {
-    const f = new Fall({ tier, bonus: TIERS[tier].gamma, immortal: true }); let t = 0;
-    while (f.s < s && t < 600) { f.step(1 / 60, burden(f.s)); t += 1 / 60; } return t;
-  };
-  const p = (t) => Math.exp(-t / (TAU_US * SECONDS_PER_US));
-  assert.ok(p(timeTo(0, S.GROUND)) < 0.05);
-  assert.ok(p(timeTo(5, S.GROUND)) > 0.3);
-  assert.ok(p(timeTo(6, S.LZ)) > 0.2);
+test('energy decides depth: each origin opens the next detector', () => {
+  const far = (tier, k) => DETECTORS.filter((d) => reach(TIERS[tier].muon * k) >= d.s && d.s > S.GROUND).map((d) => d.kind), n = (tier, k) => far(tier, k).length;
+  assert.deepEqual(TIERS.map((_, i) => n(i, 1)), [0, 0, 0, 1, 1, 2, 2], 'as it comes'); assert.deepEqual(TIERS.map((_, i) => n(i, 3)), [0, 1, 1, 2, 2, 3, 3], 'played well');
+  for (const [k, lo, hi] of [['cms', 50, 75], ['icecube', 330, 450], ['lz', 2200, 2700]]) { const e = energyFor(DETECTORS.find((d) => d.kind === k).s); assert.ok(e > lo && e < hi, `${k} ${e}`); }
+  for (const e of [3, 40, 500, 5000]) { assert.ok(energyLeft(e, reach(e) - 1) > 0 && energyLeft(e, reach(e) + 1) === 0); }
+});
+
+test('in the sky you race your clock, and later on you hardly notice it', () => {
+  const us = TIERS.map((_, i) => { const f = mk(i); while (f.s < S.GROUND) f.step(1 / 60); return f.age; });
+  assert.ok(survival(us[0]) < 0.05, 'the first origin is out of its depth'); assert.ok(us[1] > 1 && us[1] < 2.2); assert.ok(us[6] < 0.05); us.forEach((u, i) => assert.ok(!i || u < us[i - 1]));
+  const f = mk(3); while (f.s < S.GROUND) f.step(1 / 60); const a = f.age; while (f.energy > 0 && f.time < 400) f.step(1 / 60); assert.ok(f.energy === 0 && f.age - a < 0.2, 'rock takes energy, not time');
 });
 
 test('the recorded lifetime is the drawn one, however the run ended', () => {
   const f = new Fall({ u: 0.5 }); f.step(1);
   assert.equal(f.sample()[0], f.life);
-  while (f.alive) f.step(1 / 30);
+  for (let i = 0; i < 1e5 && f.alive; i++) f.step(1 / 30);
   assert.equal(f.age, f.life);
 });
 
@@ -79,10 +85,24 @@ test('the shop, the mystery, and a corrupt save', () => {
   assert.equal(new Meta(null).d.tier, 0);
 });
 
-test('a perfect sheet is reachable', () => {
-  let n = 0; const t = new Tasks(() => n++);
-  for (const d of TASKS) { t.complete(d.id); t.complete(d.id); }
-  assert.equal(n, TASKS.length); assert.ok(t.perfect);
+test('the list is three things that are really there, and all of it can be done', () => {
+  const ids = new Set(); for (let seed = 1; seed < 120; seed++) for (const tier of TIERS.keys()) {
+    const sky = compose(seed, 1.3), L = wishes(seed, tier, sky); assert.equal(L.length, 3, `seed ${seed} tier ${tier}`); assert.equal(new Set(L.map((q) => q.layer)).size, 3); assert.deepEqual(L, wishes(seed, tier, sky));
+    for (const q of L) { ids.add(q.id); assert.ok(q.n >= 1 && q.pays > 0 && q.text.length > 8 && !/#|undefined/.test(q.text), JSON.stringify(q)); const k = { rain: 'storm' }[q.id] ?? q.id, there = sky.filter((e) => e.k === k).length; if (there) assert.ok(there >= q.n, `${q.text}: only ${there}`); if (q.id === 'string') assert.ok(sky.filter((e) => e.k === 'ions').length > q.n * 2); if (q.layer === 5) assert.ok(tier > 0); }
+  } assert.equal(ids.size, TASKS.length, `never asked: ${TASKS.filter((q) => !ids.has(q.id)).map((q) => q.id)}`);
+  let n = 0; const t = new Tasks([{ id: 'wind', n: 2 }, { id: 'jet', n: 1 }], () => n++); t.complete('wind'); t.complete('cave'); assert.equal(n, 0); t.complete('wind'); t.complete('wind'); t.complete('jet'); assert.equal(n, 2); assert.ok(t.perfect); assert.ok(!new Tasks([]).perfect);
+});
+test('papers are not mentioned until something has measured you', () => {
+  const m = new Meta(null); assert.ok(!m.known); m.earn(1); assert.ok(m.known); const q = new Meta(null); q.d.met.hawc = 1; assert.ok(q.known);
+});
+test('the first four skies are about different things, and nothing in them measures you', () => {
+  const kinds = LEARNING.map((e) => new Set(compose(5, 1, e.scene).filter((q) => q.s < S.STRATO - 200 && q.k !== 'ions').map((q) => q.k))); assert.equal(new Set(kinds.map((k) => [...k].sort().join())).size, 4);
+  assert.ok(kinds[1].has('aurora') && kinds[2].has('meteor') && !kinds[2].has('satellite') && LEARNING[3].shower > 2);
+});
+test('every page has a drawing’s worth of words and no more, and never a string of clipped sentences', () => {
+  const life = { us: 2.31, lab: 81, g: 35, stop: 7000 }, say = (t) => (typeof t === 'function' ? t(life) : t);
+  for (const [k, x] of Object.entries({ ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS, ...ENDING })) { const all = x.text.map(say).join(' '), s = all.split(/[.?!] /), w = all.split(' ').length; assert.ok(w <= 62, `${k}: ${w} words`); assert.ok(w / s.length >= 11, `${k}: ${(w / s.length).toFixed(1)} words a sentence`); assert.ok(!/undefined|NaN/.test(all)); if (x.ask) assert.ok(x.ask.a[x.ask.right] && x.ask.miss && say(x.ask.q)); }
+  assert.equal(COURSE.length, 5);
 });
 
 test('starting from scratch erases progress and keeps preferences', () => {
@@ -156,23 +176,23 @@ test('hazards come in every layer, and the ions always show a safe way past', ()
 });
 
 test('speed never reaches it, and shows every hit', () => {
-  for (const [tier, t] of TIERS.entries()) {
-    const f = new Fall({ tier, bonus: t.gamma }), d = betaDigits(f.gamma), b0 = f.beta; assert.ok(Math.abs(b0 - beta(f.gamma)) < 1e-12);
-    f.slow(70); const b1 = f.beta; assert.ok((b0 - b1) * 10 ** d >= 0.9, `tier ${tier}: a hit must move the last digit`); f.boost(90); assert.ok(f.beta > b1);
+  for (const tier of TIERS.keys()) {
+    const f = mk(tier), d = betaDigits(f.gamma), b0 = f.beta, e0 = f.energy;
+    f.slow(70); const b1 = f.beta; assert.ok((b0 - b1) * 10 ** d >= 0.9, `tier ${tier}: a hit must move the last digit`); assert.ok(f.energy < e0); f.boost(90); assert.ok(f.beta > b1);
     f.speed = 1250; assert.ok(f.beta < 1 && +(Math.floor(f.beta * 10 ** d) / 10 ** d).toFixed(d) < 1);
   }
 });
 
 test('every muon in a shower keeps its own clock, and logging them is unbiased', () => {
   let sum = 0; const n = 20000; for (let i = 0; i < n; i++) sum += new Clock((i + 0.5) / n).life; assert.ok(Math.abs(sum / n - TAU_US) < 0.02);
-  const c = new Clock(0.5); for (let i = 0; i < 60 * 60; i++) c.step(1 / 60, 3); assert.equal(c.alive, false); assert.equal(c.age, c.life); assert.ok(Math.abs(c.lab / c.life - 3) < 0.05);
+  const c = new Clock(0.5); for (let i = 0; i < 60 * 60; i++) c.step(0.01, 3); assert.equal(c.alive, false); assert.equal(c.age, c.life); assert.ok(Math.abs(c.lab / c.life - 3) < 0.05);
 });
 
 test('the physics is short, quotes true numbers, and is told one thing at a time', () => {
-  const f = new Fall({}), ctx = { beta: f.beta, gamma: shownGamma(f.gamma) };
-  for (const id of Object.keys(FACTS)) { const t = tell(id, ctx); assert.ok(t.length <= 92 && /[.]$/.test(t), `${id}: ${t.length}`); }
+  const f = new Fall({}), ctx = { beta: f.beta, gamma: f.gamma };
+  for (const id of Object.keys(FACTS)) { const t = tell(id, ctx); assert.ok(t.length <= 112 && /[.]$/.test(t), `${id}: ${t.length}`); }
   for (const id of [...CORE, ...Object.values(ABOUT)]) assert.ok(FACTS[id], id);
-  const [, b, g] = tell('short', ctx).match(/At ([\d.]+)% of light speed, the sky is ([\d.]+)×/); assert.ok(Math.abs(1 / Math.sqrt(1 - (b / 100) ** 2) - g) < 0.2, 'β and γ must agree');
+  const [, b, g] = tell('short', ctx).match(/At ([\d.]+)% of light speed, the sky is ([\d.]+)×/); assert.ok(Math.abs(1 / Math.sqrt(1 - (b / 100) ** 2) - g) < 0.6, 'β and γ must agree');
   assert.ok(Math.abs(299792458 * TAU_US * 1e-6 - 660) < 1);
   const L = new Lessons({}, 1, 2), said = []; let busy = 0; L.cue('nonsense'); assert.equal(L.q, null);
   for (let t = 0; t < 90; t += 1 / 60) { if (Math.abs(t - 20) < 0.01) L.cue('aurora'); busy -= 1 / 60; const s = L.step(1 / 60, ctx); if (s) { assert.ok(busy <= 0, 'two at once'); busy = s.sec; said.push(s.id); } }

@@ -10,9 +10,9 @@ import { Bolts } from './actors/bolt.js';
 import { BIRTH, Shower } from './actors/shower.js';
 import { COSMOS, Cosmos } from './world/cosmos.js';
 import { World } from './world/world.js';
-import { Chain, Clock, Fall, shownGamma, LEARNING, siblings, SHOWER_MAX } from './core/physics.js';
-import { DETECTORS, LAYERS, S, X_LIMIT, burden, depthM, layerAt, underground, altitudeKm, AMBER, CORAL, CREAM, TEAL } from './core/atmos.js';
-import { PAPERS, papers, TIERS, Tasks, ways } from './core/meta.js';
+import { Chain, Clock, Fall, gammaOf, LEARNING, shareOf, siblings, SHOWER_MAX } from './core/physics.js';
+import { DETECTORS, LAYERS, S, X_LIMIT, depthM, layerAt, underground, altitudeKm, AMBER, CORAL, CREAM, TEAL } from './core/atmos.js';
+import { PAPERS, papers, TIERS, Tasks, ways, wishes } from './core/meta.js';
 import { ABOUT, Lessons } from './core/facts.js';
 import { STEP } from './audio/song.js';
 import { COURSE, ENCOUNTERS, EXPERIMENTS } from './core/experiments.js';
@@ -23,6 +23,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const RIMS = ['#ffc06a', '#7fb8ff', '#e6d3ff', '#8d7dff', '#ffdcb8', '#6fc9ff'];
 const SLOTS = [[-3.3, 0.5, -2.2], [3.3, 0.3, -2.8], [-5.6, 1.2, -5.2], [5.6, 1.0, -5.8], [0.2, 2.3, -7.5]];
 const HIT = 0.77; // how hard collisions hit, for what each thing says it weighs
+const PROLOGUE = 10.4;
 const MOTE = [lin('#cfd6ff'), lin('#ffd9b8'), lin('#9fe4ff'), lin('#ffb47a')];
 
 export class Game {
@@ -44,23 +45,27 @@ export class Game {
 
   // ------------------------------------------------------------- states ----
   #blank() {
-    this.world.clear(this); this.surfing = 0; this.chain = new Chain(); this.vx = 0; this.x = 0; this.lasso = null; this.zapCd = 0; this.back = 0; this.glitch = 0; this.danger = 0; this.white = 0; this.tally = []; this.log = []; this.shown = -1; this.dragIn = 0; this.trip = null; this.photos = []; this.marks = new Set(); this.slow = null; this.rideN = 0; this.missT = 0; this.deepest = null; this.ended = null; this.met = null; this.youT = 0; this.phasedOn = false; this.rideT = 0; this.rise = 0; this.after = 0;
+    this.world.clear(this); this.surfing = 0; this.chain = new Chain(); this.vx = 0; this.x = 0; this.lasso = null; this.zapCd = 0; this.back = 0; this.glitch = 0; this.danger = 0; this.white = 0; this.tally = []; this.log = []; this.shown = -1; this.dragIn = 0; this.trip = null; this.photos = []; this.marks = new Set(); this.slow = null; this.rideN = 0; this.missT = 0; this.deepest = null; this.ended = null; this.met = null; this.youT = 0; this.phasedOn = false; this.rideT = 0; this.rise = 0; this.after = 0; this.relay = []; this.halt = null; this.stop = 0;
     this.shape.end(); this.cosmos.end(); this.sky.mesh.visible = true; this.fx.behind = 12; this.world.root.visible = true; this.pool.forEach((p) => { p.m.group.scale.setScalar(1); p.m.group.visible = p.t.mesh.visible = false; p.t.clear(); p.live = false; p.you = 0; p.m.mood = 'calm'; p.m.worry = 0; p.dx.snap(0); p.dy.snap(0); p.z.snap(0); }); this.dir.reset?.();
-    this.tasks = new Tasks((t) => { this.ui.task(t, this.tasks); this.audio.play('task'); if (this.tasks.perfect && !this.marks.has('perfect')) { this.marks.add('perfect'); this.ui.say('all of it', 'A++', 'gold'); } });
+    this.#wish([]);
   }
+  /** What somebody would like to know this time. Doing it gets written up. */
+  #wish(list) { this.tasks = new Tasks(list, (t) => { this.publish('todo', 'to-do', t.pays); this.ui.task(t); this.audio.play('task'); if (this.tasks.perfect && list.length > 1) this.ui.say('all of it', 'A++', 'gold'); }); }
   toTitle(first) {
     this.duel = null; this.#blank(); this.state = 'title'; this.viewS = -60; this.fall = new Fall({ tier: 0, immortal: true }); this.fall.rate = 5; this.pack = [this.#join(this.pool[0], new Clock(0.5))]; this.lead = this.pool[0].m; this.lead.pos.set(0, 0, 0);
     this.world.i = 0; this.world.list = [{ k: 'aurora', s: 130, x: -16, seed: 0.3, side: -1, len: 320 }, { k: 'satellite', s: 62, x: 17, y: 8, seed: 0.4, side: 1 }]; this.dir.to('title', first ? 0 : 1.6); this.audio.mode('fall'); this.ui.title(this.meta);
   }
   /** Restart is instant: same hands, new dice. */
   begin(duel = null) {
-    this.#walk();
-    this.audio.start(); this.duel = duel; this.#blank(); const tier = duel ? 0 : this.meta.d.tier; this.lives = duel && rng(duel.seed ^ 0x5bd1e995); this.prevBest = this.meta.d.best; this.seed = duel?.seed ?? this.seedFn(); this.state = 'birth'; this.t = 0; this.scale.snap(1); const easy = duel ? null : LEARNING[this.meta.d.lesson]; this.shower = easy?.shower ?? siblings(this.seed); this.fall = new Fall({ tier, bonus: TIERS[tier].gamma, immortal: true, push: easy?.push ?? 1, start: easy?.start ?? 0 }); this.pace = clamp(Math.sqrt(this.fall.rate / 61), 1, 1.9); this.world.load(this.seed, this.pace, this); if (easy) this.world.list = this.world.list.filter((e) => e.k !== 'sibling'); this.fall.s = 0;
-    this.pack = []; this.lead = this.pool[0].m; this.lead.pos.set(0, 0, 0); this.beat = 0; this.drift = 0; this.viewS = this.birthS = -(BIRTH.END - BIRTH.TURN) * (this.fall.rate + BIRTH.DRIFT) / 2; this.fx.behind = 200; this.dice = Array.from({ length: this.shower + 1 }, () => this.#clock()); this.shape.begin(this.shower + 1, this.seed); this.dir.to('birth', 0.9, ease.inOut); this.ui.birth(this.meta.view(tier)); this.audio.mode('fall'); this.lift = 0; this.pulse = 0; this.audio.rewind(); this.audio.play('streak', { after: BIRTH.HIT - 1.15 }); this.first = !this.meta.d.seenIntro; this.meta.d.runs++; this.lessons = new Lessons(this.meta.d.facts, this.meta.d.runs, this.first ? 9.5 : 2.5);
+    this.#walk(); this.audio.start();
+    // The very first thing anybody sees is where this is going to end up.
+    if (!duel && !this.told && !this.meta.d.runs && !this.meta.d.lesson) { this.told = true; this.duel = null; this.#blank(); this.state = 'prologue'; this.t = 0; this.ui.prologue(); return; }
+    this.duel = duel; this.#blank(); const tier = duel ? 0 : this.meta.d.tier; this.lives = duel && rng(duel.seed ^ 0x5bd1e995); this.prevBest = this.meta.d.best; this.seed = duel?.seed ?? this.seedFn(); this.state = 'birth'; this.t = 0; this.scale.snap(1); const easy = duel ? null : LEARNING[this.meta.d.lesson]; this.shower = easy?.shower ?? siblings(this.seed); this.fall = new Fall({ tier, bonus: TIERS[tier].gamma, energy: TIERS[tier].muon, immortal: true, push: easy?.push ?? 1, start: easy?.start ?? 0 }); this.pace = clamp(Math.sqrt(this.fall.rate / 61), 1, 1.9); this.world.load(this.seed, this.pace, this, easy?.scene); if (easy) this.world.list = this.world.list.filter((e) => e.k !== 'sibling' && e.k !== 'balloon'); if (!duel && !easy && this.meta.known) this.#wish(wishes(this.seed, tier, this.world.list)); this.fall.s = 0; const deal = rng(this.seed ^ 0x51a7c3d); this.shares = () => shareOf(deal);
+    this.pack = []; this.lead = this.pool[0].m; this.lead.pos.set(0, 0, 0); this.beat = 0; this.drift = 0; this.viewS = this.birthS = -(BIRTH.END - BIRTH.TURN) * (this.fall.rate + BIRTH.DRIFT) / 2; this.fx.behind = 200; this.dice = Array.from({ length: this.shower + 1 }, () => this.#clock()); this.shape.begin(this.shower + 1, this.seed); this.dir.to('birth', 0.9, ease.inOut); this.ui.birth(this.meta.view(tier)); this.audio.mode('fall'); this.lift = 0; this.bumps = 0; this.pulse = 0; this.audio.rewind(); this.audio.play('streak', { after: BIRTH.HIT - 1.15 }); this.first = !this.meta.d.seenIntro; this.meta.d.runs++; this.lessons = new Lessons(this.meta.d.facts, this.meta.d.runs, this.first ? 9.5 : 2.5); if (TIERS[tier].muon > 50 && !duel) this.lessons.cue('calm');
   }
   /** In a race the dice are shared: the nth muon lives as long on both phones. */
   #clock() { return this.lives ? new Clock(this.lives()) : new Clock(); }
-  #join(p, clock, x = 0, y = 0, z = 0) { p.live = true; p.clock = clock; p.m.group.visible = p.t.mesh.visible = true; p.t.clear(); p.m.scale.snap(0.001).kick(9); p.dx.snap(x); p.dy.snap(y); p.z.snap(z); p.m.pos.set(x, y, z); p.m.mood = 'calm'; p.in = 0; return p; }
+  #join(p, clock, x = 0, y = 0, z = 0) { p.live = true; p.clock = clock; p.share = p.i && this.shares ? this.shares() : 1; p.m.group.visible = p.t.mesh.visible = true; p.t.clear(); p.m.scale.snap(0.001).kick(9); p.dx.snap(x); p.dy.snap(y); p.z.snap(z); p.m.pos.set(x, y, z); p.m.mood = 'calm'; p.in = 0; return p; }
   /** Four beats: the hit, the muons one by one, the turn, and off you go. */
   #birth(dt) {
     const t = (this.t += dt), B = BIRTH, w = this.shape, tr = B.END - B.TURN, q = sat((t - B.TURN) / tr), at = V(), v0 = B.DRIFT, dv = this.fall.rate - v0; // from their drift to your speed, without a pause
@@ -91,48 +96,49 @@ export class Game {
     this.shape.end(); this.fx.behind = 12; this.world.root.visible = true; this.pack.forEach((p) => p.m.group.scale.setScalar(1));
     this.state = 'fall'; this.youT = this.meta.d.runs < 6 ? 5 : 3; this.viewS = 0; this.fall.s = 0; this.lead.pos.set(0, 0, 0); this.x = 0; this.ui.play(this); if (this.first) this.ui.intro();
   }
-  skip() { if (this.duel) return; if (this.state === 'birth' && this.t > 0.25) this.#fallNow(); else if (this.state === 'discover' && this.t > (this.meta.d.met.flash ? 7 : COSMOS.FROM + COSMOS.S2)) { this.t = this.dur; this.cosmos.finish(); } else if (this.state === 'counted' && this.t > 1.4) this.t = 9; }
+  skip() { if (this.duel) return; if (this.state === 'prologue' && this.t > 0.4) this.t = PROLOGUE; else if (this.state === 'birth' && this.t > 0.25) this.#fallNow(); else if (this.state === 'discover' && this.t > (this.meta.d.met.flash ? 7 : COSMOS.FROM + COSMOS.S2)) { this.t = this.dur; this.cosmos.finish(); } else if (this.state === 'counted' && this.t > 1.4) this.t = 9; }
 
   // ----------------------------------------------------- what props call ----
   sfx(n, o) { this.audio.play(n, o); }
   arp(kind, n) { this.rideN++; const f = kind === 'radio' ? [0, 3, 1, 4, 2, 5] : kind === 'tunnel' ? [0, 2, 4, 6, 5, 3, 1] : [0, 2, 4, 5, 7, 5, 4, 2, 1, 3]; this.audio.play('ride', { i: f[this.rideN % f.length] + (Math.floor(n / 16) % 3), pan: Math.sin(this.rideN) * 0.4 }); }
   #pan(x) { return clamp((x - this.lead.pos.x) / 12, -0.8, 0.8); }
   /** Somebody measured you and wrote it up. Nobody publishes a race. */
-  publish(k, label = k) { if (this.duel) return 0; const n = PAPERS[k], q = this.tally.find((t) => t.k === k); if (q) { q.n += n; q.of++; } else this.tally.push({ k, label, n, of: 1 }); this.meta.earn(n); this.ui.papers(this.meta.d.papers, n); this.saw = !q && k !== 'multi' && k !== 'fusion' && ways(this.tally) > 1 ? ways(this.tally) : 0; if (this.saw) { const w = this.saw; this.publish('multi', 'multimessenger'); this.saw = w; } return n; }
+  publish(k, label = k, n = PAPERS[k]) { if (this.duel) return 0; const q = this.tally.find((t) => t.k === k); if (q) { q.n += n; q.of++; } else this.tally.push({ k, label, n, of: 1 }); this.meta.earn(n); this.ui.papers(this.meta.d.papers, n); this.saw = !q && k !== 'multi' && k !== 'fusion' && k !== 'todo' && ways(this.tally) > 1 ? ways(this.tally) : 0; if (this.saw) { const w = this.saw; this.publish('multi', 'multimessenger'); this.saw = w; } return n; }
   #chain(n) { const was = this.chain.phased; this.chain.add(n); if (!was && this.chain.phased) { this.ui.say('phased', 'debris can’t touch you', 'teal'); this.audio.play('launch'); this.dir.punch(30, 2); this.lead.pop(1); } }
   /** Every change of speed goes through these two, so the display never
-   *  misses one. They return the change in v/c. */
-  #gain(px, why) { const a = this.fall.beta; this.fall.boost(px); const d = this.fall.beta - a; this.ui.sped(d, why); return d; }
-  #lose(px, why) { const a = this.fall.beta; this.fall.slow(px); const d = this.fall.beta - a; this.ui.sped(d, why, true); return d; }
+   *  misses one. They return the change in energy. */
+  #gain(px, why) { const a = this.fall.energy; this.fall.boost(px); const d = this.fall.energy - a; this.ui.sped(d, why); return d; }
+  #lose(px, why) { const a = this.fall.energy; this.fall.slow(px); const d = this.fall.energy - a; this.ui.sped(d, why, true); return d; }
   reward(px, name, t, { glitch = 0, hit = 0, chain = 1 } = {}) {
     this.#touched(name);
     const d = this.#gain(px * this.chain.mult, name); this.lessons.cue(ABOUT[name] ?? 'gain'); this.#chain(chain); this.#rush(t.x, t.y, t.s); if (!hit) this.audio.play('note', { pan: this.#pan(t.x) }); else { this.audio.play('thump'); this.lift++; this.audio.advance(this.lift); } this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(26 + px * 0.35, 1.5 + hit * 5, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
     this.lead.pop(0.5 + hit); this.lead.mood = 'joy'; this.joy = 0.7; this.glitch = Math.max(this.glitch, glitch); if (glitch) this.audio.play('glitch'); this.ui.word(name, t.x, t.y + 2.2, t.s, 'teal', d); this.heat = 1;
   }
   /** What the numbers are right now, for sentences that quote them. */
-  get frameOfMind() { return { beta: this.fall.beta, gamma: shownGamma(this.fall.gamma) }; }
+  get frameOfMind() { return { beta: this.fall.beta, gamma: this.fall.gamma }; }
   #rush(x, y, s) { const r = this.fall.rate; this.fx.burst(12, x, y, s, { speed: 9, colors: [TEAL, '#d8fff4'], shape: SHAPE.STREAK, size: 0.15, life: 0.55, fwd: r * 1.5, glow: 2 }); this.fx.emit({ x, y, s, vs: r, color: TEAL, shape: SHAPE.RING, size: 1.2, grow: 17, life: 0.4, glow: 1.4, drag: 0 }); }
   collectIon(x, s, i, { tune, at, pick }) {
     this.#gain(5 * this.chain.mult, 'ions'); this.ionN = (this.ionN || 0) + 1; if (this.chain.n) this.chain.t = Math.max(this.chain.t, 0.9); this.audio.play('ion', { i: tune?.[i] ?? i % 5, k: pick ? 0.25 + (0.75 * i) / tune.length : 0, strong: at?.[i] % 4 === 0, pan: this.#pan(x) }); this.lead.sx.kick(1.1); this.heat = Math.max(this.heat || 0, 0.5);
     this.fx.burst(4, x, 0, s, { speed: 9, colors: [TEAL, '#eafff6'], size: 0.2, life: 0.4, fwd: this.fall.rate * 0.95 }); this.fx.emit({ x, y: 0, s, vs: this.fall.rate * 0.97, color: TEAL, shape: SHAPE.RING, size: 0.8, grow: 9, life: 0.28, glow: 1.2 });
   }
   /** Every ion on a string, none missed. */
-  threaded(x, s, { pick }) { this.#chain(1); const d = this.#gain(18 * this.chain.mult, 'ions'); if (!pick) this.audio.play('note', { pan: this.#pan(x) }); this.lead.pop(0.5); this.ui.word('ions', x, 1.8, s, 'teal', d); this.dir.punch(18, 1.5); }
+  threaded(x, s, { pick }) { this.tasks.complete('string'); this.#chain(1); const d = this.#gain(18 * this.chain.mult, 'ions'); if (!pick) this.audio.play('note', { pan: this.#pan(x) }); this.lead.pop(0.5); this.ui.word('ions', x, 1.8, s, 'teal', d); this.dir.punch(18, 1.5); }
   magnet(x, pull) { this.pull = { x, k: pull }; }
-  surfStart(kind) { this.rode0 = this.fall.beta; this.lessons.cue(kind); this.audio.play('launch'); this.dir.punch(24, 2); this.#chain(1); }
+  surfStart(kind) { this.rode0 = this.fall.pot; this.lessons.cue(kind); this.audio.play('launch'); this.dir.punch(24, 2); this.#chain(1); }
   ride(dt, gain, name) { this.#gain(gain * dt * this.chain.mult, name); this.rideT += dt; this.riding = 0.15; this.heat = Math.max(this.heat || 0, 0.7); if (this.rideT > 0.8) { this.rideT = 0; this.#chain(1); } if (this.chain.n) this.chain.t = Math.max(this.chain.t, Chain.WINDOW * 0.9); }
-  launch(name) { this.audio.play('launch'); this.dir.punch(38, 3); this.lead.pop(0.9); const d = this.fall.beta - this.rode0; this.ui.word(name, this.lead.pos.x, 2.4, this.viewS + 6, d > 0 ? 'teal' : '', d > 0 ? d : null); }
+  launch(name) { this.audio.play('launch'); this.dir.punch(38, 3); this.lead.pop(0.9); const d = this.fall.pot - this.rode0; this.ui.word(name, this.lead.pos.x, 2.4, this.viewS + 6, d > 0 ? 'teal' : '', d > 0 ? d : null); }
   /** Inside something that slows you. Returns what it took. */
   drag(px, t, dt) {
     if (this.chain.phased) { t.used = true; this.#smash(t.name, this.lead.pos.x, 0, this.viewS + 8); return 0; }
-    if (this.dragIn <= 0) { this.lessons.cue('slow'); this.audio.play('hazard'); this.lead.pop(-0.9); this.lead.startle(1); this.dir.punch(-30, -3); this.grind = 0; }
+    if (this.dragIn <= 0) { this.bumps++; this.lessons.cue('slow'); this.audio.play('hazard'); this.lead.pop(-0.9); this.lead.startle(1); this.dir.punch(-30, -3); this.grind = 0; }
     this.dragIn = 0.18; this.danger = Math.max(this.danger, 0.62); this.lead.worry = 1; this.dir.shake(dt * 2.2); this.grind = (this.grind || 0) - dt; if (this.grind <= 0) { this.grind = 0.13; this.audio.play('grind'); this.fx.burst(3, this.lead.pos.x, this.lead.pos.y, this.viewS + 0.5, { speed: 11, colors: [CORAL, '#ff2f22'], shape: SHAPE.STREAK, size: 0.13, life: 0.4, glow: 1.8 }); }
     return this.#lose(px, t.name);
   }
   dragged(t) { this.ui.word(t.name, this.lead.pos.x, 2, this.viewS + 8, 'bad', t.lost); }
   #smash(name, x, y, s) { this.audio.play('smash'); this.dir.shake(0.4); this.dir.punch(40, 3); const d = this.#gain(24, name); this.#chain(1); this.hitstop = 0.05; this.ui.word(name, x, y + 2, s, 'teal', d); }
-  /** Remember a first meeting until there is a quiet moment to explain it. */
-  #touched(name) { if (ENCOUNTERS[name] && !this.duel && !this.meta.d.hits[name]) this.meta.d.hits[name] = 1; }
+  /** The first time you run into something with a story, that's the run. You get
+   *  long enough to see what happened, and then it stops to tell you. */
+  #touched(name) { if (!ENCOUNTERS[name] || this.duel || this.meta.d.hits[name] || !this.meta.d.lesson) return; this.meta.d.hits[name] = 1; if (this.playing && !this.halt) this.halt = { name, t: 0.7 }; }
   /** What this run ends with: who you are, then whatever you ran into, then
    *  the next lesson. A lesson that has to wait comes after the next run. */
   #lesson() {
@@ -140,7 +146,7 @@ export class Game {
     if (hit) { d.hits[hit] = 2; return hit; } return COURSE[d.lesson] && COURSE[d.lesson++];
   }
   hazard(px, name, t, colors) {
-    this.#touched(name);
+    if (!this.chain.phased) { this.bumps++; } this.#touched(name);
     this.fx.burst(24, t.x, t.y, t.s, { speed: 20, colors, shape: SHAPE.CHIP, size: 0.4, life: 1.1, fwd: this.fall.rate, glow: 0.9 });
     if (this.chain.phased) return this.#smash(name, t.x, t.y, t.s);
     const d = this.#lose(px * HIT, name); this.lessons.cue(ABOUT[name] ?? 'slow'); this.chain.break(); this.audio.play('hazard'); this.dir.shake(0.85); this.dir.punch(-50, -5, 0.5 * Math.sign(this.lead.pos.x - t.x || 1)); this.glitch = Math.max(this.glitch, 0.5); this.danger = 1; this.hitstop = 0.09; this.lead.pop(-1.4); this.lead.startle(1.3); this.lead.worry = 1; this.ui.word(name, t.x, t.y + 2, t.s, 'bad', d);
@@ -160,33 +166,35 @@ export class Game {
     this.#join(p, this.#clock(), x, y, 0); this.pack.push(p); p.m.startle(1); p.m.mood = 'joy'; this.audio.play('sibling', { pan: this.#pan(x) }); this.lessons.cue('shower'); this.#chain(2); this.ui.word('+1 muon', x, y + 2, this.viewS); this.ui.pack(this.pack.length); this.dir.punch(22, 2); this.fx.burst(20, x, y, this.viewS, { speed: 12, colors: [TEAL, CREAM], size: 0.26, life: 0.8, fwd: this.fall.rate * 0.95 }); return true;
   }
   zap() {
-    if (this.state === 'birth' || this.state === 'discover' || this.state === 'counted') return this.skip(); if (!this.playing || this.zapCd > 0) return; const t = this.world.target(this), m = this.lead; this.zapCd = 0.24; m.pop(0.45);
+    if (this.state === 'prologue' || this.state === 'birth' || this.state === 'discover' || this.state === 'counted') return this.skip(); if (!this.playing || this.zapCd > 0) return; const t = this.world.target(this), m = this.lead; this.zapCd = 0.24; m.pop(0.45);
     if (!t) { this.audio.play('miss'); const o = V((Math.random() - 0.5) * 5, 1.5 + Math.random() * 2, -7); this.bolts.strike(() => m.pos, () => m.pos.clone().add(o), { life: 0.1, width: 0.16, color: '#7f74c9' }); return; }
     this.audio.play('zap', { pan: this.#pan(t.x) }); this.bolts.strike(() => m.pos, () => V(t.x, t.y, this.viewS - t.s), { life: 0.26, width: 0.42 }); m.lookAt((t.x - m.pos.x) / 8, 0.3, 0.5); m.startle(0.4); this.dir.punch(-26, -1.5); this.lasso = { x: clamp(t.x, -X_LIMIT, X_LIMIT), t: 0.55, of: t }; this.fx.burst(12, t.x, t.y, t.s, { speed: 14, colors: ['#cabfff', '#ffffff'], shape: SHAPE.STREAK, size: 0.14, life: 0.35, fwd: this.fall.rate * 0.9, glow: 2.4 }); t.zapped(this);
   }
 
   // ------------------------------------------------------------ the fall ----
   #fall(dt, raw) {
-    const f = this.fall, L = this.lead, s0 = f.s, steer = this.input.read(); f.step(dt, burden(f.s)); this.dragIn -= dt; this.viewS = f.s; const d = f.s - s0;
+    const f = this.fall, L = this.lead, s0 = f.s, steer = this.input.read(), lab = f.step(dt); this.dragIn -= dt; this.viewS = f.s; const d = f.s - s0;
     // Lateral: quick to answer, a little heavy to stop.
     const top = 25 + 7 * this.speedF; this.vx = damp(this.vx, steer * top, Math.abs(steer) > 0.05 ? 9 : 6.5, dt); this.x += this.vx * dt;
     if (this.pull) { this.x = damp(this.x, this.pull.x, this.pull.k * (1 - 0.6 * Math.abs(steer)), dt); this.pull = null; }
     if (this.lasso) { const o = this.lasso; o.t -= dt; o.x = clamp(o.of.x, -X_LIMIT, X_LIMIT); this.x = damp(this.x, o.x, 11, dt); if (o.t <= 0 || o.of.used && o.of.s < this.viewS) this.lasso = null; }
     if (Math.abs(this.x) > X_LIMIT) { this.x = clamp(this.x, -X_LIMIT, X_LIMIT); this.vx *= 0.5; }
-    this.zapCd -= raw; if (this.back > 0) { this.back -= raw; if (this.back <= 0) this.dir.to('chase', 0.3); } this.chain.step(this.riding > 0 ? 0 : dt); if (f.speed > f.birth + 60) this.tasks.complete('overclock'); this.riding = Math.max(0, (this.riding || 0) - dt);
+    this.zapCd -= raw; if (this.back > 0) { this.back -= raw; if (this.back <= 0) this.dir.to('chase', 0.3); } this.chain.step(this.riding > 0 ? 0 : dt); if (f.pot > 2 * f.energy0) this.tasks.complete('fast'); this.riding = Math.max(0, (this.riding || 0) - dt);
     // Layers and instruments.
     const k = layerAt(f.s); if (k !== this.shown) { this.shown = k; if (k !== 4 && k !== 5) this.ui.layer(LAYERS[k], k, this.tasks, this.duel); if (k > 0 && k < 5) { this.dir.punch(24, 2); } if (k === 5) { this.audio.play('splash'); this.dir.shake(0.7); this.ui.layer(LAYERS[k], k, this.tasks, this.duel); this.lessons.cue('rock'); } }
     if (!this.slow?.then && !this.duel) { const say = this.lessons.step(raw, this.frameOfMind); if (say) this.ui.fact(say.text, say.sec); }
     if (s0 < S.CLOUDS && f.s >= S.CLOUDS) { this.audio.play('strata'); this.dir.shake(0.3); }
     for (const q of DETECTORS) { const at = q.s - (q.kind === 'lz' ? 3 : q.kind === 'hawc' ? 60 : q.kind === 'cms' ? 8 : 7); if (s0 < at && f.s >= at) this.#detect(q); }
+    if (s0 < S.GROUND && f.s >= S.GROUND) { if (!this.bumps) this.tasks.complete('clean'); if (this.pack.length > 2) this.tasks.complete('together'); }
+    if (this.halt && (this.halt.t -= raw) <= 0 && this.state === 'fall') { const { name } = this.halt; this.halt = null; this.meta.d.hits[name] = 2; return this.#counted({ kind: name, label: name }), d; }
     // Clocks. All of them, every frame, no exceptions.
-    for (const p of [...this.pack]) { p.clock.step(dt, f.gamma); if (!p.clock.alive && this.state === 'fall') this.#decay(p); }
+    for (const p of [...this.pack]) { const e = f.energyOf(p.share); p.clock.step(lab, gammaOf(e)); if (this.state !== 'fall') break; if (!p.clock.alive) this.#decay(p); else if (e <= 0) this.#decay(p, true); }
     if (this.state === 'fall' && f.s >= S.LZ + 20) this.#discover(); return d;
   }
   #detect(q) {
     if (this.duel) { this.world.meet(q.s, this); this.audio.play('detect'); this.deepest = q; this.#chain(1); this.dir.shake(0.35); if (q.kind === 'lz') return this.#counted(q); return this.ui.say(q.label, '', 'det'); }
     const first = !this.meta.d.met[q.kind]; this.meta.d.met[q.kind] = 1; this.news = first;
-    this.world.meet(q.s, this); this.audio.play('detect'); this.deepest = q; this.tasks.complete('detected'); const n = this.publish(q.kind, q.label); this.#chain(2); this.dir.shake(0.35); this.lead.startle(1); this.lead.mood = 'joy'; this.joy = 1.6; this.ui.detected(q, first && q.kind !== 'lz', n, this.saw); this.lessons.mark(q.kind); this.lessons.gap = Math.max(this.lessons.gap, 3.5); if (q.kind === 'lz') return this.#discover(); if (first) return this.#counted(q);
+    this.world.meet(q.s, this); this.audio.play('detect'); this.deepest = q; const n = this.publish(q.kind, q.label); this.#chain(2); this.dir.shake(0.35); this.lead.startle(1); this.lead.mood = 'joy'; this.joy = 1.6; this.ui.detected(q, first && q.kind !== 'lz', n, this.saw); this.lessons.mark(q.kind); this.lessons.gap = Math.max(this.lessons.gap, 3.5); if (q.kind === 'lz') return this.#discover(); if (first) return this.#counted(q);
     this.orbitDir = this.x > 0 ? -1 : 1; this.orbitT = 2.35; this.slow = { t: 2.35, k: clamp(15 / (this.fall.rate * 2.35), 0.02, 0.25), then: () => { this.audio.play('launch'); this.back = 1.55; this.slow = { t: 0.85, k: 0.35 }; } }; this.orbitBack = 1.55; this.dir.to('orbit', 0.45, ease.outCubic); this.wantPhoto = { caption: q.label, in: 1.95 };
   }
   /** The first time in each detector is the end of the run, and a lesson. */
@@ -195,24 +203,26 @@ export class Game {
   }
   #counting(dt, raw) { this.t += raw; this.after = damp(this.after, 0, 4.5, raw); this.viewS += this.after * raw * 0.35; if (this.t > 3.7 && this.state === 'counted') { this.state = 'receipt'; this.summary(); if (this.duel) return this.onDuel?.(); this.ui.explain(this.met.kind, this, true, true); } }
   /** Everyone still alive is logged; what they would have lived is unbiased. */
-  #finish(how) { if (this.duel) this.meta.d.runs = Math.max(this.meta.d.runs, 1); const L = this.lead, c = this.pack.find((p) => p.m === L).clock; this.trip = { us: c.age, lab: c.lab }; this.pack.forEach((p) => { this.#log(p); p.m.mood = 'joy'; }); this.t = 0; this.ended = how; this.homeS = this.viewS; this.chain.break(); this.meta.d.seenIntro = true; this.meta.save(); this.audio.mode('home'); this.ui.hush(); }
+  #finish(how) { this.#leg(); if (this.duel) this.meta.d.runs = Math.max(this.meta.d.runs, 1); const L = this.lead, c = this.pack.find((p) => p.m === L).clock; this.trip = { us: c.age, lab: c.lab }; this.pack.forEach((p) => { this.#log(p); p.m.mood = 'joy'; }); this.t = 0; this.ended = how; this.homeS = this.viewS; this.chain.break(); this.meta.d.seenIntro = true; this.meta.save(); this.audio.mode('home'); this.ui.hush(); }
   #ghosts(p, y) { // the products: an electron and two neutrinos carry on
     const s = this.viewS - p.z, r = this.fall.rate; for (const [c, vx, vy, k] of [['#8fd8ff', -16, 11, 1], ['#b9a5ff', 14, 13, 1], [AMBER, 2, -4, 1.8]]) for (let i = 0; i < 9; i++) this.fx.emit({ x: p.x, y, s: s + i * 0.6, vx: vx * (1 + i * 0.05), vy: vy * (1 + i * 0.05), vs: r + 34, color: c, shape: SHAPE.STREAK, size: 0.2 * k, life: 1.8 - i * 0.12, drag: 0.15, glow: 2.4 });
     this.fx.burst(34, p.x, y, s, { speed: 17, colors: [CREAM, CORAL, AMBER], size: 0.3, life: 1.1, fwd: r, drag: 2.6 }); for (const [g, l, c] of [[24, 0.5, CREAM], [13, 0.85, CORAL]]) this.fx.emit({ x: p.x, y, s, vs: r, color: c, shape: SHAPE.RING, size: 0.6, grow: g, life: l, glow: 1.6, drag: 0 });
   }
   #log(p) { const [us, lab] = p.clock.sample(this.fall.gamma); this.meta.record(us, lab); this.log.push({ us, lab }); }
-  #decay(p) {
-    this.#log(p); this.lessons.cue('decay'); p.live = false; this.pack = this.pack.filter((q) => q !== p); this.#ghosts(p.m.pos, p.m.pos.y); p.m.group.visible = false; const was = p.m === this.lead; this.ui.pack(this.pack.length);
-    if (!was) { this.audio.play('pop', { pan: this.#pan(p.m.pos.x) }); this.ui.word(`lived ${p.clock.life.toFixed(1)} µs`, p.m.pos.x, 1.6, this.viewS - p.m.pos.z); this.lead.lookAt(Math.sign(p.m.pos.x - this.lead.pos.x), 0.2, 0.7); this.pack.forEach((q) => { q.m.worry = 0.8; }); return; }
+  /** Whose turn it was, and how far they carried it. */
+  #leg(stopped) { const p = this.pack.find((q) => q.m === this.lead); if (p) this.relay.push({ s: this.fall.s, us: p.clock.life, stopped: !!stopped }); }
+  #decay(p, stopped) {
+    if (p.m === this.lead) this.#leg(stopped); this.#log(p); this.lessons.cue('decay'); p.live = false; this.pack = this.pack.filter((q) => q !== p); this.#ghosts(p.m.pos, p.m.pos.y); p.m.group.visible = false; const was = p.m === this.lead; this.ui.pack(this.pack.length);
+    if (!was) { this.audio.play('pop', { pan: this.#pan(p.m.pos.x) }); this.ui.word(stopped ? 'stopped' : `lived ${p.clock.life.toFixed(1)} µs`, p.m.pos.x, 1.6, this.viewS - p.m.pos.z); this.lead.lookAt(Math.sign(p.m.pos.x - this.lead.pos.x), 0.2, 0.7); this.pack.forEach((q) => { q.m.worry = 0.8; }); return; }
     this.audio.play('decay'); this.dir.shake(0.4); this.graveX.copy(p.m.pos); this.flashW = 0.35;
     if (this.pack.length) { // you are the next one
-      const n = this.pack.reduce((a, b) => (Math.abs(b.m.pos.x - this.x) < Math.abs(a.m.pos.x - this.x) ? b : a)); this.lead = n.m; this.x = n.m.pos.x; this.vx = 0; this.lasso = null; n.dx.snap(0); n.m.pop(0.8); n.m.startle(1.2); this.slow = { t: 1.1, k: 0.14 }; this.youT = 2.6; { const a = p.m.pos.clone(); this.bolts.strike(() => a, () => n.m.pos, { life: 0.6, width: 0.5, color: RIMS[0] }); this.fx.burst(26, n.m.pos.x, n.m.pos.y, this.viewS - n.m.pos.z, { speed: 12, colors: [RIMS[0], '#fff1c8'], size: 0.26, life: 0.7, fwd: this.fall.rate }); } this.audio.play('handoff'); this.ui.handoff(p.clock.life, this.pack.length); this.ui.follow = 0.9; this.dir.punch(-20, 2); return;
+      const n = this.pack.reduce((a, b) => (b.share > a.share ? b : a)); this.fall.share = n.share; this.lead = n.m; this.x = n.m.pos.x; this.vx = 0; this.lasso = null; n.dx.snap(0); n.m.pop(0.8); n.m.startle(1.2); this.slow = { t: 1.5, k: 0.12 }; this.youT = 2.9; { const a = p.m.pos.clone(); this.bolts.strike(() => a, () => n.m.pos, { life: 0.6, width: 0.5, color: RIMS[0] }); this.fx.burst(26, n.m.pos.x, n.m.pos.y, this.viewS - n.m.pos.z, { speed: 12, colors: [RIMS[0], '#fff1c8'], size: 0.26, life: 0.7, fwd: this.fall.rate }); } this.audio.play('handoff'); this.ui.handoff(p.clock.life, this.pack.length, stopped && depthM(this.fall.s)); this.ui.follow = 0.9; this.dir.punch(-20, 2); return;
     }
-    this.state = 'decay'; this.t = 0; this.after = this.fall.rate; this.chain.break(); this.ui.lived(p.clock.life); this.ended = 'decay'; this.lead = p.m; this.dir.to('decay', 0.9, ease.outCubic); this.ui.hush();
+    this.state = 'decay'; this.t = 0; this.after = this.fall.rate; this.chain.break(); if (stopped) { this.stop = this.fall.s; if (!this.duel && this.meta.d.lesson && !this.meta.d.hits.rock) this.meta.d.hits.rock = 1; } this.ui.lived(p.clock.life, stopped && depthM(this.fall.s), p.clock.life - p.clock.age); this.ended = 'decay'; this.lead = p.m; this.dir.to('decay', 0.9, ease.outCubic); this.ui.hush();
   }
   #decayed(dt) { this.t += dt; this.after = damp(this.after, 0, 5.5, dt); this.viewS += this.after * dt; this.graveX.z = 0; if (this.t > 1.9 && this.state === 'decay') { this.state = 'receipt'; const sum = this.summary(); if (this.duel) return this.onDuel?.(); const k = this.#lesson(); this.meta.d.seenIntro = true; this.meta.save(); if (k) this.ui.explain(k, this, true); else this.ui.receipt(sum); } }
   /** The life worth talking about: your longest, on both clocks. */
-  life() { const b = this.log?.length ? this.log.reduce((a, q) => (q.us > a.us ? q : a)) : { us: 2.2, lab: 2.2 * this.fall.gamma }; return { ...b, g: b.lab / b.us }; }
+  life() { const b = this.log?.length ? this.log.reduce((a, q) => (q.us > a.us ? q : a)) : { us: 2.2, lab: 2.2 * this.fall.gamma }; return { ...b, g: b.lab / b.us, stop: this.stop, gev: this.fall.pot, met: this.meta.d.met }; }
   quit() { this.#walk(); this.toTitle(); }
   /** Walking away still counts. */
   #walk() { if (!this.playing) return; this.pack.forEach((p) => this.#log(p)); this.summary(); }
@@ -232,10 +242,10 @@ export class Game {
     const f = this.fall, best = this.log.reduce((a, b) => (b.us > a.us ? b : a), { us: 0, lab: 0 }), prev = this.prevBest, record = f.s > prev;
     if (record) { this.meta.d.best = Math.max(this.meta.d.best, f.s); this.meta.save(); }
     const t = this.tasks, trip = this.trip ?? best; this.album = this.photos;
-    this.meta.d.last = { log: this.log.map((q) => ({ ...q })), peak: f.peak, s: f.s, deepest: this.deepest?.label ?? null, done: t.count, of: t.total, tally: this.tally.map((q) => ({ ...q })), trip: { ...trip }, lz: this.ended === 'lz', met: this.met ? EXPERIMENTS[this.met.kind].name : null, best: record && prev > 0 }; this.meta.save(); return this.recall();
+    this.meta.d.last = { log: this.log.map((q) => ({ ...q })), peak: f.peak, s: f.s, deepest: this.deepest?.label ?? null, done: t.count, of: t.total, relay: this.relay.map((q) => ({ ...q })), stop: this.stop, tally: this.tally.map((q) => ({ ...q })), trip: { ...trip }, lz: this.ended === 'lz', met: this.met ? EXPERIMENTS[this.met.kind]?.name ?? this.met.label : null, best: record && prev > 0 }; this.meta.save(); return this.recall();
   }
   /** Your last run, whenever you ask, even after closing the page. */
-  recall() { const r = this.meta.d.last; return r && { ...r, photos: this.album ?? [], shop: this.meta.open, lives: this.meta.d.lives };
+  recall() { const r = this.meta.d.last; return r && { ...r, photos: this.album ?? [], shop: this.meta.open, known: this.meta.known, lives: this.meta.d.lives };
   }
 
   // ------------------------------------------------------------ one frame ----
@@ -244,7 +254,7 @@ export class Game {
     this.time += raw; const st = this.state; this.pulse = (this.pulse || 0) + raw / STEP; const ph = this.audio.phase(); // one beat, kept by the game and pulled gently onto the band
     if (ph !== null) { const e = ((((ph - this.pulse + 2) % 4) + 4) % 4) - 2; this.pulse += clamp(e * 0.12, -0.02, 0.02); } this.speedF = clamp(inv(48, 340, this.fall.rate), 0, 1) * (st === 'title' ? 0 : 1); let k = 1; if (this.slow) { this.slow.t -= raw; k = this.slow.k; if (this.slow.t <= 0) { const q = this.slow; this.slow = null; q.then?.(); k = this.slow ? this.slow.k : 1; } }
     if (st === 'decay') k = lerp(0.3, 0.75, sat(this.t / 2)); this.hitstop -= raw; const ts = this.scale.step(raw, k) * (this.hitstop > 0 ? 0.05 : 1), dt = raw * clamp(ts, 0.01, 1); this.dt = dt; U.uTime.value = this.time;
-    if (st === 'title') { this.viewS += this.fall.rate * dt * 0.25; if (this.viewS > 60) this.viewS = -60; } else if (st === 'birth') this.#birth(raw); else if (st === 'fall') this.#fall(dt, raw); else if (st === 'decay' || (st === 'receipt' && this.ended === 'decay')) this.#decayed(dt); else if (this.met) this.#counting(dt, raw); else if (st === 'discover') this.#epilogue(raw);
+    if (st === 'prologue') { this.t += raw; if (this.t > PROLOGUE) return this.begin(); } else if (st === 'title') { this.viewS += this.fall.rate * dt * 0.25; if (this.viewS > 60) this.viewS = -60; } else if (st === 'birth') this.#birth(raw); else if (st === 'fall') this.#fall(dt, raw); else if (st === 'decay' || (st === 'receipt' && this.ended === 'decay')) this.#decayed(dt); else if (this.met) this.#counting(dt, raw); else if (st === 'discover') this.#epilogue(raw);
     FACE_UP.copy(this.dir.out.up); this.#actors(dt, raw); if (this.state !== 'discover' || this.t < 5.2) this.world.update(dt, this); else { this.world.live.forEach((t) => t.root.position.setZ(t.z(this))); this.world.land.update(raw, this); this.world.rocks.update(this.viewS); this.world.dets.forEach((d) => d.update(raw, this)); }
     U.uSquash.value = lerp(1, 0.5, this.speedF); U.uLamp.value = damp(U.uLamp.value, 1 + 0.6 * (this.heat || 0), 8, raw); U.uLampPos.value.copy(this.lead.pos).add(V(0, 0.8, -2.5));
     this.heat = damp(this.heat || 0, 0, 2.4, raw); if ((this.glitchT = (this.glitchT || 0) - raw) < 0) this.glitch = damp(this.glitch, 0, 5, raw); this.danger = damp(this.danger, 0, 2.2, raw); this.flashW = damp(this.flashW || 0, 0, 5, raw);
@@ -276,11 +286,10 @@ export class Game {
   #grade(dt) {
     const u = this.post.u, d = (k, v, r = 5) => { u[k].value = damp(u[k].value, v, r, dt); }, sp = this.playing ? this.speedF : 0, slow = this.slow ? 0.25 : 1, calm = this.dir.calm ? 0.4 : 1, v = V(0, 0, -900).project(this.cam); u.time.value = this.time;
     if (v.z < 1 && Math.abs(v.x) < 2) { u.vp.value.x = damp(u.vp.value.x, v.x * 0.5 + 0.5, 8, dt); u.vp.value.y = damp(u.vp.value.y, v.y * 0.5 + 0.5, 8, dt); } d('speed', (sp ** 1.5 * 0.62 + (this.riding > 0 ? 0.15 : 0) + (this.chain.phased ? 0.1 : 0)) * slow * calm); d('doppler', this.playing ? 0.12 + 0.75 * sp : 0, 3); u.glitch.value = this.glitch * calm; d('fringe', 0.35 + 0.8 * sp + this.danger); d('bloom', 0.42 + 0.22 * (this.heat || 0)); u.danger.value = this.danger * 0.8;
-    const o = this.dir.out; d('dof', o.dof, 6); u.focus.value = o.focus; u.white.value = Math.min(0.85, (this.flashW || 0) * calm); d('bars', this.aspect > 1.3 && (this.state === 'birth' || this.posed) && this.state !== 'receipt' ? 0.11 : 0, 5); d('sat_', this.state === 'receipt' && this.ended === 'decay' ? 0.62 : this.state === 'decay' ? 0.8 : 1, 1.6); d('fade', this.ui.stack.length ? 0.84 : this.state === 'receipt' ? (this.met ? 0.84 : this.ended === 'lz' && !this.news ? 0.5 : 0.76) : 0, 3.5); d('expo', 1.02, 3);
+    const o = this.dir.out; d('dof', o.dof, 6); u.focus.value = o.focus; u.white.value = Math.min(0.85, (this.flashW || 0) * calm); d('bars', this.aspect > 1.3 && (this.state === 'birth' || this.posed) && this.state !== 'receipt' ? 0.11 : 0, 5); d('sat_', this.state === 'receipt' && this.ended === 'decay' ? 0.62 : this.state === 'decay' ? 0.8 : 1, 1.6); d('fade', this.state === 'prologue' ? 1 : this.ui.stack.length ? 0.84 : this.state === 'receipt' ? (this.met ? 0.84 : this.ended === 'lz' && !this.news ? 0.5 : 0.76) : 0, 3.5); d('expo', 1.02, 3);
   }
   /** Draw one of everything before the curtain, so no shader compiles mid-fall. */
   warm() { this.world.warm(this, () => this.render()); }
   resize(w, h, scale) { this.w = w; this.h = h * scale; this.cssH = h; this.aspect = w / h; U.uPx.value = Math.max(1, (h * scale) / 760); U.uH.value = h * scale; this.post.size(w, h, scale); }
   render() { this.post.render(this.scene, this.cam); if (this.snap) { this.photos.push(this.ui.polaroid(this.renderer.domElement, this.snap.caption, this)); this.snap = null; if (this.playing) this.lessons.gap = Math.max(this.lessons.gap, 3.3); this.audio.play('snap'); this.flashW = Math.max(this.flashW, 0.3); } }
 }
-const ended = (how, s) => (how === 'lz' ? 'reached LZ, 1,480 m of rock overhead' : s < S.GROUND ? `${Math.max(0, altitudeKm(s)).toFixed(1)} km up` : `${Math.round(depthM(s))} m underground`);

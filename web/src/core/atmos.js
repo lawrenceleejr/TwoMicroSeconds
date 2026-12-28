@@ -44,10 +44,16 @@ export function depthM(s) {
   for (let i = 0; i < DEPTHS.length - 1; i++) { const [s0, d0] = DEPTHS[i], [s1, d1] = DEPTHS[i + 1]; if (s <= s1) return lerp(d0, d1, (s - s0) / (s1 - s0)); }
   return 1480;
 }
-/** How much rock is leaning on you, 0 to 1. Goes by the game's distance. */
-export const burden = (s) => clamp((s - S.GROUND) / 1469, 0, 1);
+/** How far you have come, in km. Every clock is worked out from this. */
+export const pathKm = (s) => 100 - altitudeKm(s) + depthM(s) / 1000;
+/** What is on top of you, as metres of water: true at every experiment. Four
+ *  real places are strung on one line here, so it climbs steeply after the ice. */
+const LOAD = [[S.GROUND, 0], [S.ROCK, 66], [S.CMS, 265], [S.ICE, 530], [S.ICECUBE, 1330], [S.DEEP, 1360], [S.LZ, 4300]];
+const along = (T, v, a, b) => { for (let i = 0; i < T.length - 1; i++) if (v <= T[i + 1][a] || i === T.length - 2) return lerp(T[i][b], T[i + 1][b], (v - T[i][a]) / (T[i + 1][a] - T[i][a])); };
+export const load = (s) => (s <= S.GROUND ? 0 : along(LOAD, s, 0, 1));
+export const under = (mwe) => (mwe <= 0 ? S.GROUND : along(LOAD, mwe, 1, 0));
 /** The marks on every depth scale. */
-export const MARKS = [[0, '100 km'], [S.MESO, '85'], [S.STRATO, '50'], [S.TROPO, '12'], [S.GROUND, 'ground'], [S.CMS, '−100 m'], [S.ICECUBE, '−1,450'], [S.LZ, 'LZ −1,480']];
+export const MARKS = [[0, '100 km'], [S.MESO, '85'], [S.STRATO, '50'], [S.TROPO, '12'], [S.GROUND, 'ground'], [S.CMS, '−100 m'], [S.ICECUBE, '−1,450'], [S.LZ, '−1,480']];
 export function layerAt(s) {
   let i = 0;
   while (i < LAYERS.length - 1 && s >= LAYERS[i + 1].s) i++;

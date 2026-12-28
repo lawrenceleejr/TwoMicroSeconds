@@ -8,7 +8,7 @@ const HZ = 8, SILENCE = 12;
 const WHY = { nobody: 'Nobody is hosting that code.', full: 'They’re already racing someone.', network: 'No connection.', left: 'They left.', old: 'One of you has an older version. Reload both.' };
 
 export class Race {
-  constructor({ game, ui, audio, begin, wire = connect, options }) { Object.assign(this, { game, ui, audio, begin, wire, options }); this.phase = 'off'; this.link = null; this.V = `${skyprint()}/2`; /* 2: positions say which race they belong to */ }
+  constructor({ game, ui, audio, begin, wire = connect, options }) { Object.assign(this, { game, ui, audio, begin, wire, options }); this.phase = 'off'; this.link = null; this.V = `${skyprint()}/3`; /* 3: time is seconds of falling */ }
   /** Pages: menu, host, joining, ready, run, result. */
   get on() { return this.phase !== 'off'; }
   get running() { return this.phase === 'run'; }
@@ -40,7 +40,7 @@ export class Race {
   #go(seed) { this.seed = seed; this.me = this.them = false; this.gone = false; this.mine = null; this.path = [[0, 0]]; this.rival = this.game.rival = { s: 0, x: 0, r: 0, t: 0, e: 0, age: 0, at: 0, ax: 0, path: [[0, 0]], told: false, sx: new Spring(0, 1.9, 1) }; this.phase = 'run'; this.s0 = 0; this.begin({ seed }); }
   /** The game calls this when your part is over and the dust has settled. */
   finish() { if (this.phase !== 'run') return; this.phase = 'result'; this.ui.race(this); }
-  get state() { const g = this.game, e = g.ended === 'lz' ? 2 : g.ended ? 1 : 0; return { s: g.fall.s, x: g.x, t: g.fall.lab, e }; }
+  get state() { const g = this.game, e = g.ended === 'lz' ? 2 : g.ended ? 1 : 0; return { s: g.fall.s, x: g.x, t: g.fall.time, e }; }
   /** 1 you, -1 them, 0 neither, null not yet known. */
   get result() { const a = this.state, b = this.rival; if (this.gone) return 1; return a.e && b?.e ? verdict({ ...a, lz: a.e === 2 }, { ...b, lz: b.e === 2 }) : null; }
   frame(dt) {

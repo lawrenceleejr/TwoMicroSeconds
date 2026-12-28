@@ -16,7 +16,7 @@ export class World {
     this.land = new Land(); this.rocks = new Rocks(); this.dets = [new IceCube(S.ICECUBE), new CMS(S.CMS), new LZ(S.LZ)];
     this.root.add(this.land.root, this.rocks.mesh, ...this.dets.map((d) => d.root));
   }
-  load(seed, pace, g) { this.clear(g); this.list = compose(seed, pace); this.r = rng(seed + 1); this.i = 0; }
+  load(seed, pace, g, scene) { this.clear(g); this.list = compose(seed, pace, scene); this.r = rng(seed + 1); this.i = 0; }
   clear(g) { this.live.forEach((t) => this.#drop(t, g)); this.live = []; this.list = []; this.i = 0; this.land.hit.value = -1; this.dets.forEach((d) => { d.on = -1; }); }
   #drop(t, g) { t.root.removeFromParent(); t.root.traverse((o) => o.isInstancedMesh && o.dispose()); t.free(g); }
   spawn(spec, g) { const t = new CAST[spec.k](spec, g); t.kind = spec.k; this.live.push(t); this.root.add(t.root); return t; }

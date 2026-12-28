@@ -1,46 +1,46 @@
 // What the game teaches. One sentence each, said when the thing it explains
 // is happening. Real physics only; what the game made up is listed as such.
-import { percent } from './physics.js';
-const n = (v, d = 1) => v.toFixed(d), speed = (b) => percent(b, b > 0.99 ? 4 : 2);
+import { betaDigits, percent, times } from './physics.js';
 
 /** Told in order whenever nothing else is going on: the argument of the game. */
 export const CORE = ['born', 'life', 'short', 'earth', 'reach', 'hand'];
 export const FACTS = {
-  born: 'A cosmic ray hit the air and made you: a muon, like an electron but 207 times heavier.',
-  life: 'Muons live 2.2 µs on average. Exactly when one decays is random.',
-  short: ({ beta, gamma }) => `At ${speed(beta)}% of light speed, the sky is ${n(gamma)}× shorter for you.`,
-  earth: ({ gamma }) => `From Earth, the sky is full height but your clock runs ${n(gamma)}× slow.`,
-  reach: 'Even at light speed, 2.2 µs only covers 660 m. You need relativity to reach the ground.',
-  hand: 'About one muon passes through your hand every second.',
-  gain: 'Near light speed, extra energy adds little speed but shrinks the sky a lot.',
-  slow: 'Matter slows a muon: it loses energy knocking electrons off atoms.',
-  shower: 'One high-energy cosmic ray can make thousands of muons.',
-  decay: 'A muon decays into an electron and two neutrinos.',
-  aurora: 'Auroras glow green where electrons from space hit oxygen.',
-  satellite: 'Cosmic rays can flip bits in a satellite’s computer.',
-  wind: 'The solar wind is charged particles streaming off the Sun at about 400 km a second.',
-  radio: 'Cosmic-ray showers give off radio pulses. Antenna arrays listen for them.',
-  star: 'Most meteors burn up around here, 80 to 100 km up.',
-  noctilucent: 'These are the highest clouds on Earth: ice, about 83 km up.',
-  jet: 'Gigantic jets are lightning that climbs from a storm to the edge of space.',
-  paper: 'An instrument measured you, so someone published it. Papers buy a better origin.',
-  balloon: 'Victor Hess discovered cosmic rays from a balloon in 1912.',
-  ozone: 'Ozone is three oxygen atoms. It absorbs the Sun’s ultraviolet.',
-  airplane: 'Cosmic radiation is far stronger at cruising altitude than on the ground.',
-  storm: 'Muons have measured over a billion volts inside a thundercloud.',
-  rock: 'Rock costs a muon about half a GeV per metre.',
-  lead: 'Lead is denser than rock: over 1 GeV lost per metre.',
-  tomb: 'In 2017, muons revealed a hidden void in the Great Pyramid.',
-  tunnel: 'More muons get through where there is less rock. People find tunnels this way.',
-  cave: 'Empty space costs a muon nothing, so muons can map caves.',
-  oil: 'Any matter costs a muon energy, even oil.',
-  fusion: 'A muon can squeeze two hydrogen nuclei until they fuse.',
-  hawc: '300 water tanks in Mexico. Fast particles flash blue in the water.',
-  icecube: 'Over 5,000 light sensors in Antarctic ice, watching for neutrinos.',
-  cms: '100 m under France. Cosmic muons like you lined up its sensors.',
-  lz: '10 tonnes of liquid xenon, waiting for dark matter.',
+  born: 'A cosmic ray hit the air and made you, a muon, which is like an electron but 207 times heavier.',
+  life: 'Muons last 2.2 µs on average, though nothing decides in advance when one of them will go.',
+  short: ({ beta, gamma }) => `At ${percent(beta, betaDigits(gamma))}% of light speed, the sky is ${times(gamma)} shorter for you than for anyone below.`,
+  earth: ({ gamma }) => `Someone on Earth sees all 100 km of the sky, but sees your clock running ${times(gamma)} slow.`,
+  reach: 'Even light only gets 660 m in 2.2 µs, so it takes relativity to reach the ground.',
+  hand: 'About one muon goes through your hand every second, and you never feel it.',
+  calm: 'With this much energy your clock barely ticks, so from here on it’s rock that will stop you.',
+  gain: 'This close to light speed, more energy hardly makes you faster but shrinks the sky a lot.',
+  slow: 'Matter slows a muon down because the muon keeps knocking electrons off atoms on its way past.',
+  shower: 'A single high-energy cosmic ray can make thousands of muons.',
+  decay: 'A muon decays into an electron and two neutrinos, and they carry on without it.',
+  aurora: 'Auroras glow green where electrons from space run into oxygen.',
+  satellite: 'A cosmic ray going through a satellite can flip bits in its computer.',
+  wind: 'The Sun is always blowing charged particles at us, at about 400 km a second.',
+  radio: 'Cosmic-ray showers give off radio pulses, and there are fields of antennas listening for them.',
+  star: 'Most meteors burn up around here, 80 to 100 km above the ground.',
+  noctilucent: 'These are the highest clouds on Earth, made of ice about 83 km up.',
+  jet: 'A gigantic jet is lightning that climbs out of the top of a storm to the edge of space.',
+  paper: 'An instrument measured you and somebody wrote it up, and papers can get you a better origin.',
+  balloon: 'Victor Hess discovered cosmic rays in 1912 by taking his instruments up in a balloon.',
+  ozone: 'Ozone is oxygen in threes, and it soaks up ultraviolet light from the Sun.',
+  airplane: 'There’s about 100 times more cosmic radiation up here than there is at sea level.',
+  storm: 'Physicists have used muons to measure more than a billion volts across a thundercloud.',
+  rock: 'Every metre of rock costs a muon about half a GeV, so now it’s energy you have to save.',
+  lead: 'Lead is so dense that a muon loses more than 1 GeV in every metre of it.',
+  tomb: 'In 2017, physicists used muons to find a hidden space in the Great Pyramid.',
+  tunnel: 'More muons get through where there’s less rock, which is one way to find a tunnel.',
+  cave: 'Empty space costs a muon nothing, so counting muons is a way to map caves.',
+  oil: 'Anything made of matter costs a muon energy, and that includes oil.',
+  fusion: 'A muon can hold two hydrogen nuclei so close together that they fuse.',
+  hawc: 'HAWC is 300 tanks of water in Mexico that flash blue when something fast goes through.',
+  icecube: 'IceCube is over 5,000 light sensors frozen into Antarctic ice to catch neutrinos.',
+  cms: 'CMS sits 100 m under France, and it used cosmic muons like you to line up its sensors.',
+  lz: 'LZ is 10 tonnes of liquid xenon waiting in the dark for dark matter to bump into it.',
 };
-export const INVENTED = 'Made up: the boosts, the distances, and starting at 100 km. Most real muons start near 15 km.';
+export const INVENTED = 'What’s made up: the boosts, satellites this low, and falling from 100 km when most real muons start near 15. The four detectors aren’t under each other either, since they’re in Mexico, France, Antarctica and South Dakota. The film runs slower near the ground and in the rock, so there’s time to look around.';
 /** What you touched, and what it is about. */
 export const ABOUT = { satellite: 'satellite', 'solar wind': 'wind', cave: 'cave', oil: 'oil', aurora: 'aurora', radio: 'radio', 'shooting star': 'star', noctilucent: 'noctilucent', 'gigantic jet': 'jet', balloon: 'balloon', ozone: 'ozone', airplane: 'airplane', lightning: 'storm', tomb: 'tomb', tunnel: 'tunnel', lead: 'lead' };
 export const tell = (id, ctx) => (typeof FACTS[id] === 'function' ? FACTS[id](ctx) : FACTS[id]);

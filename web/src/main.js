@@ -31,11 +31,12 @@ const act = {
 };
 act.again = act.start; act.physics = () => { audio.start(); audio.play('ui'); ui.physics(game); }; act.back = () => { audio.play('ui'); ui.back(); };
 act.detector = (_, k) => { audio.play('ui'); ui.explain(k, game); }; act.run = () => { audio.play('ui'); ui.receipt(game.recall()); }; act.last = () => { audio.start(); audio.play('ui'); ui.receipt(game.recall(), true); };
+act.guess = (i) => { audio.play('ui'); ui.guess(i); };
 act.race = () => { audio.start(); audio.play('ui'); race.menu(); }; act.host = () => { audio.play('ui'); race.host(); };
 act.invite = async (_, k, b) => { const url = `${location.origin}${location.pathname}?race=${race.code}`; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); b.textContent = 'link copied'; } } catch (e) { if (e.name !== 'AbortError') b.textContent = 'couldn’t copy'; } };
 document.getElementById('ui').addEventListener('submit', (e) => { e.preventDefault(); audio.start(); document.activeElement?.blur?.(); race.join(document.getElementById('code').value); });
 act.settings = () => { audio.start(); audio.play('ui'); ui.settings(meta.d); }; act.reset = () => { audio.play('ui'); ui.confirm(true); }; act.keep = () => { audio.play('ui'); ui.confirm(false); };
-act.erase = () => { setPause(false); game.toTitle(); meta.reset(); audio.play('decay'); ui.title(meta); };
+act.erase = () => { setPause(false); game.toTitle(); game.told = false; meta.reset(); audio.play('decay'); ui.title(meta); };
 function setPause(v) { if (v && !(game.playing || game.state === 'birth')) return; game.paused = v && !race.running; ui.pause(v, game); }
 document.getElementById('ui').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.act; if (a) act[a](+b.dataset.i, b.dataset.k, b); });
 for (const k of ['music', 'sound']) { const r = document.getElementById('v-' + k); r.addEventListener('input', () => { meta.d[k] = r.value / 100; audio.volume(meta.d.music, meta.d.sound); ui.opts(meta.d); }); r.addEventListener('change', () => { meta.save(); if (k === 'sound') audio.play('note', { i: 3 }); }); }

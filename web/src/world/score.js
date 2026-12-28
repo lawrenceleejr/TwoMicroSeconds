@@ -8,7 +8,14 @@ import { CELLS, PICKUPS } from '../audio/song.js';
 
 const GAP = 13; // about a sixteenth note at the speed you are born with
 const run = (a, n) => Array.from({ length: n }, (_, i) => a + i);
-export function compose(seed, pace = 1) {
+/** What the first runs are about: one thing each, and nothing that gets measured. */
+const SCENES = {
+  calm: [[['hit', 'wind']], []],
+  ride: [[['rail', 'aurora', 240], ['rail', 'radio', 210], ['hit', 'wind']], []],
+  dodge: [[['hit', 'wind'], ['hit', 'jet']], [['fall', 'meteor', 3], ['dodge', 'junk'], ['cross', 'booster']]],
+  crowd: [[['star'], ['hit', 'noctilucent', { after: 60 }], ['rail', 'aurora', 220]], [['dodge', 'junk']]],
+};
+export function compose(seed, pace = 1, scene) {
   const r = rng(seed), out = [], G = GAP * pace; let s = 170, x = 0;
   const put = (k, at, px, o = {}) => out.push({ k, s: at, x: clamp(px, -15, 15), seed: r(), side: r.sign(), ...o });
   const step = (max = 8) => clamp(x + r.range(-max, max) - x * 0.25, -13, 13);
@@ -53,10 +60,13 @@ export function compose(seed, pace = 1) {
   };
   // The rule: electricity, light and empty space push you; matter costs you.
   // Balloons and birds are the exceptions, for company.
+  if (SCENES[scene]) { const [good, bad] = SCENES[scene], end = S.STRATO - 160, big = [...good]; let i = 0; while (s < end) { const [fn, ...a] = bad.length && i % 3 === 2 ? bad[(i / 3 | 0) % bad.length] : big[(i - (bad.length ? i / 3 | 0 : 0)) % big.length]; phrase[fn](...a); i++; } }
   // thermosphere
+  else {
   layer(S.MESO - 150, [['hit', 'wind'], ['rail', 'aurora', 240], ['hit', 'wind']], [['hit', 'wind'], ['rail', 'aurora', 220]], [['dodge', 'satellite'], ['dodge', 'junk'], ['cross', 'booster']]);
   s = Math.max(s, S.MESO);
   layer(S.STRATO - 160, [['rail', 'radio', 210], ['star'], ['hit', 'noctilucent', { after: 60 }], ['hit', 'jet']], [['hit', 'jet'], ['hit', 'jet'], ['rail', 'radio', 210], ['hit', 'noctilucent', { after: 60 }], ['star']], [['fall', 'meteor', 2], ['zone', 'dust', 110], ['cross', 'booster'], ['dodge', 'satellite']]);
+  }
   s = Math.max(s, S.STRATO);
   layer(S.TROPO - 120, [['hit', 'balloon'], ['hit', 'ozone', { after: 44 }], ['hit', 'jet'], ['hit', 'ozone', { after: 20 }]], [['hit', 'jet'], ['hit', 'jet'], ['hit', 'ozone', { after: 26 }], ['rail', 'aurora', 200], ['rail', 'radio', 210]], [['zone', 'ash', 120], ['fall', 'meteor', 2], ['dodge', 'junk']]);
   s = Math.max(s, S.TROPO);
