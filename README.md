@@ -103,7 +103,9 @@ skip it. Real showers are far bigger.
 
 As you fall, the game explains the physics one sentence at a time, when it
 happens. *physics*, on every menu, has a badge for each thing explained: lit
-once you've earned it, a dim outline until then. *last run* keeps the numbers of
+once you've earned it, a dim outline until then. Earning one strikes it as a 3D
+medal that spins up, turns to face you and then settles on the page, still
+turning (`web/src/ui/medal.js`; tap to hurry it). *last run* keeps the numbers of
 your latest run, even after you close the page. The words live in
 `web/src/core/facts.js` and `experiments.js`.
 

@@ -86,7 +86,7 @@ async function director(name, view) {
   await run(() => { go(300); pin(); }); assert.equal(await page.textContent('#exp h2'), 'out of energy'); await page.waitForTimeout(2400); await shot(`${name}-26-out-of-energy`); await page.click('#exp [data-act=run]'); await page.waitForTimeout(900); await shot(`${name}-26-relay`); await run(() => { __game.meta.d.tier = 0; });
   // Hit something with a story for the first time and that run ends with it, once.
   for (const k of ['satellite', 'lightning', 'airplane']) for (const again of [0, 1]) { await run(([k, this_again]) => { fall(); if (!this_again) keep(); const g = __game.game, t = { x: 0, y: 0, s: g.s }; if (k === 'lightning') g.reward(1, k, t); else g.hazard(1, k, t, ['#fff']); if (this_again) g.pack.forEach((p) => { p.clock.life = 0.01; }); for (let n = 0; n < 900 && g.state !== 'receipt'; n++) __game.step(1 / 60); go(1); answer(); pin(); }, [k, again]); assert.equal(await page.isVisible('#exp.lesson svg.draw'), !again, `${k} ${again}`); if (!again) { await page.waitForTimeout(1500); await shot(`${name}-25-${k}`); } }
-  await run(() => { fall(); keep(); to(8025); __game.meta.d.met = {}; go(290); });
+  await run(() => { fall(); keep(); to(8025); __game.meta.d.met = {}; go(290); pin(); });
   await page.click('#exp [data-act=run]'); await page.waitForSelector('#receipt:not([hidden])'); await page.waitForTimeout(1100); await shot(`${name}-23-counted-receipt`); await run(() => { __game.meta.d.met = { hawc: 1 }; fall(); keep(); to(6815); go(90); }); assert.equal(await run(() => __game.game.state), 'fall');
   assert.deepEqual(bad, []); await page.close();
 }
