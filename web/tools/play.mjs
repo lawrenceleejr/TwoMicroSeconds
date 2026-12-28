@@ -66,6 +66,7 @@ async function director(name, view) {
   for (const [n, k] of [['17-rise', 480], ['18-wind', 480], ['18-sun', 380]]) { await run((k) => go(k), k); await page.waitForTimeout(400); await shot(`${name}-${n}`); if (n !== '17-rise') assert.ok(await run(() => { const q = __game.game.cosmos; return q.full && q.wind.visible && !__game.game.world.root.visible && document.querySelector('#ruler span').textContent; }), n); }
   for (const [n, k] of [['19-galaxy', 460]]) { await run((k) => go(k), k); await page.waitForTimeout(500); await shot(`${name}-${n}`); } await run(() => go(300)); assert.equal(await run(() => __game.game.state), 'receipt'); assert.ok(await run(() => __game.meta.d.discovered && __game.meta.d.met.wimp)); assert.ok(await page.isVisible('#exp svg.draw')); await page.waitForTimeout(2400);
   assert.match(await page.textContent('#exp .tally'), /papers? about you[^]*LZ60/); await shot(`${name}-20-counted`);
+  assert.doesNotMatch(await page.evaluate(() => document.body.textContent), /WIMP/);
   // The second time it is only a receipt, and the world comes back.
   await run(() => { fall(); keep(); to(11125); keep(); go(20); go(480); g.skip(); go(3); }); assert.ok(await page.isVisible('#receipt .tally')); await page.waitForTimeout(1200); await shot(`${name}-20-receipt-lz`); await run(() => { fall(); }); assert.ok(await run(() => __game.game.world.root.visible && __game.game.sky.mesh.visible && !__game.game.cosmos.on));
   // The first time in each detector ends the run and explains it; the second doesn't.

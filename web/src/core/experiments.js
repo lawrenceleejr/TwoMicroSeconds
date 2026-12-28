@@ -24,8 +24,8 @@ export const COURSE = Object.keys(LESSONS);
 // What you might have been instead. After the first time you reach LZ.
 export const ENDING = {
   wimp: { name: 'dark matter wind', text: [
-    'Dark matter could be WIMPs: heavy particles that hardly touch anything. Millions may go through your hand every second.',
-    'A WIMP would make one tiny flash in LZ. You lit up the whole tank. So you’re probably a muon.'] },
+    'Dark matter might be made of particles that hardly touch anything. Millions could be going through your hand every second.',
+    'A dark matter particle would make one tiny flash in LZ. You lit up the whole tank. So you’re probably a muon.'] },
 };
 
 // The first time you hit one of these, that run ends with what it has to do
