@@ -1,6 +1,7 @@
 // The end of the game: from the edge of the air out to the whole galaxy, in one
 // move, with the dark matter wind blowing through all of it; on until the galaxy
-// is a point of light; and then back in the dark, in LZ, on 16 June 2023.
+// is a point of light; and then back in the dark, in LZ, on 16 June 2023: a
+// glimmer near the bottom, electrons drifting up, and a flash at the top.
 //
 // It hangs in front of the camera, so it is laid out in camera space with
 // everything about 100 units away. Sizes are true at every moment: one number,
@@ -13,7 +14,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = 100;
 const EARTH = 6371, AU = 1.496e8, LY = 9.461e12, DISC = 52000 * LY, HOME = 26000 * LY, R0 = D * 1200 / 1305; // the sky's own planet, seen from the end of the rise
 const KEYS = [Math.log(EARTH / R0), Math.log(EARTH / 17), Math.log(AU / 30), Math.log(DISC / 36)];
 /** Seconds after it starts: Earth, the Sun, the galaxy, each a move and a rest. */
-export const COSMOS = { FROM: 11.4, EARTH: [0.4, 4.2], SUN: [8.2, 11.2], GALAXY: [14.6, 17.8], OUT: [21.4, 24.8], DARK: 25.3, S1: 30.4, S2: 31.3, END: 39 };
+export const COSMOS = { FROM: 11.4, EARTH: [0.4, 4.2], SUN: [8.2, 11.2], GALAXY: [14.6, 17.8], OUT: [21.4, 24.8], DARK: 25.3, S1: 30.4, S2: 35.4, END: 43.4 };
+const HIT = V(0.52, -0.637, 0.36), TOP = V(0.52, 1.06, 0.36);
 const WIND = V(0.84, -0.24, 0.48).normalize(), ORBIT = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.42, 0, -0.16)), DISK = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.72, 0.2, -0.34));
 const ON = 2.2, SUN_AT = V(-Math.cos(ON), 0, -Math.sin(ON)).applyQuaternion(ORBIT), CORE_AT = V(-0.62, 0, -0.78).applyQuaternion(DISK);
 const over = { transparent: true, depthTest: false, depthWrite: false }, add = { ...over, blending: THREE.AdditiveBlending, premultipliedAlpha: true };
@@ -56,18 +58,27 @@ export class Cosmos {
         x+=vec3(1.,.42,.22)*exp(-pow((l-.05)/.13,2.))*.10*(1.-land*.4);
         float f=pow(1.-sat(dot(N,v)),3.2); x+=mix(vec3(.30,.38,1.),vec3(1.,.62,.5),day*.5)*f*(.10+.85*day); gl_FragColor=vec4(x,k); }` }));
     this.dot = disc('gl_FragColor=vec4(vec3(.55,.78,1.)*(exp(-r*r*8.)*.5+exp(-r*r*90.)*2.)*k*step(r,1.),0.);');
-    this.eye = this.#eye(); this.blip = disc('float a=exp(-r*r*7.)*.35+exp(-r*r*60.)*1.6; gl_FragColor=vec4(vec3(.52,.72,1.)*a*k*step(r,1.),0.);');
-    this.wind = this.#wind(r); [this.back, this.stars, this.halo, this.disc, this.core, this.orbits, this.sun, this.glow, this.earth, this.dot, this.wind, this.eye, this.blip].forEach((m, i) => { m.renderOrder = 60 + i; m.traverse((o) => { o.renderOrder = 60 + i; o.frustumCulled = false; }); g.add(m); });
+    this.tpc = this.#tpc(); this.hold = new THREE.Group(); this.hold.add(this.tpc); [this.spark, this.blip] = [0, 1].map(() => disc('float a=exp(-r*r*7.)*.35+exp(-r*r*60.)*1.6; gl_FragColor=vec4(vec3(.52,.72,1.)*a*k*step(r,1.),0.);'));
+    this.wind = this.#wind(r); [this.back, this.stars, this.halo, this.disc, this.core, this.orbits, this.sun, this.glow, this.earth, this.dot, this.wind, this.hold, this.spark, this.blip].forEach((m, i) => { m.renderOrder = 60 + i; m.traverse((o) => { o.renderOrder = 60 + i; o.frustumCulled = false; }); g.add(m); });
   }
 
-  /** The light sensors over the xenon, looking down. Each one is a ring that
-   *  fills with the light it gets. The place of the flash is the paper's: about
-   *  46 cm out from the middle. */
-  #eye() {
-    const L = []; for (let i = -12; i <= 12; i++) for (let j = -12; j <= 12; j++) L.push([i + j / 2, j * 0.866]); L.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); L.length = 253; const R = Math.hypot(...L[252]) + 0.5, p = new Float32Array(253 * 3); L.forEach(([x, z], i) => p.set([x / R, 0, z / R], i * 3));
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ ...add, uniforms: { k: { value: 0 }, px: { value: 700 }, unit: { value: 1 }, s1: { value: 0 }, s2: { value: 0 }, at: { value: V(0.52, 0, 0.36) } },
-      vertexShader: 'uniform float px,unit,s1,s2; uniform vec3 at; varying float l; void main(){ vec4 q=modelViewMatrix*vec4(position,1.); float d=distance(position,at), h=fract(sin(dot(position.xz,vec2(91.7,37.3)))*4375.5); l=s1*(.10+.5*step(.62,h)*h)+s2*(1.5*exp(-d*d*46.)+.30*exp(-d*d*7.)*(.6+.8*h)); gl_PointSize=.094*unit*px/max(-q.z,1.); gl_Position=projectionMatrix*q; }',
-      fragmentShader: 'uniform float k; varying float l; void main(){ float r=length(gl_PointCoord*2.-1.), e=smoothstep(.62,.76,r)*smoothstep(.96,.84,r), f=smoothstep(.80,.55,r); gl_FragColor=vec4((vec3(.40,.38,.72)*e*.30+vec3(.50,.70,1.)*l*(f*1.3+e))*k,0.); }' })); m.quaternion.setFromEuler(new THREE.Euler(0.98, 0, -0.10)); return m;
+  /** LZ itself, to scale, where 1 is the radius of the xenon: 73 cm. A drum of
+   *  liquid xenon as tall as it is wide, light sensors above and below it, and
+   *  the tank of water it stands in. The event is where the paper puts it, 26 cm
+   *  over the bottom grid and 46 cm out from the middle. */
+  #tpc() {
+    const T = new THREE.Group(), L = [], loop = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 128 }, (_, i) => V(Math.cos((i / 128) * TAU), 0, Math.sin((i / 128) * TAU)))); for (let i = -12; i <= 12; i++) for (let j = -12; j <= 12; j++) L.push([i + j / 2, j * 0.866]); L.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); L.length = 253; const R = Math.hypot(...L[252]) + 0.5;
+    T.rings = []; const ring = (r, y, o, water) => { const l = new THREE.LineLoop(loop, new THREE.LineBasicMaterial({ ...over, blending: THREE.AdditiveBlending, color: water ? '#6f8fd8' : '#9a94d8' })); l.scale.set(r, 1, r); l.position.y = y; T.rings.push([l, o, water]); T.add(l); };
+    for (let i = 1; i < 12; i++) ring(1, -1 + i / 6, 0.13); ring(1, -1, 0.6); ring(1, 1, 0.6); ring(1, 1.1, 0.35); ring(1, -1.19, 0.35); for (const y of [-4.05, 4.05]) ring(5.2, y, 0.55, 1);
+    const wall = (r, h, y) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 96, 1, true), new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, s1: { value: 0 }, s2: { value: 0 } }, vertexShader: 'varying vec3 n,o; void main(){ o=position; n=normalMatrix*normal; n.z*=.3; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; }',
+      fragmentShader: 'varying vec3 n,o; uniform float k,s1,s2; void main(){ float f=pow(1.-abs(normalize(n).z),3.); vec3 a=o-vec3(.52,1.,.36), b=o-vec3(.52,-.637,.36); gl_FragColor=vec4((vec3(.24,.34,.95)*(f*.16+.012)+vec3(.45,.66,1.)*(s2*(.34*exp(-dot(a,a)*2.6)+.03)+s1*(.16*exp(-dot(b,b)*3.)+.02)))*k,0.); }' })); m.position.y = y; T.add(m); return m; };
+    T.xe = wall(1, 2, 0); T.water = wall(5.2, 8.1, 0);
+    const q = new THREE.InstancedBufferGeometry(), P = new THREE.PlaneGeometry(1, 1), c = new Float32Array(506 * 3); q.index = P.index; q.setAttribute('position', P.attributes.position); [1.1, -1.19].forEach((y, s) => L.forEach(([x, z], i) => c.set([x / R, y, z / R], (s * 253 + i) * 3))); q.setAttribute('c', new THREE.InstancedBufferAttribute(c, 3)); q.instanceCount = 506;
+    T.eyes = new THREE.Mesh(q, new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, s1: { value: 0 }, s2: { value: 0 } },
+      vertexShader: 'attribute vec3 c; uniform float s1,s2; varying float l; varying vec2 v; void main(){ v=position.xy*2.; float top=step(0.,c.y), d=distance(c.xz,vec2(.52,.36)), h=fract(sin(dot(c.xz,vec2(91.7,37.3)))*4375.5); l=s1*mix(.22+.75*step(.5,h)*h,.05+.35*step(.75,h),top)+s2*mix(.16*(.5+h),1.7*exp(-d*d*46.)+.34*exp(-d*d*7.)*(.6+.8*h),top); gl_Position=projectionMatrix*modelViewMatrix*vec4(c+vec3(position.x,0.,position.y)*.094,1.); }',
+      fragmentShader: 'uniform float k; varying float l; varying vec2 v; void main(){ float r=length(v), e=smoothstep(.60,.76,r)*smoothstep(.98,.84,r), f=smoothstep(.82,.55,r); gl_FragColor=vec4((vec3(.40,.38,.72)*e*.26+vec3(.50,.70,1.)*l*(f*1.3+e))*k,0.); }' })); T.add(T.eyes);
+    const r = rng(16), G = () => (r() + r() + r() + r() - 2) * 1.2; T.cloud = dust(170, () => [[G(), G() * 0.7, G()], [1, 0.70, 0.30].map((x) => x * (0.08 + r() * 0.14)), 0.032 + r() * 0.036], 3); T.add(T.cloud);
+    T.trail = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V(0, 1, 0)]), new THREE.LineBasicMaterial({ ...over, blending: THREE.AdditiveBlending, color: '#ffb861' })); T.trail.position.copy(HIT); T.add(T.trail); return T;
   }
 
   /** Every streak goes the same way and turns for nothing. They keep a size
@@ -85,7 +96,7 @@ export class Cosmos {
       fragmentShader: 'varying vec2 v; varying vec3 c; void main(){ float x=1.-v.y, a=exp(-v.x*v.x*3.)*(1.-v.x*v.x)*(v.y*v.y*.75+exp(-x*26.)*1.1); gl_FragColor=vec4(c*a,0.); }' }));
   }
 
-  begin(at = 0) { this.on = this.group.visible = true; this.t = at; this.k = 0; this.tags = ['Earth', 'the Sun', 'the Milky Way', 'dark matter', 'you?', 'LZ'].map((text, i) => ({ text, w: 1, cls: i === 4 ? 'gold' : '', p: V(), on: false })); }
+  begin(at = 0) { this.on = this.group.visible = true; this.t = at; this.k = 0; this.tags = ['Earth', 'the Sun', 'the Milky Way', 'dark matter', 'you?', 'LZ', 'light sensors', 'liquid xenon', 'electrons', 'water'].map((text, i) => ({ text, w: 1, cls: i === 4 ? 'gold' : '', p: V(), on: false })); }
   end() { this.on = this.group.visible = false; this.tags = []; this.k = 0; this.bar = null; }
   /** Jump to the last picture. */
   finish() { if (!this.on) this.begin(COSMOS.END); this.t = Math.max(this.t, COSMOS.END); this.e0 = null; }
@@ -109,18 +120,26 @@ export class Cosmos {
     if (show(this.sun, b > 0 && d < 0.5 && sun.length() < 1500)) { this.sun.position.copy(sun); this.sun.scale.setScalar(lerp(15, 1.9, smooth(9, 0.5, au)) * q); u(this.sun).value = 1 - smooth(0.05, 0.3, d); }
     const R = unit(DISC), near = smooth(1200, 90, R) * lit; if (show(this.disc, near > 0)) for (const m of [this.disc, this.halo]) { m.position.copy(mid); m.scale.setScalar(R); u(m).value = near; u(m, 'unit').value = R; } this.halo.visible = near > 0; if (near) { u(this.halo).value = near * smooth(16.4, 19.2, t) * (1 - smooth(0.1, 0.7, d)); this.halo.rotation.set(0.3, t * 0.01, 0); }
     if (show(this.core, near > 0)) { this.core.position.copy(mid); this.core.scale.setScalar(Math.max(R * 0.62, 2.6 * q)); u(this.core).value = near * (1 + 1.3 * smooth(0.8, 1, d)); }
-    for (const m of [this.stars, this.disc, this.halo, this.eye]) u(m, 'px').value = U.uH.value * 0.5 / Math.tan(cam.fov * Math.PI / 360) * (m === this.stars ? 1 : 1);
+    for (const m of [this.stars, this.disc, this.halo, this.tpc.cloud]) u(m, 'px').value = U.uH.value * 0.5 / Math.tan(cam.fov * Math.PI / 360) * (m === this.stars ? 1 : 1);
     const blow = smooth(2.4, 5.4, t) * (1 - smooth(15, 16.8, t)), wu = this.wind.material.uniforms, at = ((t - 3.6) * 0.15 % 1 + 1) % 1, s = 62 * q; if (show(this.wind, blow > 0)) { wu.C.value.copy(F); wu.k.value = blow; wu.you.value = smooth(3.4, 4, t) * (1 - smooth(14.4, 15.4, t)); wu.T.value = t; wu.Z.value = ln * 0.16; wu.at.value = at; wu.s1.value = q; }
-    // The flash, slowed down: a glimmer everywhere, then a glow where it was.
-    const er = (wide ? 30 : 34) * q, C = V(wide ? hw * 0.44 : 0, wide ? half * 0.10 : half * 0.24, -D), seen = smooth(K.DARK + 0.6, K.DARK + 2.4, t) * (1 - smooth(K.END - 1.3, K.END - 0.1, t)); if (show(this.eye, seen > 0)) {
-      const E = this.eye.material.uniforms, w = t - K.S2, s2 = w < 0 ? 0 : smooth(0, 0.12, w) * Math.exp(-Math.max(0, w - 0.12) * 1.5); this.eye.position.copy(C); this.eye.scale.setScalar(er); E.unit.value = er; E.k.value = seen; E.s1.value = t < K.S1 ? 0 : Math.exp(-(t - K.S1) * 7); E.s2.value = s2;
-      this.blip.position.copy(E.at.value).multiplyScalar(er).applyQuaternion(this.eye.quaternion).add(C); this.blip.scale.setScalar(er * 0.5); u(this.blip).value = s2 * 1.1; this.blip.visible = s2 > 0.004;
-    } else this.blip.visible = false;
+    // The whole tank, then in to the xenon. The event is slowed down: a glimmer
+    // where it was hit, the electrons it freed going straight up, and a flash
+    // where they come out at the top. Squashed front to back, so that the lens
+    // doesn't make the tank lean.
+    const T = this.tpc, seen = smooth(K.DARK + 0.5, K.DARK + 1.7, t) * (1 - smooth(K.END - 1.3, K.END - 0.1, t)), into = ease.inOut(sat((t - K.DARK - 1.6) / 2.6)), er = (wide ? 29 : 31) * q * Math.exp(-1.62 * (1 - into)), C = V(wide ? hw * 0.36 : 0, wide ? half * 0.05 : half * 0.32, -D), up = sat((t - K.S1 - 0.7) / (K.S2 - K.S1 - 0.7)), loc = (p) => p.clone().applyQuaternion(T.quaternion).multiply(this.hold.scale).add(C), E = V(HIT.x, lerp(HIT.y, TOP.y, up), HIT.z);
+    this.hold.position.copy(C); this.hold.scale.set(er, er, er * 0.3); if (show(this.hold, seen > 0)) {
+      const w = t - K.S2, s2 = w < 0 ? 0 : smooth(0, 0.12, w) * Math.exp(-Math.max(0, w - 0.12) * 1.3), s1 = t < K.S1 ? 0 : Math.exp(-(t - K.S1) * 3.2), near = smooth(0.35, 0.9, into), out = smooth(0.75, 0.2, into); T.quaternion.setFromEuler(new THREE.Euler(-0.30, -0.5 + (t - K.DARK) * 0.05, 0));
+      for (const m of [T.xe, T.eyes]) { u(m).value = seen * (m === T.eyes ? 0.35 + 0.65 * near : 1 + 1.6 * out); u(m, 's1').value = s1; u(m, 's2').value = s2; } u(T.water).value = seen * out * 1.5; T.water.visible = out > 0; for (const [l, o, water] of T.rings) { l.material.opacity = seen * o * (water ? out : o < 0.2 ? near : 1); l.visible = l.material.opacity > 0.004; }
+      const e = smooth(K.S1 + 0.1, K.S1 + 0.8, t) * (1 - smooth(0, 0.35, w)); T.cloud.visible = e > 0; T.cloud.position.copy(E); T.cloud.scale.setScalar(0.03 + 0.045 * Math.sqrt(up)); T.cloud.rotation.set(t * 0.5, t * 0.8, 0); u(T.cloud).value = seen * e * 1.5; u(T.cloud, 'unit').value = er;
+      T.trail.visible = t > K.S1; T.trail.scale.y = Math.max(1e-3, E.y - HIT.y); T.trail.material.opacity = 0.42 * seen * (1 - smooth(0.4, 3, w));
+      for (const [m, p, v, s] of [[this.spark, HIT, s1 * 0.8, 0.34], [this.blip, TOP, s2 * 1.1, 0.55]]) { m.position.copy(loc(p)); m.scale.setScalar(er * s); u(m).value = v * seen; m.visible = v > 0.004; }
+    } else this.blip.visible = this.spark.visible = false;
     // What to call things, where they are.
     const put = (i, p, dx, dy, on) => { const T = this.tags[i]; T.on = labels && on; T.p.copy(p).add(V(dx * q, dy * q, 0)).applyMatrix4(g.matrixWorld); }; g.updateMatrixWorld();
-    put(0, earth, re > 1 ? re * 0.78 + 2 : -4, re > 1 ? re * 0.78 + 2 : -7, (a > 0.9 && b < 0.12) || (b > 0.96 && c < 0.05)); put(1, sun, c > 0.5 ? 1.6 : 5, c > 0.5 ? -3.4 : 6, (b > 0.96 && c < 0.05) || c > 0.97 && d < 0.01); put(2, mid, d > 0.5 ? 3 : wide ? 14 : 4, d > 0.5 ? 3 : wide ? -21 : -27, (c > 0.97 && d < 0.02) || (d > 0.95 && t < K.DARK - 0.3)); put(3, mid, wide ? -30 : -22, 34, c > 0.99 && t > 18.6 && d < 0.02); put(5, C, -31, 21, seen > 0.8);
+    put(0, earth, re > 1 ? re * 0.78 + 2 : -4, re > 1 ? re * 0.78 + 2 : -7, (a > 0.9 && b < 0.12) || (b > 0.96 && c < 0.05)); put(1, sun, c > 0.5 ? 1.6 : 5, c > 0.5 ? -3.4 : 6, (b > 0.96 && c < 0.05) || c > 0.97 && d < 0.01); put(2, mid, d > 0.5 ? 3 : wide ? 14 : 4, d > 0.5 ? 3 : wide ? -21 : -27, (c > 0.97 && d < 0.02) || (d > 0.95 && t < K.DARK - 0.3)); put(3, mid, wide ? -30 : -22, 34, c > 0.99 && t > 18.6 && d < 0.02); const flat = (x, y) => C.clone().add(V(x * er, y * er, 0)); put(5, flat(1.45, 0), 0, 0, seen > 0.6 && into < 0.1); put(9, flat(-4.7, -2.6), 0, 0, seen > 0.6 && into < 0.1);
+    put(6, flat(-1, 1.42), 0, 3, seen > 0.8 && into > 0.95); put(7, flat(-0.9, 0.1), 0, 0, seen > 0.8 && into > 0.95 && t < K.S1 + 0.3); put(8, loc(E), -27, 1, up > 0.12 && up < 0.7);
     put(4, F.clone().addScaledVector(WIND, s * (at * 2 - 1) * 2.2 / 1), 1.5, 4, blow > 0.5 && ((at > 0.2 && at < 0.4) || (at > 0.56 && at < 0.68)) && b < 0.05);
-    this.bar = labels && this.k >= 1 && a > 0.6 && (lit > 0.5 || seen > 0.8) ? { km: lit > 0.5 ? km : 0.00073 / er, px: 1 / (2 * half) } : null; // for the ruler: km in a unit, and the share of the screen's height a unit takes
+    this.bar = labels && this.k >= 1 && a > 0.6 && (lit > 0.5 || seen > 0.8) ? { km: lit > 0.5 ? km : 0.000728 / er, px: 1 / (2 * half) } : null; // for the ruler: km in a unit, and the share of the screen's height a unit takes
   }
 }
 

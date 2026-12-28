@@ -157,7 +157,7 @@ export class Audio {
       case 'muon': this.key('glass', this.#deg(i + 1, 74), t, { v: 0.3, bus: W, pan: (i % 2 ? 0.3 : -0.3) }); this.key('piano', this.#deg(i + 1, 62), t, { v: 0.24, bus: W }); break;
       case 'wind': for (let k = 0; k < 3; k++) this.hit('rise', t + k * 3.4, { v: 0.16, rate: 0.42 + k * 0.05, lp: 900, bus: W, pan: (k - 1) * 0.5 }); this.osc(hz(this.ch[0] - 12), t + 0.4, { v: 0.16, a: 2.5, d: 7 }); chime([0, 4, 2, 7, 5, 9], 0.14, 1.3, 'glass', 62); break;
       case 'galaxy': this.osc(hz(this.ch[0] - 12), t, { v: 0.2, a: 2, d: 7 }); chime([0, 2, 4, 5, 7, 9, 11, 12, 14], 0.17, 0.33, 'glass', 62); chime([0, 4, 7], 0.3, 0.05, 'piano', 50); break;
-      case 's1': this.key('glass', 98, t, { v: 0.16, bus: W, pan: 0.2 }); break;
+      case 's1': this.key('glass', 98, t, { v: 0.16, bus: W, pan: 0.2 }); this.osc(hz(57), t + 0.7, { to: hz(69), v: 0.03, a: 1.4, d: 4 }); break;
       case 's2': this.key('glass', 81, t, { v: 0.34, bus: W, pan: 0.25 }); this.key('glass', 88, t + 0.05, { v: 0.2, bus: W, pan: 0.25 }); this.osc(hz(45), t, { v: 0.14, a: 0.12, d: 2.6 }); break;
       case 'streak': this.hit('rise', t + (o.after || 0), { v: 0.5, rate: 0.82 }); break;
       case 'star': this.hit('fall', t, { v: 0.3, rate: 0.7, hp: 700, bus: W }); chime([9, 7, 6, 4, 2], 0.13, 0.12, 'glass', 86); break;

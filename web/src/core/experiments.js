@@ -25,7 +25,7 @@ const FLASH = ['Read LZ’s paper about the flash', 'https://arxiv.org/abs/2609.
 // Where the game ends, and it doesn't end with an answer.
 export const ENDING = {
   flash: { name: 'was it you?', text: [
-    'On 16 June 2023, LZ saw one little flash. They went through everything they could think of and found no likely explanation. The last muon had passed 41 minutes earlier.',
+    'On 16 June 2023, LZ saw one little flash. They went through everything they could think of and found no likely explanation.',
     'It could be nothing. It could be dark matter. Nobody knows.'], paper: FLASH },
   wimp: { name: 'dark matter wind', text: [
     'Dark matter might be made of particles that hardly touch anything. Millions could be going through your hand every second.',
