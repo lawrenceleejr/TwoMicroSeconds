@@ -35,8 +35,8 @@ export class UI {
   /** One message at a time. An announcement beats a fact, and on a small screen
    *  either beats the to-do list. Whatever waits is paused, not lost. */
   #turns() {
-    const say = !!this.e.say.firstChild, fact = !!this.e.fact.firstChild, wait = this.wait = { fact: say, notes: this.tight && (say || fact), card: this.short && (say || fact) }, k = `${say ? 1 : 0}${fact ? 1 : 0}`; if (this.turn === k) return;
-    this.turn = k; $('#ui').classList.toggle('saying', say); $('#ui').classList.toggle('telling', fact); this.boxT = 0;
+    const say = !!this.e.say.firstChild, fact = !!this.e.fact.firstChild, card = this.short && !!this.e.card.firstChild, wait = this.wait = { fact: say, notes: this.tight && (say || fact || card), card: this.short && (say || fact) }, k = `${say}${fact}${card}`; if (this.turn === k) return;
+    this.turn = k; $('#ui').classList.toggle('saying', say); $('#ui').classList.toggle('telling', fact); $('#ui').classList.toggle('naming', card); this.boxT = 0;
   }
   #tick(dt) { this.#turns(); for (const k in this.t) { if (this.wait[k]) continue; const o = this.t[k]; o.s -= dt; if (o.s <= 0) { delete this.t[k]; o.f(); } } }
   #show(k) { this.stack = []; for (const p of [...PAGES, 'hud']) this.e[p].hidden = p !== k; }
@@ -83,7 +83,7 @@ export class UI {
   /** Where the messages are, so names in the world can keep off them. */
   #boxes(g, dt) { this.boxT = (this.boxT ?? 0) - dt; if (this.boxT > 0) return this.box; this.boxT = 0.2; this.box = ['say', 'fact', 'card', 'notes'].filter((k) => this.e[k].firstChild && !this.wait[k]).map((k) => { const r = this.e[k].getBoundingClientRect(); return { a: r.left, b: r.right, c: r.top, d: r.bottom, low: r.top > g.cssH * 0.45 }; }); return this.box; }
   #words(g, dt) {
-    if (!this.wordsL.length) return; const near = g.viewS + 13, H = g.cssH, box = this.#boxes(g, 0), left = (this.railX ??= this.e.rule.getBoundingClientRect().left) + this.gutter, put = this.youAt ? [this.youAt] : [];
+    if (!this.wordsL.length) return; const near = g.viewS + 13, H = g.cssH, box = this.#boxes(g, 0), left = (this.railX ??= this.e.rule.getBoundingClientRect().left) + this.gutter, put = [this.youAt, this.foeAt].filter(Boolean);
     this.wordsL = this.wordsL.filter((w) => { w.t += dt; if (w.t > 1.15) w.e.remove(); return w.t <= 1.15; });
     // Newest first: it gets the spot, and older ones move up out of its way.
     for (let i = this.wordsL.length - 1; i >= 0; i--) {
@@ -109,7 +109,7 @@ export class UI {
   #you(g) { const e = this.e.you, k = g.playing ? sat(g.youT * 2.5) : 0; if (this.youK !== k) { this.youK = k; e.style.opacity = k; } if (!k) { this.youAt = null; return; } v3.copy(g.lead.pos); v3.y += 1.5; v3.project(g.cam); const x = Math.min(Math.max((v3.x * 0.5 + 0.5) * g.w, this.tall ? this.gutter + 44 : 26), g.w - 26); let y = (0.5 - v3.y * 0.5) * g.cssH; for (const b of this.#boxes(g, 0)) if (!b.low && x + 26 > b.a && x - 26 < b.b) y = Math.max(y, b.d + 56); this.youAt = { a: x - 26, b: x + 26, c: y - 54, d: y }; e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
   /** The other one: named where they are, and marked on the scale. */
   #foe(g) {
-    const e = this.e.foe, r = g.rival, z = g.foeZ, on = z != null && z < -2.5; if (e.hidden === on) e.hidden = !on; if (on) { v3.copy(g.foe.m.pos); v3.y += 1.3; v3.project(g.cam); e.style.transform = `translate(${((v3.x * 0.5 + 0.5) * g.w).toFixed(1)}px,${((0.5 - v3.y * 0.5) * g.cssH).toFixed(1)}px)`; }
+    const e = this.e.foe, r = g.rival, z = g.foeZ, on = z != null && z < -2.5; if (e.hidden === on) e.hidden = !on; if (on) { v3.copy(g.foe.m.pos); v3.y += 1.3; v3.project(g.cam); const x = (v3.x * 0.5 + 0.5) * g.w, u = this.youAt; let y = (0.5 - v3.y * 0.5) * g.cssH; if (u && x + 32 > u.a && x - 32 < u.b && y > u.c && y - 32 < u.d) y = u.c - 2; for (const b of this.box) if (!b.low && x + 32 > b.a && x - 32 < b.b) y = Math.max(y, b.d + 36); this.foeAt = { a: x - 32, b: x + 32, c: y - 36, d: y - 6 }; e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } else this.foeAt = null;
     const a = this.e.foeat, s = g.playing && r ? r.at : null; if (a.hidden !== (s === null)) a.hidden = s === null; this.foeY = null; if (s === null) return; const apart = this.tall ? 26 : 15, y0 = railFrac(g.viewS) * this.H, y1 = railFrac(s) * this.H, y = Math.abs(y1 - y0) < apart ? y0 + apart * (s >= g.viewS ? 1 : -1) : y1, d = height(g.viewS) - height(s), t = `them<i>${gap(Math.abs(d))} ${d >= 0 ? 'ahead' : 'behind'}</i>`; if (this.last.foe !== t) { this.last.foe = t; a.innerHTML = t; }
     this.foeY = y; a.style.top = `calc(${this.ruleTop ??= this.e.rule.getBoundingClientRect().top}px + ${y.toFixed(1)}px)`; a.style.setProperty('--dy', `${(y1 - y).toFixed(1)}px`);
   }
@@ -117,7 +117,7 @@ export class UI {
   /** Upright, the scale has a column of its own and its labels keep to it. */
   #shape() { const q = (m) => matchMedia(m).matches; this.tall = q('(orientation:portrait)'); this.short = q('(max-height:470px)'); this.tight = this.tall || this.short; this.gutter = this.tall ? 72 : 104; }
   frame(g, dt) {
-    this.#tick(dt); this.medal.update(dt); this.at = g.viewS; this.leadX = g.lead.pos.x; this.#boxes(g, dt); this.#you(g); this.#words(g, dt); this.#speed(g, dt); this.#tags(g); this.#ruler(g); this.#foe(g); if (!g.playing) return; const L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, lead = g.pack.find((p) => p.m === g.lead), us = lead ? lead.clock.age : 0;
+    this.#tick(dt); this.medal.update(dt); this.at = g.viewS; this.leadX = g.lead.pos.x; this.#boxes(g, dt); this.#you(g); this.#foe(g); this.#words(g, dt); this.#speed(g, dt); this.#tags(g); this.#ruler(g); if (!g.playing) return; const L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, lead = g.pack.find((p) => p.m === g.lead), us = lead ? lead.clock.age : 0;
     set('us', us.toFixed(this.usD), (v) => { this.e.us.textContent = v; }); set('cx', cx(us).toFixed(1), () => { this.dot.setAttribute('cx', cx(us)); this.dot.setAttribute('cy', cy(us)); this.past.setAttribute('d', curve(Math.min(us, CMAX))); });
     const s = g.viewS, alt = s < S.GROUND ? altitudeKm(s) : 0, d = depthM(s); set('alt', s < S.GROUND ? `${alt < 12 ? alt.toFixed(1) : Math.round(alt)} km` : `−${whole(d)} m`, (v) => { this.e.alt.textContent = v; });
     this.e.alt.style.top = `calc(${this.e.rule.getBoundingClientRect ? (this.ruleTop ??= this.e.rule.getBoundingClientRect().top) : 0}px + ${(railFrac(s) * this.H).toFixed(1)}px)`;

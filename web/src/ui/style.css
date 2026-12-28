@@ -110,7 +110,7 @@ b{font-weight:700}
   #exp{grid-template-columns:minmax(0,480px);align-content:safe center;gap:14px}#exp .medal{width:78px;height:78px;margin-bottom:10px}#exp h2{font-size:60px}#exp.lesson h2{font-size:50px}#exp p{font-size:14px;margin-top:9px}
   #list{font-size:11.5px;column-gap:16px}
 }
-@media (orientation:portrait) and (max-width:370px){#clock b{font-size:20px!important}#clock i{font-size:10px!important;margin-left:2px!important}#speed>b.l{font-size:27px!important}#speed>b.xl{font-size:21px!important}#speed>b.l+i,#speed>b.xl+i{font-size:15px!important}}
+@media (orientation:portrait) and (max-width:370px){#clock b{font-size:20px!important}#clock i{font-size:10px!important;margin-left:2px!important}#speed>b.l{font-size:22px!important}#speed>b.xl{font-size:18px!important}#speed>b.l+i,#speed>b.xl+i{font-size:15px!important}}
 /* the display, upright: a column for the scale, one slot for messages, and the
    caption of a detector below both */
 @media (orientation:portrait){
@@ -128,4 +128,4 @@ b{font-weight:700}
 #b-pause{line-height:0;padding:14px;margin:-14px}#b-pause svg{width:16px;height:18px;fill:var(--cream);filter:drop-shadow(0 1px 6px rgba(15,9,30,.6))}
 
 #fact,#notes,#card{transition:opacity .25s}#ui.saying #fact{opacity:0}
-@media (orientation:portrait),(max-height:470px){#ui:is(.saying,.telling) #notes{opacity:0}}
+@media (orientation:portrait),(max-height:470px){#ui:is(.saying,.telling,.naming) #notes{opacity:0}}

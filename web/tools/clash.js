@@ -1,5 +1,6 @@
 // Runs in the page. Every piece of text on screen, and which of them collide.
-window.clash = () => {
+// Within `pad` pixels counts: another machine draws the same letters wider.
+const pad = 4; window.clash = () => {
   const out = [], ui = document.getElementById('ui'), seen = [], W = innerWidth, H = innerHeight, walk = document.createTreeWalker(ui, NodeFilter.SHOW_TEXT), alpha = new Map();
   const vis = (e) => { if (alpha.has(e)) return alpha.get(e); let a = 1; const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden') a = 0; else a = +c.opacity * (e === ui ? 1 : ((p) => (p ? shown(p) : 1))(e.parentElement)); alpha.set(e, a); return a; };
   const shown = (e) => { let a = 1; for (let q = e; q && q !== ui.parentElement; q = q.parentElement) { const c = getComputedStyle(q); if (c.display === 'none') return 0; a *= +c.opacity; } return a; };
@@ -8,10 +9,12 @@ window.clash = () => {
     for (const b of r.getClientRects()) { if (b.width < 2) continue; const k = b.height * 0.2, q = { t: t.slice(0, 34), own, e, a: b.left, b: b.right, c: b.top + k, d: b.bottom - k }; if (q.d < 0 || q.c > H) continue; seen.push(q); }
   }
   const id = (q) => { let p = q.e; while (p !== ui && !p.id) p = p.parentElement; return `${p.id}“${q.t}”`; };
-  for (let i = 0; i < seen.length; i++) { const p = seen[i]; if ((p.a < -1 || p.b > W + 1)) out.push(`${id(p)} runs off the screen`); for (let j = 0; j < i; j++) { const q = seen[j]; if (p.own === q.own) continue; const w = Math.min(p.b, q.b) - Math.max(p.a, q.a), h = Math.min(p.d, q.d) - Math.max(p.c, q.c); if (w > 1 && h > 1) out.push(`${id(q)} × ${id(p)}`); } }
+  for (let i = 0; i < seen.length; i++) { const p = seen[i]; if ((p.a < -1 || p.b > W + 1)) out.push(`${id(p)} runs off the screen`); for (let j = 0; j < i; j++) { const q = seen[j]; if (p.own === q.own) continue; const w = Math.min(p.b, q.b) - Math.max(p.a, q.a), h = Math.min(p.d, q.d) - Math.max(p.c, q.c); if (w > -pad && h > 1) out.push(`${id(q)} × ${id(p)}`); } }
   return out;
 };
 
+/** Many falls, for looking hard. */
+window.many = (from, n) => { const out = []; for (let i = from; i < from + n; i++) out.push(...fly(i % 7, i * 13 + 5, i % 3 ? { hawc: 1, cms: 1, icecube: 1 } : {}).map((t) => `#${i} ${t}`)); return out; };
 // Everything arrives at once, so nothing hides behind an entrance.
 window.still = () => { const s = document.createElement('style'); s.textContent = '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}'; document.head.append(s); const m = __game.meta.d; Object.assign(m, { runs: 9, lesson: 5, papers: 1306, owned: 6, hits: { satellite: 2, lightning: 2, airplane: 2, rock: 2 }, met: { hawc: 1, cms: 1, icecube: 1 } }); };
 window.note = (all, at) => { for (const c of clash()) { const k = c.replace(/[\d.,−]+/g, '#'); all[k] ??= [0, `${at}: ${c}`]; all[k][0]++; } };
