@@ -164,7 +164,7 @@ export class VR {
   /** Names beside things, and words where something just happened. */
   #names(g, dt, lit) {
     const P = this.pins, ui = this.ui; let n = 0; const p = V(); ui.wordsL = ui.wordsL.filter((w) => { w.t += dt; if (w.t > 1.15) w.e.remove(); return w.t <= 1.15; });
-    if (g.playing && g.youT > 0) this.#pin(P[n++], p.copy(g.lead.pos), 'you', YOU, sat(g.youT * 2.5) * lit, 0.11);
+    if (g.playing && g.youT > 0) this.#pin(P[n++], p.copy(g.lead.pos), 'you', YOU, sat(g.youT * 2.5) * lit, 0.27);
     for (const w of ui.wordsL.slice(-4)) { const k = w.t / 1.15; w.s = Math.max(w.s, g.viewS + 13); this.#pin(P[n++], p.set(w.x, w.y + k * 1.6, (g.viewS - w.s) * g.thin.x), w.e.textContent, w.e.className.includes('gold') ? AMBER : CREAM, sat((1 - k) * 3) * lit, 0.05); }
     const T = g.state === 'birth' ? g.shape.tags : g.cosmos.on ? g.cosmos.tags : []; for (const t of T) { if (!t.on || n >= P.length) continue; p.copy(t.p); if (!t.cls && !t.w) p.applyMatrix4(g.shape.group.matrixWorld); this.#pin(P[n++], p, t.text, t.cls ? YOU : CREAM, lit, 0, true); }
     for (; n < P.length; n++) P[n].show(0);
