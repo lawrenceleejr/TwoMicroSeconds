@@ -38,7 +38,8 @@ export class Post {
       // has a size, so its edge stays put in the room when you move.
       float shell(){ vec3 r=normalize(vRay); float b=dot(eye,r), h=b*b-dot(eye,eye)+1.; vec3 p=normalize(eye+r*max(-b+sqrt(max(h,0.)),.01));
         vec2 a=vec2(atan(p.x,-p.z)/1.309,(asin(clamp(p.y,-1.,1.))+.10)/.96); return (1.-smoothstep(.70,1.12,length(a)))*there; }
-      #endif uniform vec2 res,vp; uniform float asp,near,far,time,bloom,speed,doppler,fringe,glitch,focus,dof,white,fade,sat_,vig,danger,bars,expo,paper;
+      #endif
+      uniform vec2 res,vp; uniform float asp,near,far,time,bloom,speed,doppler,fringe,glitch,focus,dof,white,fade,sat_,vig,danger,bars,expo,paper;
       float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
       float z(vec2 uv){ float n=texture2D(d,uv).r*2.-1.; return 2.*near*far/(far+near-n*(far-near)); }
       vec3 look(vec2 uv){

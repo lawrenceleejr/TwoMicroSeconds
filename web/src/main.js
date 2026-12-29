@@ -62,7 +62,8 @@ vr = new VR({ renderer, game, ui, audio, input, on: {
   fail: (why) => { act.home(); const p = document.getElementById('vr-why'); p.textContent = `${vr.kind} stopped: ${why}`; p.hidden = false; },
 } });
 for (const m of ['vr', 'ar']) {
-  const b = document.getElementById(`b-${m}`), look = () => VR.possible(m).then((v) => { b.hidden = !v; }); look(); navigator.xr?.addEventListener?.('devicechange', look);
+  const b = document.getElementById(`b-${m}`), look = () => VR.possible(m).then((v) => { b.hidden = !v || (m === 'ar' && !headsetLike && /Android/.test(navigator.userAgent)); }); look(); // a phone's idea of AR is a camera held up, and this isn't that
+  navigator.xr?.addEventListener?.('devicechange', look);
   b.addEventListener('click', () => { audio.start(); const p = document.getElementById('vr-why'); p.hidden = true; vr.enter(m).catch((e) => { p.textContent = `${m.toUpperCase()} didn’t start: ${e.message}`; p.hidden = false; }); });
 }
 
