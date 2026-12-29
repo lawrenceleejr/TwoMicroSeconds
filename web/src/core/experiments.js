@@ -41,7 +41,7 @@ export const ENCOUNTERS = {
     'That’s why pilots and flight attendants count as radiation workers, and why airlines in Europe have to keep track of their dose.'] },
   // This one only says what happened to you, so there's no badge for it.
   rock: { name: 'stopped', plain: true, text: [
-    ({ stop }) => `The ground is so dense that it took the last of your energy${stop ? ` ${Math.max(1, Math.round(depthM(stop)))} m down` : ''}, and you came to rest there before you had time to decay. Every metre takes about half a GeV, and more than that if you have a lot.`,
+    ({ stop }) => `The ground is so dense that it took the last of your energy${stop ? ` ${Math.max(1, Math.round(depthM(stop))).toLocaleString('en-US')} m down` : ''}, and you came to rest there before you had time to decay. Every metre takes about half a GeV, and more than that if you have a lot.`,
     'To get deeper you need a more violent beginning, which is what a better origin gives you.'] },
 };
 
