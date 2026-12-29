@@ -40,7 +40,8 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
   hail, dense ore, oil, lead walls (find the gap), and rock itself.
 - **Two halves.** In the sky you race your clock, and energy helps by shrinking
   the sky. In rock your clock hardly moves and you run on energy instead. The
-  gold mark on the depth scale, *you'd stop here*, shows where the rock takes the last of your energy.
+  gold mark on the depth scale, *stopping point at 3.7 GeV*, shows how deep the energy you have now would take
+  you before the rock had it all.
 - **Zap is a lasso.** It catches the nearest thing ahead and pulls you to it.
 - **Keep touching the sky.** Each catch plays the next note and multiplies the
   push. Keep it up long enough and debris can't touch you.
