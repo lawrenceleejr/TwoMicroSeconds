@@ -21,8 +21,8 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 | | keyboard | touch | gamepad |
 |---|---|---|---|
 | steer | ← → or A D | hold left or right of centre | left stick |
-| zap | space | tap | A |
 | pause, to-do | esc, tab | pause button | start |
+| start, skip | space or enter | tap | A |
 | again | R | button | B |
 
 - **You are the gold one with the ring.** Every cosmic ray makes many muons, and a better origin makes a few more. You
@@ -42,7 +42,6 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
   the sky. In rock your clock hardly moves and you run on energy instead. The
   gold mark on the depth scale, *stopping point at 3.7 GeV*, shows how deep the energy you have now would take
   you before the rock had it all.
-- **Zap is a lasso.** It catches the nearest thing ahead and pulls you to it.
 - **Keep touching the sky.** Each catch plays the next note and multiplies the
   push. Keep it up long enough and debris can't touch you.
 - **Ride** auroras, radio waves and mine tunnels from end to end.
@@ -66,13 +65,13 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 
 ### race a friend
 
-One phone hosts and gets a four-letter code; the other types it in, or opens the
+It works between any two phones or computers. One hosts and gets a four-letter code; the other types it in, or opens the
 link. Both get the same sky and the same lifetimes, and nobody can pause. The
 other muon falls in pink. Whoever gets deeper wins.
 
 There is no game server. Messages go through three free public relays at once
-(MQTT, over the same kind of connection as a web page), so it works on phone
-networks that won't let two phones reach each other, and neither phone learns
+(MQTT, over the same kind of connection as a web page), so it works on
+networks that won't let two players reach each other, and neither one learns
 the other's address. All they carry is positions and a random code. Leave the
 game to send the code and it reconnects when you come back. CI races two
 machines on two networks whenever this changes (`web/tools/far.mjs`).
