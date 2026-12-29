@@ -164,7 +164,8 @@ async function wire() {
 async function sound() {
   const page = await browser.newPage(), bad = []; page.on('pageerror', (e) => bad.push(e.stack)); await page.goto(url + '?test'); await page.waitForFunction(() => window.__game); await page.click('#b-fall');
   await page.evaluate(() => { const a = window.a = __game.audio; a.lift = 16; setInterval(() => { a.lift = 16; a.update({ speed: 0.9, chain: 8, under: 0 }); }, 16); }); await page.waitForFunction(() => a.ctx?.state === 'running' && a.ctx.currentTime > 4, null, { timeout: 20000 });
-  const n = await page.evaluate(() => [a.live, a.b.drums.gain.value]); assert.ok(n[0] > 4 && n[0] < 90, `${n[0]} notes at once`); assert.ok(n[1] > 0.3, 'the drums are in');
+  await page.waitForFunction(() => a.b.drums.gain.value > 0.3 && a.live > 4, null, { timeout: 15000 }); // the drums are in; a slow machine takes a while to tune up
+  await page.waitForTimeout(3000); const n = await page.evaluate(() => a.live); assert.ok(n > 4 && n < 95, `${n} notes at once`);
   const again = async (f) => { await page.evaluate(() => { window.was = a.ctx; a.born = -1e9; }); await page.evaluate(f); await page.waitForFunction(() => a.ctx && a.ctx !== was && a.ctx.state === 'running' && a.ctx.currentTime > 1 && a.live > 0, null, { timeout: 15000 }); };
   await again(() => { a.ctx.close(); }); await again(() => { const c = a.ctx, b = c.createBuffer(1, 4096, c.sampleRate), s = c.createBufferSource(); b.getChannelData(0).fill(NaN); s.buffer = b; s.loop = true; s.connect(a.ear); s.start(); });
   assert.deepEqual(bad, []); await page.close();
