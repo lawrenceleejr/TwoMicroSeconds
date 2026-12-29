@@ -81,7 +81,7 @@ export class UI {
     this.wordsL = this.wordsL.filter((w) => { w.t += dt; if (w.t > 1.15) w.e.remove(); return w.t <= 1.15; });
     // Newest first: it gets the spot, and older ones move up out of its way.
     for (let i = this.wordsL.length - 1; i >= 0; i--) {
-      const w = this.wordsL[i], k = w.t / 1.15; w.w ??= w.e.offsetWidth; w.s = Math.max(w.s, near); v3.set(w.x, w.y + k * 1.6, g.viewS - w.s).project(g.cam); const p = 1 + 0.5 * Math.exp(-w.t * 9) * Math.cos(w.t * 22), h = (w.w / 2) * Math.max(p, 1) + 6, X = Math.max(Math.min((v3.x * 0.5 + 0.5) * g.w, g.w - h), left + h); let lo = H * 0.4, hi = H - 150; for (const b of box) if (X + h > b.a && X - h < b.b) { if (b.low) hi = Math.min(hi, b.c - 34); else lo = Math.max(lo, b.d + 6); }
+      const w = this.wordsL[i], k = w.t / 1.15; w.w ??= w.e.offsetWidth; w.s = Math.max(w.s, near); v3.set(w.x, w.y + k * 1.6, g.viewS - w.s).project(g.cam); const p = 1 + Math.max(0, Math.min(0.5, (g.w - left - 14) / w.w - 1)) * Math.exp(-w.t * 9) * Math.cos(w.t * 22), h = (w.w / 2) * Math.max(p, 1) + 6, X = Math.max(Math.min((v3.x * 0.5 + 0.5) * g.w, g.w - h), left + h); let lo = H * 0.4, hi = H - 150; for (const b of box) if (X + h > b.a && X - h < b.b) { if (b.low) hi = Math.min(hi, b.c - 34); else lo = Math.max(lo, b.d + 6); }
       let Y = Math.min(Math.max((0.5 - v3.y * 0.5) * H, lo), hi); for (let n = 0; n < 6; n++) { const q = put.find((q) => X + h > q.a && X - h < q.b && Y + 29 > q.c && Y < q.d); if (!q) break; Y = q.c - 30; } const fits = Y >= lo - 1; if (fits) put.push({ a: X - h, b: X + h, c: Y, d: Y + 29 });
       w.e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%) scale(${p.toFixed(3)})`; w.e.style.opacity = fits ? sat((1 - k) * 3) * sat(w.t * 20) : 0;
     }
