@@ -8,6 +8,8 @@ const pad = 4; window.clash = () => {
     const t = n.textContent.trim(), e = n.parentElement; if (!t || vis(e) < 0.2) continue; const r = document.createRange(); r.selectNodeContents(n); let own = e; while (own.parentElement !== ui && !own.parentElement.matches('.scr,#hud') && !own.matches('li,p,h2,b,dt,dd,button,text,figure,#words>span,#tags>span')) own = own.parentElement;
     for (const b of r.getClientRects()) { if (b.width < 2) continue; const k = b.height * 0.2, q = { t: t.slice(0, 34), own, e, a: b.left, b: b.right, c: b.top + k, d: b.bottom - k }; if (q.d < 0 || q.c > H) continue; seen.push(q); }
   }
+  // The dots that count your muons are not text, but nothing may land on them either.
+  const pack = document.getElementById('pack'); if (shown(pack) >= 0.2) for (const e of pack.querySelectorAll('s:not(.x)')) { const b = e.getBoundingClientRect(); if (b.width > 2) seen.push({ t: 'dot', own: pack, e, a: b.left, b: b.right, c: b.top, d: b.bottom }); }
   const id = (q) => { let p = q.e; while (p !== ui && !p.id) p = p.parentElement; return `${p.id}“${q.t}”`; };
   for (let i = 0; i < seen.length; i++) { const p = seen[i]; if ((p.a < -1 || p.b > W + 1)) out.push(`${id(p)} runs off the screen`); for (let j = 0; j < i; j++) { const q = seen[j]; if (p.own === q.own) continue; const w = Math.min(p.b, q.b) - Math.max(p.a, q.a), h = Math.min(p.d, q.d) - Math.max(p.c, q.c); const kin = p.e.parentElement === q.e.parentElement || p.e.contains(q.e) || q.e.contains(p.e); if (w > (kin ? 1 : -pad) && h > 1) out.push(`${id(q)} × ${id(p)}`); } }
   return out;

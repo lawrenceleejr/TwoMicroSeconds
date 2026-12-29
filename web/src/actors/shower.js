@@ -90,7 +90,7 @@ export class Shower {
   follow(i, at) { this.at[1].setXYZ(this.born[i].line, at.x, at.z - this.group.position.z, -at.y); this.at[1].needsUpdate = true; }
 
   update(t, shift) {
-    if (!this.group.visible) return; this.t = t; this.u.uT.value = t; this.group.position.z = this.z0 + shift; this.group.updateMatrixWorld(); this.u.uK.value = 1 - 0.45 * smooth(BIRTH.TURN, BIRTH.TURN + 0.4, t) - 0.55 * smooth(BIRTH.END - 0.45, BIRTH.END, t); /* they stay up through the tilt: they show that you never turned */ this.#pose(t);
+    if (!this.group.visible) return; this.t = t; this.u.uT.value = t; this.group.position.z = this.z0 + shift; this.group.updateMatrixWorld(); this.u.uK.value = 1 - 0.45 * smooth(BIRTH.TURN, BIRTH.TURN + 0.4, t) - 0.55 * smooth(BIRTH.TURN + 0.45, BIRTH.TURN + 0.95, t); /* they stay up through the tilt: they show that you never turned */ this.#pose(t);
     const [p, a, q] = this.tags; p.p.copy(this.proton.position).add(V(4.4, 1.4, 0)); p.on = t > 0.9 && t < BIRTH.HIT - 0.12; a.on = t > 1.05 && t < BIRTH.HIT - 0.02; q.on = t > BIRTH.HIT + 0.45 && t < BIRTH.TURN - 0.25;
   }
   #pose(t) {

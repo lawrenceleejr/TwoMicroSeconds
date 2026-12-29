@@ -102,7 +102,7 @@ async function words(w, h, job) {
   const { page, bad, shot } = await open('?test&scale=0.1', { viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }); await page.evaluate(clash); await page.evaluate(() => still());
   for (const [f, ...a] of job) { const hits = await page.evaluate(([f, a]) => window[f](...a), [f, a]); if (hits.length) await shot(`words-${w}x${h}`); assert.deepEqual(hits, [], `${w}x${h} ${f} ${a}`); } assert.deepEqual(bad, []); await page.close();
 }
-const FALLS = [['fly', 0, 42], ['fly', 5, 7], ['fly', 3, 11, {}]];
+const FALLS = [['fly', 0, 42], ['fly', 6, 4], ['fly', 3, 11, {}]]; // the middle one has eight muons
 /** The camera never teleports, except on an authored cut. */
 async function dolly() {
   const { page } = await open('?test&scale=0.1', { viewport: { width: 320, height: 180 } });
