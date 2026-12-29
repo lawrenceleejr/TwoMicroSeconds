@@ -50,26 +50,29 @@ export class VR {
   constructor({ renderer, game, ui, audio, input, on }) { Object.assign(this, { renderer, game, ui, audio, input, on }); this.live = false; }
 
   async enter() {
-    if (this.live || this.asking) return false; this.asking = true;
+    if (this.live || this.asking) return false; this.asking = true; let s = null;
     try {
-      const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] }), gl = this.renderer.getContext(); await gl.makeXRCompatible?.();
-      const layer = this.layer = new XRWebGLLayer(s, gl, { antialias: false, depth: false, stencil: false, alpha: false }); if ('fixedFoveation' in layer) layer.fixedFoveation = 0.5;
+      s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] }); const gl = this.renderer.getContext(); if (!gl.getContextAttributes()?.xrCompatible) await gl.makeXRCompatible?.();
+      const layer = this.layer = new XRWebGLLayer(s, gl, { antialias: false, depth: false, stencil: false }); if ('fixedFoveation' in layer) layer.fixedFoveation = 0.5;
       s.updateRenderState({ baseLayer: layer, depthNear: 0.2, depthFar: 6000 }); this.ref = await s.requestReferenceSpace('local'); this.s = s; this.#open(); this.ref.addEventListener?.('reset', () => { this.zero = null; });
       s.addEventListener('end', () => this.#close()); s.addEventListener('select', () => this.#press()); s.addEventListener('visibilitychange', () => { if (s.visibilityState === 'hidden' || s.visibilityState === 'visible-blurred') this.on.pause(true); });
-      try { if (s.supportedFrameRates?.includes?.(72)) await s.updateTargetFrameRate(72); } catch { /* it keeps the rate it had */ }
-      s.requestAnimationFrame(this.frame); return true;
-    } finally { this.asking = false; }
+      // Ask for frames first. The headset only confirms a new rate once they
+      // are arriving, so waiting for it here would wait for ever.
+      s.requestAnimationFrame(this.frame); if (s.supportedFrameRates?.includes?.(72) && s.frameRate !== 72) s.updateTargetFrameRate(72)?.catch?.(() => {}); setTimeout(() => { if (this.s === s && !this.drawn) this.#fail('the headset sent no pictures to draw'); }, 8000); return true;
+    } catch (e) { if (s && !this.live) s.end().catch(() => {}); if (this.live) this.#fail(e.message); throw e; } finally { this.asking = false; }
   }
-  leave() { this.s?.end?.(); }
+  /** Never a black screen: go back to the page and say what went wrong. */
+  #fail(why) { console.warn('VR:', why); this.why = why; this.leave(); this.#close(); this.on.fail(why); }
+  leave() { this.s?.end?.()?.catch?.(() => {}); }
 
   #open() {
-    const g = this.game, r = this.renderer, L = this.layer; this.live = true; this.last = 0; this.zero = null; this.rate = new Pace(); this.dark = 1; this.mode = null; this.seatX = 0; this.pressed = {}; this.t = 0; this.idleT = 0;
+    const g = this.game, r = this.renderer, L = this.layer; this.live = true; this.last = 0; this.drawn = 0; this.why = null; this.zero = null; this.rate = new Pace(); this.dark = 1; this.mode = null; this.seatX = 0; this.pressed = {}; this.t = 0; this.idleT = 0;
     this.rt = new THREE.WebGLRenderTarget(L.framebufferWidth || r.domElement.width, L.framebufferHeight || r.domElement.height, { depthBuffer: false }); r.setRenderTargetFramebuffer(this.rt, L.framebuffer ?? null); this.rt.scissorTest = true;
     this.post = new Post(r, { samples: 2, depth: false }); this.eye = new THREE.PerspectiveCamera(); this.eye.matrixAutoUpdate = this.eye.matrixWorldAutoUpdate = false; this.rig = new THREE.Matrix4(); this.head = new THREE.Matrix4();
     // The sky is the dearest thing here and the softest, so it is drawn smaller.
     this.skyRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); this.skyScene = new THREE.Scene(); this.skyScene.add(g.sky.mesh);
     this.back = new THREE.Mesh(TRI, new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: this.skyRT.texture } }, vertexShader: 'varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,1.,1.); }', fragmentShader: 'varying vec2 v; uniform sampler2D t; void main(){ gl_FragColor=vec4(texture2D(t,v).rgb,1.); }' })); this.back.frustumCulled = false; this.back.renderOrder = -100; g.scene.add(this.back);
-    this.#cards(); U.uXr.value = 1; U.uPx.value = 1; g.vr = this.ui.vr = this; g.dir.calm = true; this.input.xr = 0;
+    this.renderer.getContext().getError(); /* anything older isn't ours */ this.#cards(); U.uXr.value = 1; U.uPx.value = 1; g.vr = this.ui.vr = this; g.dir.calm = true; this.input.xr = 0;
   }
   #close() {
     if (!this.live) return; const g = this.game; this.live = false; this.s = null; g.scene.remove(this.back); g.scene.add(g.sky.mesh); this.back.material.dispose(); this.skyRT.dispose(); this.post.dispose(); this.hud.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
@@ -89,9 +92,12 @@ export class VR {
   }
 
   frame = (now, frame) => {
-    if (!this.live) return; this.s.requestAnimationFrame(this.frame); const ms = this.last ? now - this.last : 14; this.last = now; if (!this.fixed && ms < 400) this.rate.step(ms * 60 / (this.s.frameRate || 72));
-    const pose = frame.getViewerPose(this.ref); if (pose) this.#hands(pose); if (ms < 400) this.on.tick(clamp(ms / 1000, 0.001, 1 / 20)); if (pose && this.live) this.#draw(pose);
+    if (!this.live) return; this.s.requestAnimationFrame(this.frame); try { this.#step(now, frame); } catch (e) { this.#fail(e.message); }
   };
+  #step(now, frame) {
+    const ms = this.last ? now - this.last : 14; this.last = now; if (!this.fixed && ms < 400) this.rate.step(ms * 60 / (this.s.frameRate || 72));
+    const pose = frame.getViewerPose(this.ref); if (pose) this.#hands(pose); if (ms < 400) this.on.tick(clamp(ms / 1000, 0.001, 1 / 20)); if (pose && this.live) { this.#draw(pose); if (this.drawn++ < 3) { const gl = this.renderer.getContext(), bad = gl.isContextLost() ? 'lost' : gl.getError(); if (bad) throw new Error(`the graphics stopped (${bad})`); } }
+  }
 
   // ------------------------------------------------------------ the seat ----
   /** Where you sit. Called by the game each frame, after its own camera. */

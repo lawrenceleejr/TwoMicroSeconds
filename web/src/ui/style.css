@@ -31,6 +31,7 @@ b{font-weight:600}
 #title .fall{margin-top:10px;display:flex;align-items:center;gap:22px}
 #title h1{padding-bottom:.07em}#title .sub{margin-top:.4em}
 #title .sub a{color:inherit;pointer-events:auto;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em;text-decoration-color:rgba(239,231,214,.5)}#title .sub a:hover{text-decoration-color:currentColor}#title .sub span{opacity:.72;white-space:nowrap}
+#vr-why{color:var(--red);font-size:14px;max-width:44ch}
 #title .how{color:var(--paper);opacity:.7;font-size:14px;margin-top:2px}
 #title .from,#title .from span{font-size:15px;display:flex;flex-wrap:wrap;gap:4px 20px}
 
