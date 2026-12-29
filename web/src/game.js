@@ -111,14 +111,14 @@ export class Game {
   #lose(px, why) { const a = this.fall.energy; this.fall.slow(px); const d = this.fall.energy - a; if (px > 12) this.thin.kick(Math.min(px, 90) * 0.06 * (this.dir.calm ? 0.35 : 1)); this.ui.sped(d, why, true); return d; }
   reward(px, name, t, { glitch = 0, hit = 0, chain = 1 } = {}) {
     this.#touched(name);
-    const d = this.#gain(px * this.chain.mult, name); this.lessons.cue(ABOUT[name] ?? 'gain'); this.#chain(chain); this.#rush(t.x, t.y, t.s); if (!hit) this.audio.play('note', { pan: this.#pan(t.x) }); else { this.audio.play('thump'); this.lift++; const q = ((this.pulse % BAR) + BAR) % BAR; if (q < 3 || q > BAR - 2.5) { this.owe = false; this.audio.advance(this.lift); } else { this.owe = true; this.audio.stab(); } } /* off the 1, the piece moves on at the next one */ this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(-14 - px * 0.3, 3 + hit * 8, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
+    const d = this.#gain(px * (hit ? 1.3 : 1) * this.chain.mult, name); this.lessons.cue(ABOUT[name] ?? 'gain'); this.#chain(chain); this.#rush(t.x, t.y, t.s); if (!hit) this.audio.play('note', { pan: this.#pan(t.x) }); else { this.audio.play('thump'); this.lift++; const q = ((this.pulse % BAR) + BAR) % BAR; if (q < 3 || q > BAR - 2.5) { this.owe = false; this.audio.advance(this.lift); } else { this.owe = true; this.audio.stab(); } } /* off the 1, the piece moves on at the next one */ this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(-14 - px * 0.3, 3 + hit * 8, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
     this.lead.pop(0.5 + hit); this.lead.mood = 'joy'; this.joy = 0.7; this.glitch = Math.max(this.glitch, glitch); if (glitch) this.audio.play('glitch'); this.ui.word(name, t.x, t.y + 2.2, t.s, 'teal', d); this.heat = 1;
   }
   /** What the numbers are right now, for sentences that quote them. */
   get frameOfMind() { return { beta: this.fall.beta, gamma: this.fall.gamma }; }
   #rush(x, y, s) { const r = this.fall.rate; this.fx.burst(12, x, y, s, { speed: 9, colors: [TEAL, '#d8fff4'], shape: SHAPE.STREAK, size: 0.15, life: 0.55, fwd: r * 1.5, glow: 2 }); this.fx.emit({ x, y, s, vs: r, color: TEAL, shape: SHAPE.RING, size: 1.2, grow: 17, life: 0.4, glow: 1.4, drag: 0 }); }
   collectIon(x, s, i, { tune, at, pick }) {
-    this.#gain(5 * this.chain.mult, 'ions'); this.ionN = (this.ionN || 0) + 1; if (this.chain.n) this.chain.t = Math.max(this.chain.t, 0.9); this.audio.play('ion', { i: tune?.[i] ?? i % 5, k: pick ? 0.25 + (0.75 * i) / tune.length : 0, strong: at?.[i] % 4 === 0, pan: this.#pan(x) }); this.lead.sx.kick(1.1); this.heat = Math.max(this.heat || 0, 0.5);
+    this.#gain(9 * this.chain.mult, 'ions'); this.ionN = (this.ionN || 0) + 1; if (this.chain.n) this.chain.t = Math.max(this.chain.t, 0.9); this.audio.play('ion', { i: tune?.[i] ?? i % 5, k: pick ? 0.25 + (0.75 * i) / tune.length : 0, strong: at?.[i] % 4 === 0, pan: this.#pan(x) }); this.lead.sx.kick(1.1); this.heat = Math.max(this.heat || 0, 0.5);
     this.fx.burst(4, x, 0, s, { speed: 9, colors: [TEAL, '#eafff6'], size: 0.2, life: 0.4, fwd: this.fall.rate * 0.95 }); this.fx.emit({ x, y: 0, s, vs: this.fall.rate * 0.97, color: TEAL, shape: SHAPE.RING, size: 0.8, grow: 9, life: 0.28, glow: 1.2 });
   }
   /** Every ion on a string, none missed. */
