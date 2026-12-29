@@ -156,6 +156,9 @@ misregistered layers, and a sky rendered as real 3D depth planes. The goose
 is a subatomic particle and the pond is the entire atmosphere.
 
 You are a muon, freshly minted by a cosmic ray high above a particle detector.
+Two clocks run in the corner, yours and Earth's, and they drift apart as you
+fall because moving clocks run slow.
+
 Your mean proper lifetime is **2.2 µs**, decay is genuinely random, and the
 game plays out in **your own rest frame**: energy can never stretch your
 clock — what it does is **length-contract the atmosphere**, so a hotter birth
