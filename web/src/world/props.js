@@ -40,7 +40,7 @@ export class Thing {
    *  and is hidden by whatever hides it. */
   sign(g, x = this.x, y = this.y, z = this.z(g)) {
     const R = Math.max(this.r, this.w ?? 0, 2), far = clamp(50 + 40 * R, 120, 300) * (1 + 0.4 * g.speedF), d = Math.hypot(z - 9, 5), k = Math.min(0.9 + 0.13 * R, 1.8) * clamp(d / 60, 0.5, 1.8) * sat((far - d) / (far * 0.12)), on = !this.used && z < -1 && k > 0 && g.playing && g.dir.name === 'chase' && this.root.visible;
-    if (on) at.set(x, y, z).project(g.cam); const seen = on && Math.abs(at.x) < 1 && Math.abs(at.y) < 1;
+    if (on) at.set(x, y, z * U.uSquash.value).project(g.cam); const seen = on && Math.abs(at.x) < 1 && Math.abs(at.y) < 1;
     for (const q of this.tags) { q.m.visible = seen; if (!seen) continue; q.m.position.set(x + q.x, y + q.y + q.push * 0.28 * Math.sin(this.t * 6), z + 0.5); q.m.quaternion.copy(g.cam.quaternion); q.m.scale.setScalar(k); }
   }
   update(dt, g) {
@@ -48,7 +48,7 @@ export class Thing {
     if (this.knock) { const k = this.knock, e = Math.exp(-k.drag * dt); this.s += k.vs * dt; this.x += k.vx * dt; this.y += k.vy * dt; k.vs *= e; k.vx *= e; k.vy = k.vy * e - 5 * dt; this.root.rotation.x += this.spin.x * dt; this.root.rotation.y += this.spin.y * dt; this.root.rotation.z += this.spin.z * dt; }
     this.idle(dt, g);
     this.root.position.set(this.x, this.y, this.z(g));
-    const p = Math.max(this.pop.x, 0.001); this.root.scale.set(p, p, p * (this.flat ? U.uSquash.value : 1));
+    const p = Math.max(this.pop.x, 0.001); this.root.scale.set(p, p, p);
     this.sign(g);
     if (!this.used && g.playing) {
       const z = this.z(g), reach = Math.max(this.r * 0.8, g.fall.rate * dt * 0.75);

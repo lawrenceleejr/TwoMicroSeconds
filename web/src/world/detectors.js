@@ -36,7 +36,7 @@ export class Land { // HAWC, on its high plain at dusk
     const hm = new THREE.Mesh(house, painted({ far: 2400, fragment: 'emit=vec3(1.4,.8,.3)*step(.75,base.r)*step(.3,base.g)*step(base.b,.12);' })); hm.position.set(52, 0, 30); hm.rotation.y = 0.4; this.root.add(hm);
   }
   update(dt, g) {
-    const z = g.viewS - S.GROUND; this.root.visible = z > -1500 && z < 2; if (this.hit.value >= 0) this.hit.value += dt; if (!this.root.visible) return;
+    const z = g.viewS - S.GROUND; this.root.visible = z * U.uSquash.value > -1500 && z < 2; if (this.hit.value >= 0) this.hit.value += dt; if (!this.root.visible) return;
     this.root.position.z = z; this.root.quaternion.setFromUnitVectors(Y, U.uUp.value);
   }
 }
@@ -54,10 +54,10 @@ export class Rocks {
       p*=1.-ice*.35; p.y*=1.+ice*1.6; im[3].xy*=1.+ice*.45; p*=smoothstep(44.,58.,abs(dep-${f(S.CMS)}))*(1.-smoothstep(${f(S.LZ - 330)},${f(S.LZ - 300)},dep)); p=(im*vec4(p,1.)).xyz;`);
     this.mesh = many(lump(1, 1, 0.3, 5, true), this.m, L);
   }
-  update(s) { this.mesh.visible = s > S.GROUND - 2 && s < S.LZ - 290; this.at.value = s; }
+  update(s) { this.mesh.visible = s > S.GROUND - 2 && s < S.LZ - 290; this.at.value = s; this.m.uniforms.uFar.value = 12 + 238 * U.uSquash.value; }
 }
 
-class Det { constructor(s) { this.s = s; this.root = new THREE.Group(); this.root.visible = false; this.on = -1; this.build(); } update(dt, g) { const z = g.viewS - this.s; this.root.visible = z > -(this.ahead || 420) && z < (this.behind || 90); if (this.on >= 0) this.on += dt; if (!this.root.visible) return; this.root.position.z = z; this.tick(dt, g, z); } fire(g) { this.on = 0; } tick() {} }
+class Det { constructor(s) { this.s = s; this.root = new THREE.Group(); this.root.visible = false; this.on = -1; this.build(); } update(dt, g) { const z = g.viewS - this.s; this.root.visible = z * U.uSquash.value > -(this.ahead || 420) && z < (this.behind || 90); if (this.on >= 0) this.on += dt; if (!this.root.visible) return; this.root.position.z = z; this.tick(dt, g, z); } fire(g) { this.on = 0; } tick() {} }
 
 export class IceCube extends Det {
   build() {

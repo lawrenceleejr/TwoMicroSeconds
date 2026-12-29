@@ -17,9 +17,9 @@ export class Particles {
     for (const [k, a] of [['iA', this.A], ['iB', this.B], ['iC', this.C]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, 4).setUsage(THREE.DynamicDrawUsage));
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: U,
-      vertexShader: /* glsl */`attribute vec4 iA,iB,iC; varying vec2 v; varying vec4 c; varying float sh; varying float th;
-        void main(){ th=.10/(1.+iA.w*.28); v=uv*2.-1.; c=iC; sh=floor(iB.w+.5); vec4 m=viewMatrix*vec4(iA.xyz,1.); vec2 p=position.xy*iA.w;
-          vec2 d=(viewMatrix*vec4(iB.xyz,0.)).xy; float L=length(d);
+      vertexShader: /* glsl */`uniform float uSquash; attribute vec4 iA,iB,iC; varying vec2 v; varying vec4 c; varying float sh; varying float th;
+        void main(){ th=.10/(1.+iA.w*.28); v=uv*2.-1.; c=iC; sh=floor(iB.w+.5); vec3 thin=vec3(1.,1.,uSquash); vec4 m=viewMatrix*vec4(iA.xyz*thin,1.); vec2 p=position.xy*iA.w;
+          vec2 d=(viewMatrix*vec4(iB.xyz*thin,0.)).xy; float L=length(d);
           if(sh>.5&&sh<1.5){ vec2 u=L>1e-4?d/L:vec2(0.,1.); float len=1.+min(L,9.)*2.2; p=u*position.y*iA.w*len+vec2(u.y,-u.x)*position.x*iA.w*.42; }
           else if(sh>2.5&&sh<3.5){ float a=iB.x*3.+iB.y; p=mat2(cos(a),sin(a),-sin(a),cos(a))*(p*vec2(1.,abs(cos(iB.z))*.9+.1)); }
           m.xy+=p; gl_Position=projectionMatrix*m; c.a*=smoothstep(.8,3.,-m.z); }`,

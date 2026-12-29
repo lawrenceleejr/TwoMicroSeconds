@@ -40,7 +40,7 @@ export class World {
     // At most a couple a frame, so nothing arrives with a hitch.
     for (let n = 0; n < 3 && this.i < this.list.length; ) {
       // The list is sorted by position but each kind has its own lead time.
-      const e = this.list.find((q, j) => j >= this.i && !q.up && q.s - (AHEAD[q.k] ?? 700) < g.s); if (!e) break; e.up = true; n++;
+      const e = this.list.find((q, j) => j >= this.i && !q.up && q.s - (AHEAD[q.k] ?? 700 * (1.5 - 0.5 * g.thin.rest)) < g.s); if (!e) break; e.up = true; n++;
       while (this.i < this.list.length && this.list[this.i].up) this.i++;
       if (e.s < g.s - 5 && AHEAD[e.k] !== 0) continue;
       if (e.k === 'meteor') e.x = g.lead.pos.x + g.vx * 0.5 + e.aim; if (e.k === 'star') e.x = g.lead.pos.x;

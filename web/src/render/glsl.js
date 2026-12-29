@@ -85,7 +85,7 @@ export function ink({ color = '#ffffff', emissive = '#000000', glow = 0, gloss =
         #ifdef USE_INSTANCING
           mat4 im = instanceMatrix; p = (im*vec4(p,1.)).xyz; n = mat3(im)*n;
         #endif
-        vec4 w = modelMatrix*vec4(p,1.); vW = w.xyz; vN = normalize(mat3(modelMatrix)*n);
+        vec4 w = modelMatrix*vec4(p,1.); vW = w.xyz; vN = normalize(mat3(modelMatrix)*n/vec3(1.,1.,uSquash*uSquash));
         gl_Position = projectionMatrix*viewMatrix*w;
       }`,
     fragmentShader: /* glsl */`${COMMON}${LIGHT}
@@ -117,7 +117,7 @@ export function light({ vertex = '', vdecl = '', fragment = '', fdecl = '', unif
         #ifdef USE_INSTANCING
           p=(instanceMatrix*vec4(p,1.)).xyz; n=mat3(instanceMatrix)*n;
         #endif
-        vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*n); gl_Position=projectionMatrix*viewMatrix*w; }`,
+        vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*n/vec3(1.,1.,uSquash*uSquash)); gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */`${COMMON} uniform float uFar, uA, uVeil; varying vec2 vUv; varying vec3 vW, vN, vL; ${fdecl}
       void main(){ float dist=length(cameraPosition-vW); vec3 v=normalize(cameraPosition-vW); vec3 col=vec3(1.); float a=1.;
         // MSAA extrapolates past thin edges; unclamped, light would subtract.

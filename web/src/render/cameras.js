@@ -78,7 +78,7 @@ export function shotList(d) {
     foll.surf = damp(foll.surf, g.surfing ? 1 : 0, 3, dt);
     const back = lerp(9.4, 11.6, sp) - foll.surf * 2.2 - un * 0.8, up = lerp(3.0, 2.5, sp) - foll.surf * 1.0 - un * 0.3;
     o.p.set(foll.x, m.y * 0.6 + up, back); o.t.set(foll.x * 0.86 + m.x * 0.10 + foll.lead, m.y * 0.4 + lerp(0.9, 0.75, sp) + foll.surf * 0.4 - un * 0.3, -18);
-    o.fov = lerp(55, 80, sp ** 1.3); o.roll = foll.bank * (1 + foll.surf * 0.6); o.dof = 0; o.focus = back;
+    o.fov = lerp(55, 68, sp ** 1.3); o.roll = foll.bank * (1 + foll.surf * 0.6); o.dof = 0; o.focus = back;
   });
   // The detector shot: time stops, the camera doesn't. It swings round to the
   // face, hangs there, then completes the circle as the world lets go, so it

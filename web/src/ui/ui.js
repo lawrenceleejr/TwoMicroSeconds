@@ -83,7 +83,7 @@ export class UI {
     this.wordsL = this.wordsL.filter((w) => { w.t += dt; if (w.t > 1.15) w.e.remove(); return w.t <= 1.15; });
     // Newest first: it gets the spot, and older ones move up out of its way.
     for (let i = this.wordsL.length - 1; i >= 0; i--) {
-      const w = this.wordsL[i], k = w.t / 1.15; w.w ??= w.e.offsetWidth; w.s = Math.max(w.s, near); v3.set(w.x, w.y + k * 1.6, g.viewS - w.s).project(g.cam); const p = 1 + Math.max(0, Math.min(0.5, (g.w - left - 14) / w.w - 1)) * Math.exp(-w.t * 9) * Math.cos(w.t * 22), h = (w.w / 2) * Math.max(p, 1) + 6, X = Math.max(Math.min((v3.x * 0.5 + 0.5) * g.w, g.w - h), left + h); let lo = H * 0.4, hi = H - 150; for (const b of box) if (X + h > b.a && X - h < b.b) { if (b.low) hi = Math.min(hi, b.c - 34); else lo = Math.max(lo, b.d + 6); }
+      const w = this.wordsL[i], k = w.t / 1.15; w.w ??= w.e.offsetWidth; w.s = Math.max(w.s, near); v3.set(w.x, w.y + k * 1.6, (g.viewS - w.s) * g.thin.x).project(g.cam); const p = 1 + Math.max(0, Math.min(0.5, (g.w - left - 14) / w.w - 1)) * Math.exp(-w.t * 9) * Math.cos(w.t * 22), h = (w.w / 2) * Math.max(p, 1) + 6, X = Math.max(Math.min((v3.x * 0.5 + 0.5) * g.w, g.w - h), left + h); let lo = H * 0.4, hi = H - 150; for (const b of box) if (X + h > b.a && X - h < b.b) { if (b.low) hi = Math.min(hi, b.c - 34); else lo = Math.max(lo, b.d + 6); }
       let Y = Math.min(Math.max((0.5 - v3.y * 0.5) * H, lo), hi); for (let n = 0; n < 6; n++) { const q = put.find((q) => X + h > q.a && X - h < q.b && Y + 29 > q.c && Y < q.d); if (!q) break; Y = q.c - 30; } const fits = Y >= lo - 1; if (fits) put.push({ a: X - h, b: X + h, c: Y, d: Y + 29 });
       w.e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%) scale(${p.toFixed(3)})`; w.e.style.opacity = fits ? sat((1 - k) * 3) * sat(w.t * 20) : 0;
     }
@@ -100,7 +100,7 @@ export class UI {
     // Between the messages and you, as large as the gap allows.
     const H = g.cssH, left = (this.railX ??= this.e.rule.getBoundingClientRect().left) + this.gutter; let lo = H * 0.2, hi = H * 0.56; if (this.youAt) hi = Math.min(hi, this.youAt.c - 4); for (const b of this.#boxes(g, 0)) if (b.low) hi = Math.min(hi, b.c - 8); else lo = Math.max(lo, b.d + 8); lo = Math.max(lo, this.speedD ??= this.e.speed.getBoundingClientRect().bottom + 8);
     const k = Math.min(1, (g.w - left - 12) / (p.w * 1.06), (hi - lo) / (p.h * 0.8)), out = sat((p.age - (end - 0.2)) / 0.2); if (k < 0.3) { e.style.opacity = 0; return; }
-    const z = k * (1 + p.kick * 0.9 * (this.calm ??= matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1)), h = (p.w * k) / 2, X = Math.max(Math.min(g.w / 2, g.w - h - 10), left + h), Y = hi - p.h * k * 0.42;
+    const z = k * Math.min(Math.max(1, (g.w - left - 8) / (p.w * k)), 1 + p.kick * 0.9 * (this.calm ??= matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1)), h = (p.w * k) / 2, X = Math.max(Math.min(g.w / 2, g.w - h - 10), left + h), Y = hi - p.h * k * 0.42;
     e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%) rotate(${(-4 * p.kick * this.calm).toFixed(2)}deg) scale(${z.toFixed(3)})`; e.style.opacity = 1 - out * out; this.gainAt = { a: X - h - 6, b: X + h + 6, c: Y - p.h * k * 0.42, d: Y + p.h * k * 0.42 };
   }
   /** A change of energy and what caused it. One cause at a time: its changes add
