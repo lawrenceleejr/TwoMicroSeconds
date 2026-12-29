@@ -88,8 +88,10 @@ end before the first detector. Origins open
 once they're done. Pausing shows your gamma factor.
 
 The first time you hit a satellite, a storm or an airplane, the run stops there
-and tells you what cosmic rays have to do with it. The first time the ground
-stops you gets a page too.
+and tells you what cosmic rays have to do with it. When the ground takes
+the last of your energy you come to a halt, wait, and decay where you sit, in
+every direction. The first time gets a page too. If you've enough papers for a
+better origin, the end of the run says so.
 
 The numbers agree with each other. Earth's clock is distance over speed (334 µs
 for the 100 km), yours is that over gamma, gamma is your energy over your mass,
