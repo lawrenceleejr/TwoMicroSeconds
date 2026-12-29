@@ -285,7 +285,10 @@ into bullet time. To swap in your own music, drop `track.ogg` into `music/`
 
 ## the type
 
-The game ships with an embedded pair (both SIL Open Font License, in
+The current game pairs **Fraunces Italic** for the voice and the numbers with **Figtree** for everything you
+read (both SIL Open Font License, in `web/src/fonts/`).
+
+The original ships with an embedded pair (both SIL Open Font License, in
 `assets/fonts/`): **Fraunces Italic** — Undercase Type's wonky old-style
 display serif, with the SOFT/WONK axes cranked — as the display voice, and
 **Space Mono** — Colophon Foundry's eccentric geometric mono — as the
