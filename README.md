@@ -26,7 +26,7 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 | again | R | button | B |
 
 - **You are the gold one with the ring.** Every cosmic ray makes many muons, and a better origin makes a few more. You
-  fall with two to four others, each on its own clock. When you decay, you are the next one along.
+  fall with two to four others at first, each on its own clock. When you decay, you are the next one along.
   Pick up strays on the way down.
 - **▲ teal speeds you up. ▼ red slows you down.** The marks sit on things as you
   get near them. Your speed flashes the same two colours.
