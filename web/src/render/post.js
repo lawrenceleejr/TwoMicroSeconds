@@ -8,11 +8,11 @@ const VS = 'varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=ve
 const pass = (fragmentShader, uniforms, extra = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false, ...extra });
 
 export class Post {
-  constructor(renderer) {
+  constructor(renderer, { samples = 4, depth = true } = {}) {
     this.r = renderer; this.levels = [];
     this.scene = new THREE.Scene(); this.cam = new THREE.Camera();
     this.quad = new THREE.Mesh(TRI, null); this.quad.frustumCulled = false; this.scene.add(this.quad);
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) });
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, ...(depth && { depthTexture: new THREE.DepthTexture(4, 4) }) });
     this.down = pass(/* glsl */`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float first;
       vec3 s(vec2 o){ vec3 c=texture2D(t,vUv+o*px).rgb; if(first>.5){ float l=max(c.r,max(c.g,c.b)); c*=1./(1.+l*.12); } return min(c,vec3(24.)); }
       void main(){ vec3 c=s(vec2(0))*.25+(s(vec2(1,1))+s(vec2(-1,1))+s(vec2(1,-1))+s(vec2(-1,-1)))*.125+(s(vec2(2,0))+s(vec2(-2,0))+s(vec2(0,2))+s(vec2(0,-2)))*.0625;
@@ -25,10 +25,10 @@ export class Post {
       t: { value: null }, d: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, asp: { value: 1 }, res: { value: new THREE.Vector2() },
       near: { value: 0.3 }, far: { value: 1000 }, time: { value: 0 }, bloom: { value: 0.5 },
       vp: { value: new THREE.Vector2(0.5, 0.5) }, speed: { value: 0 }, doppler: { value: 0 }, fringe: { value: 0.3 }, glitch: { value: 0 },
-      focus: { value: 10 }, dof: { value: 0 }, white: { value: 0 }, fade: { value: 0 }, sat_: { value: 1 }, vig: { value: 1 }, danger: { value: 0 }, bars: { value: 0 }, expo: { value: 1 },
+      focus: { value: 10 }, dof: { value: 0 }, white: { value: 0 }, fade: { value: 0 }, sat_: { value: 1 }, vig: { value: 1 }, danger: { value: 0 }, bars: { value: 0 }, expo: { value: 1 }, paper: { value: 1 },
     };
     this.comp = pass(/* glsl */`
-      varying vec2 vUv; uniform sampler2D t,d,b0,b1,b2; uniform vec2 res,vp; uniform float asp,near,far,time,bloom,speed,doppler,fringe,glitch,focus,dof,white,fade,sat_,vig,danger,bars,expo;
+      varying vec2 vUv; uniform sampler2D t,d,b0,b1,b2; uniform vec2 res,vp; uniform float asp,near,far,time,bloom,speed,doppler,fringe,glitch,focus,dof,white,fade,sat_,vig,danger,bars,expo,paper;
       float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
       float z(vec2 uv){ float n=texture2D(d,uv).r*2.-1.; return 2.*near*far/(far+near-n*(far-near)); }
       vec3 look(vec2 uv){
@@ -69,7 +69,7 @@ export class Post {
         c=tone(c); c=pow(c,vec3(1./2.2));
         // paper: laid fibre and grain, multiplied in like real stock
         float gr=h(gl_FragCoord.xy+floor(time*18.)*17.)-.5, fb=h(vec2(floor(gl_FragCoord.x*.5),floor(gl_FragCoord.y*.12)))-.5;
-        c*=1.+gr*.055+fb*.018; c+=gr*.012;
+        c*=1.+(gr*.055+fb*.018)*paper; c+=gr*mix(.004,.012,paper);
         c=mix(c,vec3(.965,.93,.86),white); c=mix(c,vec3(.055,.038,.085),fade);
         if(glitch>1.){ float w=min(glitch-1.,1.), tb=floor(time*15.); c*=1.-.28*w*step(.5,fract(gl_FragCoord.y/(res.y/240.))); vec2 b=floor(vUv*vec2(9.*asp,14.)); float n=h(b+tb*3.1); if(n>.93) c=mix(c,n>.97?1.-c:c.gbr*1.15,.85*w); }
         c*=step(bars*.5,vUv.y)*step(vUv.y,1.-bars*.5);
@@ -86,7 +86,8 @@ export class Post {
     this.u.res.value.set(W, H); this.u.asp.value = W / H;
   }
   #draw(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.scene, this.cam); }
-  render(scene, cam) {
+  dispose() { this.rt.dispose(); this.levels.forEach((l) => l.dispose()); for (const m of [this.down, this.up, this.comp]) m.dispose(); }
+  render(scene, cam, target = null) {
     const { r, levels: L } = this;
     r.autoClear = true; r.setRenderTarget(this.rt); r.render(scene, cam);
     r.autoClear = false;
@@ -95,6 +96,6 @@ export class Post {
     for (let i = L.length - 1; i > 2; i--) { const u = this.up.uniforms; u.t.value = L[i].texture; u.px.value.set(1 / L[i].width, 1 / L[i].height); u.k.value = 0.85; this.#draw(this.up, L[i - 1]); }
     const u = this.u; u.t.value = this.rt.texture; u.d.value = this.rt.depthTexture; u.b0.value = L[0].texture; u.b1.value = L[1].texture; u.b2.value = L[2].texture;
     u.near.value = cam.near; u.far.value = cam.far;
-    this.#draw(this.comp, null);
+    this.#draw(this.comp, target);
   }
 }

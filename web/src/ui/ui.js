@@ -105,7 +105,7 @@ export class UI {
   }
   /** A change of energy and what caused it. One cause at a time: its changes add
    *  up, and stray ions never get credited to something bigger. */
-  sped(d, why, bad) { this.#gained(bad ? 0 : d, why); const up = !bad, v = this.ev; if (!d && up) return; if (v && v.why === why && v.up === up) { v.d += d; v.t = 1.4; } else if (!v || why !== 'ions') this.ev = { d, why, up, t: 1.4 }; }
+  sped(d, why, bad) { this.vr?.felt(bad); this.#gained(bad ? 0 : d, why); const up = !bad, v = this.ev; if (!d && up) return; if (v && v.why === why && v.up === up) { v.d += d; v.t = 1.4; } else if (!v || why !== 'ions') this.ev = { d, why, up, t: 1.4 }; }
   /** v/c, always on screen while you exist, over a trace of the last few seconds. */
   #speed(g, dt) {
     const st = g.state, on = st === 'fall' || (st === 'birth' && g.beat >= 3) || st === 'decay' || st === 'rest' || (st === 'discover' && g.t < 5.2) || st === 'counted', e = this.e.speed; if (e.hidden === on) e.hidden = !on; if (!on) return;
@@ -128,7 +128,7 @@ export class UI {
   /** Upright, the scale has a column of its own and its labels keep to it. */
   #shape() { const q = (m) => matchMedia(m).matches; this.tall = q('(orientation:portrait)'); this.short = q('(max-height:470px)'); this.tight = this.tall || this.short; this.roomy = q('(orientation:landscape) and (min-width:1100px) and (min-height:560px)'); this.gutter = this.tall ? 72 : this.roomy ? 200 : 104; }
   frame(g, dt) {
-    this.#tick(dt); this.medal.update(dt); this.at = g.viewS; this.leadX = g.lead.pos.x; this.#boxes(g, dt); this.#you(g); this.#gain(g, dt); this.#foe(g); this.#words(g, dt); this.#speed(g, dt); this.#tags(g); this.#ruler(g); if (!g.playing) return; const L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, lead = g.pack.find((p) => p.m === g.lead), us = lead ? lead.clock.age : 0;
+    this.#tick(dt); this.at = g.viewS; this.leadX = g.lead.pos.x; if (this.vr) { this.#speed(g, dt); return this.vr.hudFrame(g, dt); } this.medal.update(dt); this.#boxes(g, dt); this.#you(g); this.#gain(g, dt); this.#foe(g); this.#words(g, dt); this.#speed(g, dt); this.#tags(g); this.#ruler(g); if (!g.playing) return; const L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, lead = g.pack.find((p) => p.m === g.lead), us = lead ? lead.clock.age : 0;
     set('us', us.toFixed(this.usD), (v) => { this.e.us.textContent = v; }); set('lab', (lead ? lead.clock.lab : 0).toFixed(this.tall && lead?.clock.lab >= 99.95 ? 0 : this.labD), (v) => { this.e.lab.textContent = v; }); set('cx', cx(us).toFixed(1), () => { this.dot.setAttribute('cx', cx(us)); this.dot.setAttribute('cy', cy(us)); this.past.setAttribute('d', curve(Math.min(us, CMAX))); });
     const s = g.viewS, alt = s < S.GROUND ? altitudeKm(s) : 0, d = depthM(s); set('alt', s < S.GROUND ? `${alt < 12 ? alt.toFixed(1) : Math.round(alt)} km` : `−${whole(d)} m`, (v) => { this.e.alt.textContent = v; });
     this.e.alt.style.top = `calc(${this.e.rule.getBoundingClientRect ? (this.ruleTop ??= this.e.rule.getBoundingClientRect().top) : 0}px + ${(railFrac(s) * this.H).toFixed(1)}px)`;

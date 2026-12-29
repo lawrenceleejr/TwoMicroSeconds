@@ -8,6 +8,7 @@ import { Race } from './race.js';
 import { cleanCode } from './core/duel.js';
 import { Pace } from './core/pace.js';
 import { clamp } from './core/math.js';
+import { VR } from './render/vr.js';
 
 const q = new URLSearchParams(location.search), canvas = document.getElementById('gl'), test = q.has('test');
 let store = null; try { store = window.localStorage; } catch { /* sandboxed */ }
@@ -47,13 +48,21 @@ const full = () => { try { const d = document; if (d.fullscreenElement) d.exitFu
 const idle = () => !ui.stack.length && (game.state === 'title' || game.state === 'receipt');
 Object.assign(input.on, { tap: () => { if (ui.medal.hurry() || idle() || game.paused) return; game.skip(); }, go: () => { if (ui.medal.hurry()) return; if (idle()) act.start(); else if (game.paused || !document.getElementById('pause').hidden) setPause(false); else game.skip(); }, list: () => toggle(), pause: () => { if (race.on && !race.running) act.home(); else if (ui.stack.length) act.back(); else if (!document.getElementById('shop').hidden) act.home(); else toggle(); }, again: () => { if (game.state !== 'title') act.start(); }, shop: () => { if (meta.open && !race.on) act.shop(); }, mute, full });
 canvas.addEventListener('pointerdown', () => audio.resume()); addEventListener('keydown', () => audio.resume());
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!race.running) setPause(true); audio.suspend(); } else audio.resume(); });
+document.addEventListener('visibilitychange', () => { if (vr.live) return; if (document.hidden) { if (!race.running) setPause(true); audio.suspend(); } else audio.resume(); });
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(() => location.reload(), 400); });
 
+// ---- a headset, if there is one: the same game from a seat inside it
+const vr = new VR({ renderer, game, ui, audio, input, on: {
+  tick: (dt) => { if (game.paused) { ui.vr.hudFrame(game, dt); audio.update({ quiet: 1 }); } else game.update(dt); },
+  press: () => { audio.resume(); if (!game.paused && (game.state === 'title' || game.over)) act.start(); else if (game.paused) setPause(false); else game.skip(); },
+  pause: (v) => { if (v && !(game.playing || game.state === 'birth')) return; setPause(v ?? !game.paused); }, end: () => { game.dir.calm = meta.d.calm; resize(); setPause(true); last = 0; },
+} });
+{ const b = document.getElementById('b-vr'), look = () => VR.possible().then((v) => { b.hidden = !v; }); look(); navigator.xr?.addEventListener?.('devicechange', look); b.addEventListener('click', () => { audio.start(); vr.enter().catch(() => { b.textContent = 'VR didn’t start'; }); }); }
+
 // ---- the loop
-let last = 0; const frame = (now) => { requestAnimationFrame(frame); const ms = last ? now - last : 16; last = now; if (ms > 250) { return; } if (!test && rate.step(ms)) resize(); tick(clamp(ms / 1000, 0.001, 1 / 20)); };
+let last = 0; const frame = (now) => { requestAnimationFrame(frame); const ms = last ? now - last : 16; last = now; if (ms > 250 || vr.live) return; if (!test && rate.step(ms)) resize(); tick(clamp(ms / 1000, 0.001, 1 / 20)); };
 function tick(dt) { race.frame(dt); if (!game.paused) game.update(dt); else { game.post.u.fade.value += ((ui.stack.length ? 0.84 : 0.5) - game.post.u.fade.value) * 0.2; audio.update({ quiet: 1 }); ui.medal.update(dt); } game.render(); ui.medal.draw(); }
 document.fonts?.ready?.then(() => ui.resized());
 { const code = cleanCode(q.get('race')); if (code.length === 4) { history.replaceState(null, '', location.pathname); race.menu(); race.join(code); } }
 if (!test) setTimeout(() => ui.medal.warm(), 1500);
-if (test) window.__game = { race, game, act, meta, input, audio, tick, setPause, step: (dt, n = 1) => { for (let i = 0; i < n; i++) game.update(dt); } }; else requestAnimationFrame(frame);
+if (test) window.__game = { vr, race, game, act, meta, input, audio, tick, setPause, step: (dt, n = 1) => { for (let i = 0; i < n; i++) game.update(dt); } }; else requestAnimationFrame(frame);

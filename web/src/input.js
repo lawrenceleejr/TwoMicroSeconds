@@ -3,7 +3,7 @@ import { clamp } from './core/math.js';
 
 export class Input {
   constructor(el) {
-    this.keys = new Set(); this.touch = null; this.on = {}; this.steer = 0; this.pad = {}; this.used = 'keys'; this.bot = null;
+    this.keys = new Set(); this.touch = null; this.on = {}; this.steer = 0; this.pad = {}; this.used = 'keys'; this.bot = null; this.xr = null;
     const map = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R' }, act = { Space: 'go', Enter: 'go', Tab: 'list', KeyU: 'shop', Escape: 'pause', KeyP: 'pause', KeyR: 'again', KeyF: 'full', KeyM: 'mute', ArrowUp: 'up', ArrowDown: 'down' };
     addEventListener('keydown', (e) => { if (e.target.type === 'text') { if (e.code === 'Escape') this.on.pause?.(); return; } if (e.metaKey || e.ctrlKey || e.altKey) return; this.used = 'keys'; const m = map[e.code], a = act[e.code]; if (m) this.keys.add(m); if (m || a) { if (!(e.code === 'Enter' || e.code === 'Space') || e.target === document.body) e.preventDefault(); } if (a && !e.repeat && !(a === 'go' && e.target.tagName === 'BUTTON')) this.on[a]?.(); });
     addEventListener('keyup', (e) => { const m = map[e.code]; if (m) this.keys.delete(m); });
@@ -14,6 +14,7 @@ export class Input {
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', () => { this.touch = null; }); el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   read() {
+    if (this.xr != null) return (this.steer = clamp(this.xr, -1, 1));
     if (this.bot) { this.steer = clamp(this.bot(), -1, 1); return this.steer; }
     let v = (this.keys.has('R') ? 1 : 0) - (this.keys.has('L') ? 1 : 0); const t = this.touch;
     if (t) { const w = innerWidth, q = clamp((t.x - w / 2) / (w * 0.32), -1, 1); v = q; }

@@ -38,7 +38,7 @@ export class Muon {
       fragmentShader: /* glsl */`${COMMON} uniform vec3 uBody,uRim,uFace,uRight; uniform float uLid,uBrow,uWide,uHeat,uHit,uJoy; varying vec3 vN,vW,vO;
         float cap(vec2 p,float h,float r){ p.y-=clamp(p.y,-h,h); return length(p)-r; }
         void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vW); float nv=sat(dot(n,v)), l=dot(n,uSun)*.5+.5;
-          vec2 g=mat2(.866,.5,-.5,.866)*gl_FragCoord.xy/(3.6*uPx); float dt=(sin(g.x*PI)*sin(g.y*PI))*.5+.5;
+          vec2 g=mat2(.866,.5,-.5,.866)*gl_FragCoord.xy/(3.6*uPx); float dt=mix((sin(g.x*PI)*sin(g.y*PI))*.5+.5,.5,uXr);
           float sh=smoothstep(.62,.28,l)*(1.-uUnder*.8); vec3 c=uBody*mix(.92,.62,sh); c=mix(c,uBody*mix(uRim,vec3(.55,.42,.75),.55)*.85,smoothstep(.25,.75,sh-dt*.35)*.55);
           float fr=pow(1.-nv,2.6); c+=uRim*fr*(1.1+uHeat*2.2); c+=uBody*pow(nv,3.)*(.10+.25*uHeat);
           c+=vec3(1.,.95,.85)*pow(sat(dot(reflect(-v,n),normalize(uSun+vec3(-.3,.9,.6)))),60.)*.55;

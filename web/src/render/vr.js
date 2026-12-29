@@ -1,0 +1,183 @@
+// The fall, from a seat inside it. Each eye is drawn through the same finishing
+// pass as the flat game, so it is the same picture, and the seat never moves in
+// a way you didn't ask for: no shake, no roll, no zoom, and a blink instead of
+// a camera move. What you read hangs in the sky in front of you.
+import * as THREE from 'three';
+import { Post } from './post.js';
+import { U } from './glsl.js';
+import { BIRTH } from '../actors/shower.js';
+import { COSMOS } from '../world/cosmos.js';
+import { DETECTORS, MARKS, S, altitudeKm, depthM, railFrac } from '../core/atmos.js';
+import { gev } from '../core/physics.js';
+import { Pace } from '../core/pace.js';
+import { clamp, damp, sat, smooth, DEG } from '../core/math.js';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0);
+const SCALE = 3; // units to a real metre: you are the size of a big melon, three metres off
+const FAR = 10; // how far away the words are, in units
+const CREAM = '#efe7d6', LILAC = '#b3acd9', AMBER = '#ffb03a', YOU = '#ffc06a', TEAL = '#45dcbd', RED = '#ff6a5c', INK = '#171226';
+const SERIF = (px, w = 440) => `italic ${w} ${px}px Fraun, Georgia, serif`, MONO = (px) => `400 ${px}px Mono, monospace`;
+const TRI = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+
+/** How far to steer, from -1 to 1. A thumbstick wins; otherwise you lean, or tip
+ *  your head, and holding still is holding straight. */
+export function lean(x, roll, stick = 0) {
+  if (Math.abs(stick) > 0.15) return clamp((stick - Math.sign(stick) * 0.15) / 0.75, -1, 1);
+  const v = x / 0.16 + roll / (24 * DEG), a = Math.abs(v); return a < 0.12 ? 0 : clamp(Math.sign(v) * (a - 0.12) / 0.88, -1, 1);
+}
+
+/** Text on a card, redrawn only when it changes. Sizes are degrees of view. */
+class Card {
+  constructor(parent, { w = 512, h = 128, deg = 12, order = 10 } = {}) {
+    this.c = document.createElement('canvas'); this.c.width = w; this.c.height = h; this.x = this.c.getContext('2d'); this.tex = new THREE.CanvasTexture(this.c); this.tex.generateMipmaps = false; this.tex.minFilter = THREE.LinearFilter;
+    this.m = new THREE.Mesh(new THREE.PlaneGeometry(1, h / w), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true, toneMapped: false })); this.m.renderOrder = order; this.m.frustumCulled = false; this.m.visible = false; this.deg = deg; this.key = null; this.o = 0; parent.add(this.m);
+  }
+  /** Hang it `az` degrees right and `el` up, facing the seat. */
+  at(az, el, far = FAR) { const a = az * DEG, e = el * DEG; this.m.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).multiplyScalar(far); this.m.quaternion.setFromEuler(new THREE.Euler(e, -a, 0, 'YXZ')); this.m.scale.setScalar(2 * far * Math.tan(this.deg * DEG / 2)); return this; }
+  draw(key, f) { if (this.key === key) return this; this.key = key; const { x, c } = this; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.textBaseline = 'alphabetic'; x.shadowColor = 'rgba(18,10,34,.75)'; x.shadowBlur = 9; if (key) f(x, c.width, c.height); this.tex.needsUpdate = true; return this; }
+  show(o) { this.o = o; this.m.material.opacity = o; this.m.visible = o > 0.01 && !!this.key; return this; }
+  free() { this.m.removeFromParent(); this.m.geometry.dispose(); this.m.material.dispose(); this.tex.dispose(); }
+}
+const put = (x, t, px, py, font, color, align = 'left') => { x.font = font; x.fillStyle = color; x.textAlign = align; x.fillText(t, px, py); return x.measureText(t).width; };
+/** Break text to fit, and give back the lines. */
+export function wrap(measure, t, w) { const out = []; let l = ''; for (const s of t.split(/\s+/).filter(Boolean)) { const n = l ? `${l} ${s}` : s; if (l && measure(n) > w) { out.push(l); l = s; } else l = n; } if (l) out.push(l); return out; }
+const words = (e) => (e?.innerHTML ? [...e.childNodes].flatMap((n) => (n.innerHTML ?? n.textContent).split(/<br\s*\/?>/)).map((t) => t.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').trim()).filter(Boolean) : []);
+const out = (e) => !!e?.querySelector?.('.out') || !!e?.classList?.contains('out');
+
+export class VR {
+  static async possible() { try { return !!(await navigator.xr?.isSessionSupported?.('immersive-vr')); } catch { return false; } }
+  constructor({ renderer, game, ui, audio, input, on }) { Object.assign(this, { renderer, game, ui, audio, input, on }); this.live = false; }
+
+  async enter() {
+    if (this.live || this.asking) return false; this.asking = true;
+    try {
+      const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] }), gl = this.renderer.getContext(); await gl.makeXRCompatible?.();
+      const layer = this.layer = new XRWebGLLayer(s, gl, { antialias: false, depth: false, stencil: false, alpha: false }); if ('fixedFoveation' in layer) layer.fixedFoveation = 0.5;
+      s.updateRenderState({ baseLayer: layer, depthNear: 0.2, depthFar: 6000 }); this.ref = await s.requestReferenceSpace('local'); this.s = s; this.#open(); this.ref.addEventListener?.('reset', () => { this.zero = null; });
+      s.addEventListener('end', () => this.#close()); s.addEventListener('select', () => this.#press()); s.addEventListener('visibilitychange', () => { if (s.visibilityState === 'hidden' || s.visibilityState === 'visible-blurred') this.on.pause(true); });
+      try { if (s.supportedFrameRates?.includes?.(72)) await s.updateTargetFrameRate(72); } catch { /* it keeps the rate it had */ }
+      s.requestAnimationFrame(this.frame); return true;
+    } finally { this.asking = false; }
+  }
+  leave() { this.s?.end?.(); }
+
+  #open() {
+    const g = this.game, r = this.renderer, L = this.layer; this.live = true; this.last = 0; this.zero = null; this.rate = new Pace(); this.dark = 1; this.mode = null; this.seatX = 0; this.pressed = {}; this.t = 0; this.idleT = 0;
+    this.rt = new THREE.WebGLRenderTarget(L.framebufferWidth || r.domElement.width, L.framebufferHeight || r.domElement.height, { depthBuffer: false }); r.setRenderTargetFramebuffer(this.rt, L.framebuffer ?? null); this.rt.scissorTest = true;
+    this.post = new Post(r, { samples: 2, depth: false }); this.eye = new THREE.PerspectiveCamera(); this.eye.matrixAutoUpdate = this.eye.matrixWorldAutoUpdate = false; this.rig = new THREE.Matrix4(); this.head = new THREE.Matrix4();
+    // The sky is the dearest thing here and the softest, so it is drawn smaller.
+    this.skyRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); this.skyScene = new THREE.Scene(); this.skyScene.add(g.sky.mesh);
+    this.back = new THREE.Mesh(TRI, new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: this.skyRT.texture } }, vertexShader: 'varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,1.,1.); }', fragmentShader: 'varying vec2 v; uniform sampler2D t; void main(){ gl_FragColor=vec4(texture2D(t,v).rgb,1.); }' })); this.back.frustumCulled = false; this.back.renderOrder = -100; g.scene.add(this.back);
+    this.#cards(); U.uXr.value = 1; U.uPx.value = 1; g.vr = this.ui.vr = this; g.dir.calm = true; this.input.xr = 0;
+  }
+  #close() {
+    if (!this.live) return; const g = this.game; this.live = false; this.s = null; g.scene.remove(this.back); g.scene.add(g.sky.mesh); this.back.material.dispose(); this.skyRT.dispose(); this.post.dispose(); this.hud.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
+    U.uXr.value = 0; g.vr = this.ui.vr = null; this.input.xr = null; this.renderer.setRenderTarget(null); this.on.end();
+  }
+
+  /** The trigger, or a pinch: start, skip, or carry on. */
+  #press() { if (this.idleT > 0.7 || !this.game.over) { if (this.game.over) this.zero = null; this.on.press(); } }
+  /** A tick in the hand when something speeds you up or slows you down. */
+  felt(bad) { for (const i of this.s?.inputSources ?? []) i.gamepad?.hapticActuators?.[0]?.pulse?.(bad ? 0.8 : 0.3, bad ? 110 : 40)?.catch?.(() => {}); }
+
+  #hands(pose) {
+    const p = pose.transform.position, o = pose.transform.orientation, q = this.q ??= new THREE.Quaternion(), e = this.eu ??= new THREE.Euler(); q.set(o.x, o.y, o.z, o.w); e.setFromQuaternion(q, 'YXZ');
+    if (!this.zero) this.zero = { p: V(p.x, p.y, p.z), yaw: e.y }; const at = V(p.x, p.y, p.z).sub(this.zero.p).applyAxisAngle(Y, -this.zero.yaw); let stick = 0;
+    for (const i of this.s.inputSources) { const a = i.gamepad?.axes, b = i.gamepad?.buttons; if (a) { const x = a.length > 2 ? a[2] : a[0] || 0; if (Math.abs(x) > Math.abs(stick)) stick = x; } for (const [n, f] of [[4, 'pause'], [5, 'pause']]) { const k = i.handedness + n, d = !!b?.[n]?.pressed; if (d && !this.pressed[k]) this.on[f](); this.pressed[k] = d; } }
+    this.input.xr = lean(at.x, -e.z, stick);
+  }
+
+  frame = (now, frame) => {
+    if (!this.live) return; this.s.requestAnimationFrame(this.frame); const ms = this.last ? now - this.last : 14; this.last = now; if (ms > 400) return; if (!this.fixed) this.rate.step(ms * 60 / (this.s.frameRate || 72));
+    const pose = frame.getViewerPose(this.ref); if (pose) this.#hands(pose); this.on.tick(clamp(ms / 1000, 0.001, 1 / 20)); if (pose && this.live) this.#draw(pose);
+  };
+
+  // ------------------------------------------------------------ the seat ----
+  /** Where you sit. Called by the game each frame, after its own camera. */
+  seat(dt) {
+    const g = this.game, c = g.cam, B = BIRTH, t = g.t; this.t += dt; const mode = g.state === 'birth' && t < B.TURN + 0.5 ? 'side' : g.state === 'discover' && t > 5.2 || g.cosmos.on ? 'space' : 'fall';
+    if (mode !== this.mode) { this.mode = mode; this.dark = 1; this.seatX = g.lead.pos.x * 0.75; } // a blink
+    const soon = mode === 'side' ? smooth(B.TURN + 0.1, B.TURN + 0.45, t) : g.state === 'discover' ? (t < 5.3 ? smooth(4.7, 5.15, t) : t < COSMOS.FROM + 0.5 ? 1 : 0) : 0; this.dark = Math.max(soon, damp(this.dark, 0, 5, dt)); if (this.dark < 0.01) this.dark = 0;
+    if (mode === 'fall') this.seatX = damp(this.seatX, (g.state === 'decay' || g.state === 'rest' || g.over && g.ended === 'decay' ? g.graveX.x : g.lead.pos.x) * 0.75, 3.2, dt); else this.seatX = 0;
+    if (mode === 'side') { const k = sat((t - B.HIT - 0.1) / 1), go = B.DRIFT * (k ** 3 - k ** 4 / 2 + Math.max(0, Math.min(t, B.TURN) - B.HIT - 1.1)); c.position.set(0, -50, g.shape.z0 + 8 - go); c.up.set(0, 0, 1); c.lookAt(0, 0, c.position.z); }
+    else { c.position.set(this.seatX, 2.6, 9.6); c.up.set(0, 1, 0); c.quaternion.identity(); }
+    if (c.fov !== 60 || c.aspect !== 1.4) { c.fov = 60; c.aspect = 1.4; c.updateProjectionMatrix(); } c.updateMatrixWorld(); this.rig.copy(c.matrixWorld);
+  }
+
+  // ---------------------------------------------------------- both eyes ----
+  #draw(pose) {
+    const g = this.game, r = this.renderer, E = this.eye, u = this.post.u, w = g.post.u, m = new THREE.Matrix4(), q = this.fixed ?? 0.8 * this.rate.quality; g.snap = null;
+    for (const k of ['time', 'bloom', 'doppler', 'sat_', 'expo']) u[k].value = w[k].value; u.white.value = w.white.value * 0.35; u.fade.value = Math.max(Math.min(w.fade.value, 0.72), this.dark); u.paper.value = 0; for (const k of ['fringe', 'speed', 'glitch', 'dof', 'vig', 'bars', 'danger']) u[k].value = 0;
+    this.head.makeRotationY(-this.zero.yaw).premultiply(this.rig); this.hud.matrix.copy(this.rig); this.hud.matrixWorldNeedsUpdate = true; this.back.visible = g.sky.mesh.visible; const z = this.zero.p;
+    for (const v of pose.views) {
+      const p = this.layer.getViewport(v); if (!p || !p.width) continue; const t = v.transform; E.projectionMatrix.fromArray(v.projectionMatrix); E.projectionMatrixInverse.copy(E.projectionMatrix).invert(); const P = E.projectionMatrix.elements; E.near = 0.2; E.far = 6000;
+      m.fromArray(t.matrix).setPosition((t.position.x - z.x) * SCALE, (t.position.y - z.y) * SCALE, (t.position.z - z.z) * SCALE); E.matrixWorld.multiplyMatrices(this.head, m); E.matrixWorldInverse.copy(E.matrixWorld).invert(); E.position.setFromMatrixPosition(E.matrixWorld); E.quaternion.setFromRotationMatrix(E.matrixWorld);
+      this.post.size(p.width, p.height, q); const H = this.post.H; U.uH.value = P[5] * H * 0.55; g.sky.starU.uH.value = H * 0.6; for (const q of [g.cosmos.stars, g.cosmos.disc, g.cosmos.halo, g.cosmos.tpc.cloud]) q.material.uniforms.px.value = P[5] * H * 0.5;
+      if (this.back.visible) { const W = Math.round(this.post.W * 0.6), h = Math.round(H * 0.6); if (this.skyRT.width !== W || this.skyRT.height !== h) this.skyRT.setSize(W, h); g.sky.u.uCam.value.copy(E.position); g.sky.u.uInv.value.multiplyMatrices(E.matrixWorld, E.projectionMatrixInverse); r.autoClear = false; r.setRenderTarget(this.skyRT); r.render(this.skyScene, E); }
+      const a = V(0, 0, -900).add(E.position).project(E); u.vp.value.set(a.x * 0.5 + 0.5, a.y * 0.5 + 0.5);
+      this.rt.viewport.set(p.x, p.y, p.width, p.height); this.rt.scissor.copy(this.rt.viewport); this.post.render(g.scene, E, this.rt); r.render(this.hudScene, E);
+    }
+    r.setRenderTarget(null);
+  }
+
+  // ------------------------------------------------- what there is to read ----
+  #cards() {
+    this.hudScene = new THREE.Scene(); const H = this.hud = new THREE.Group(); H.matrixAutoUpdate = false; this.hudScene.add(H); const card = (o) => new Card(H, o);
+    this.speed = card({ w: 768, h: 200, deg: 24 }).at(0, 18); this.clocks = card({ w: 448, h: 320, deg: 13 }).at(-31, 13); this.count = card({ w: 384, h: 96, deg: 11 }).at(30, 17); this.say = card({ w: 1024, h: 384, deg: 36, order: 12 }).at(0, 4); this.fact = card({ w: 1024, h: 256, deg: 34, order: 12 }).at(0, -25); this.pop = card({ w: 640, h: 224, deg: 22, order: 11 }).at(0, 7); this.panel = card({ w: 1024, h: 768, deg: 42, order: 14 }).at(0, 1, 9);
+    this.rail = card({ w: 256, h: 1024, deg: 6.5 }).at(-33, -12); this.here = card({ w: 384, h: 64, deg: 9 }); this.reach = card({ w: 512, h: 64, deg: 12 }); this.pins = Array.from({ length: 10 }, () => { const c = new Card(this.hudScene, { w: 512, h: 72, deg: 13 }); c.pin = true; return c; });
+    for (const f of [SERIF(40), MONO(40)]) document.fonts?.load?.(f)?.catch?.(() => {});
+  }
+  /** Something with a place in the world, always the same size to look at. */
+  #pin(c, p, text, color, o, dy = 0) { c.draw(`${text}|${color}`, (x, w) => put(x, text, w / 2, 50, MONO(38), color, 'center')); c.m.position.copy(p); const d = c.m.position.distanceTo(this.game.cam.position), s = Math.max(d, 1) * 2 * Math.tan(c.deg * DEG / 2); c.m.position.addScaledVector(this.game.cam.up, dy * s); c.m.quaternion.copy(this.game.cam.quaternion); c.m.scale.setScalar(s); c.show(o); }
+
+  /** Everything the page would have said, a dozen times a second. */
+  hudFrame(g, dt) {
+    const ui = this.ui, on = g.playing, up = g.state === 'title' || g.over, lit = 1 - this.dark, slowT = (this.slowT = (this.slowT ?? 0) - dt) <= 0; if (slowT) this.slowT = 1 / 12; this.idleT = up ? this.idleT + dt : 0;
+    const shown = on || g.state === 'rest' || g.state === 'decay' || g.state === 'counted' || (g.state === 'discover' && g.t < 5.2) || (g.state === 'birth' && g.t > BIRTH.TURN + 0.5);
+    if (slowT) {
+      const pct = ui.sb.textContent, note = ui.sd.textContent, k = ui.last?.sc ?? '', col = k.startsWith('up') ? TEAL : k.startsWith('dn') ? RED : CREAM, tr = ui.trace, e = ui.ev, line = e ? [e.why, `${e.up ? '+' : '−'}${gev(e.d)}`] : [note];
+      this.speed.draw(`${pct}${line}${col}${tr.length ? tr.at(-1).toFixed(2) : ''}`, (x, w) => { x.font = SERIF(104, 400); const a = x.measureText(pct).width, b = 58, l = (w - a - b) / 2; put(x, pct, l, 96, SERIF(104, 400), col); put(x, '%', l + a + 8, 96, SERIF(58, 400), col); if (tr.length > 1) { const lo = Math.log(g.fall.energy0 * 0.45), hi = Math.log(g.fall.energy0 * 3), X = (i) => w / 2 + 130 - (tr.length - 1 - i) * (260 / 89), Yy = (q) => 142 - 24 * sat((q - lo) / (hi - lo)); x.beginPath(); tr.forEach((q, i) => (i ? x.lineTo(X(i), Yy(q)) : x.moveTo(X(i), Yy(q)))); x.strokeStyle = LILAC; x.lineWidth = 2; x.stroke(); x.beginPath(); x.arc(X(tr.length - 1), Yy(tr.at(-1)), 5, 0, 7); x.fillStyle = AMBER; x.fill(); } put(x, line.join('  '), w / 2, 184, MONO(30), col === CREAM ? LILAC : col, 'center'); });
+      const p = g.pack.find((q) => q.m === g.lead)?.clock, us = p ? p.age.toFixed(2) : null, lab = p ? (p.lab < 100 ? p.lab.toFixed(1) : Math.round(p.lab)) : null;
+      if (us) this.clocks.draw(`${us}|${lab}`, (x) => { put(x, 'your clock', 4, 40, MONO(28), LILAC); let a = put(x, us, 0, 124, SERIF(86), YOU); put(x, 'µs', a + 12, 124, MONO(28), YOU); put(x, 'Earth’s clock', 4, 196, MONO(28), LILAC); a = put(x, `${lab}`, 0, 280, SERIF(86), CREAM); put(x, 'µs', a + 12, 280, MONO(28), CREAM); });
+      const n = ui.e.papers.hidden ? '' : ui.e.papers.textContent; this.count.draw(n, (x, w) => put(x, n, w - 4, 62, SERIF(54), AMBER, 'right'));
+      this.#rail(g);
+    }
+    const o = shown ? lit : 0; this.speed.show(o); this.clocks.show(on ? o : 0); this.count.show(on ? o : 0); this.rail.show(on ? o * 0.9 : 0); this.here.show(on ? o : 0); this.reach.show(on && this.deep ? o : 0);
+    this.#messages(g, dt, up, lit); this.#names(g, dt, lit); this.#panel(g, up, dt);
+  }
+  /** How far down you are, and how far you'd get. */
+  #rail(g) {
+    const met = ui => ui.meta?.d.met ?? {}, M = met(this.ui), TOP = 40, LEN = 940, un = DETECTORS.map((d) => (M[d.kind] ? 1 : 0)).join(''), y = (s) => TOP + clamp(railFrac(s), 0, 1) * LEN; this.rail.draw(`r${un}`, (x) => { x.shadowBlur = 5; x.strokeStyle = LILAC; x.lineWidth = 2; x.beginPath(); x.moveTo(20, TOP); x.lineTo(20, TOP + LEN); x.stroke(); for (const [s, n] of MARKS) { const q = DETECTORS.find((d) => d.s === s && s > S.GROUND), t = q ? (M[q.kind] ? q.label : '?') : n; x.beginPath(); x.moveTo(20, y(s)); x.lineTo(34, y(s)); x.stroke(); put(x, t, 46, y(s) + 10, MONO(30), LILAC); } });
+    const s = g.viewS, far = g.fall.reach, h = s < S.GROUND ? `${altitudeKm(s) < 12 ? altitudeKm(s).toFixed(1) : Math.round(altitudeKm(s))} km` : `−${Math.round(depthM(s)).toLocaleString('en')} m`, half = 2 * Math.tan(this.rail.deg * DEG / 2) * FAR * 2, el = (q) => -12 + Math.atan2((0.5 - y(q) / 1024) * half, FAR) / DEG;
+    this.here.draw(h, (x, w) => { x.beginPath(); x.moveTo(w - 4, 32); x.lineTo(w - 24, 22); x.lineTo(w - 24, 42); x.fillStyle = AMBER; x.fill(); put(x, h, w - 34, 44, MONO(34), AMBER, 'right'); }).at(-41.3, el(s));
+    this.deep = far < S.LZ && railFrac(far) - railFrac(s) > 0.06; const t = `stopping point at ${gev(g.fall.energy)}`; if (this.deep) this.reach.draw(t, (x, w) => { put(x, t, w - 8, 42, MONO(24), YOU, 'right'); x.fillStyle = YOU; x.fillRect(w - 4, 24, 4, 20); }).at(-42.7, el(far));
+  }
+  /** One message in the middle, one below: whichever the game is showing. */
+  #messages(g, dt, up, lit) {
+    const E = this.ui.e, pick = E.epi.innerHTML ? E.epi : E.say.innerHTML ? E.say : E.card.innerHTML ? E.card : null, L = pick ? words(pick) : [], cls = pick?.className ?? '', serif = pick === E.epi; if (L.length) this.say.draw(L.join('|') + cls, (x, w) => { let y = 80; L.forEach((t, i) => { const big = serif || i === 0, f = big ? SERIF(serif ? 66 : 82) : MONO(32), c = /^\+.*(paper|multi)/.test(t) || (cls.includes('gold') && big) ? AMBER : cls.includes('teal') && big ? TEAL : CREAM; x.font = f; for (const l of wrap((s) => x.measureText(s).width, t, w - 40)) { put(x, l, w / 2, y, f, c, 'center'); y += big ? 78 : 44; } }); });
+    const s = L.length && !out(pick) && !up; this.say.show(damp(this.say.o, s ? (serif && g.cosmos.on ? 1 : lit) : 0, s ? 12 : 8, dt)); if (serif !== this.low) { this.low = serif; this.say.at(serif ? -14 : 0, serif ? -20 : 4); }
+    const h = E.hint.textContent && g.playing ? 'lean to steer, or use a thumbstick' : '', f = h || E.fact.textContent; if (f) this.fact.draw(f, (x, w) => { x.font = MONO(34); wrap((s) => x.measureText(s).width, f, w - 60).forEach((l, i) => put(x, l, w / 2, 50 + i * 48, MONO(34), CREAM, 'center')); }); this.fact.show(damp(this.fact.o, f && !up && !out(E.fact) && (h || !s || !L[1]) ? lit : 0, 9, dt));
+    const p = this.ui.pop; if (p) { p.age += dt; p.kick *= Math.exp(-dt * 13); if (p.age > 0.7 || !g.playing) this.ui.pop = null; else if (p.d >= 0.1) { const t = `+${p.d < 1 ? `${p.d.toFixed(1)} GeV` : gev(p.d)}`, [n, unit] = t.split(' '); this.pop.draw(t, (x, w) => { x.font = SERIF(150, 500); const a = x.measureText(n).width; x.font = SERIF(70, 440); const b = x.measureText(unit).width, l = (w - a - b - 14) / 2; put(x, n, l, 150, SERIF(150, 500), TEAL); put(x, unit, l + a + 14, 150, SERIF(70, 440), TEAL); }); this.pop.at(0, 7); this.pop.m.scale.multiplyScalar(1 + p.kick * 0.25); } }
+    const q = this.ui.pop; this.pop.show(q && q.d >= 0.1 && !s ? 0.62 * (1 - sat((q.age - 0.5) / 0.2) ** 2) * lit : 0);
+  }
+  /** Names beside things, and words where something just happened. */
+  #names(g, dt, lit) {
+    const P = this.pins, ui = this.ui; let n = 0; const p = V(); ui.wordsL = ui.wordsL.filter((w) => { w.t += dt; if (w.t > 1.15) w.e.remove(); return w.t <= 1.15; });
+    if (g.playing && g.youT > 0) this.#pin(P[n++], p.copy(g.lead.pos), 'you', YOU, sat(g.youT * 2.5) * lit, 0.11);
+    for (const w of ui.wordsL.slice(-4)) { const k = w.t / 1.15; w.s = Math.max(w.s, g.viewS + 13); this.#pin(P[n++], p.set(w.x, w.y + k * 1.6, (g.viewS - w.s) * g.thin.x), w.e.textContent, w.e.className.includes('gold') ? AMBER : CREAM, sat((1 - k) * 3) * lit, 0.05); }
+    const T = g.state === 'birth' ? g.shape.tags : g.cosmos.on ? g.cosmos.tags : []; for (const t of T) { if (!t.on || n >= P.length) continue; p.copy(t.p); if (!t.cls && !t.w) p.applyMatrix4(g.shape.group.matrixWorld); this.#pin(P[n++], p, t.text, t.cls ? YOU : CREAM, lit); }
+    for (; n < P.length; n++) P[n].show(0);
+  }
+  /** Before and after: what to do, and how it went. */
+  #panel(g, up, dt) {
+    const ui = this.ui, r = up && g.over ? g.recall() : null, held = g.paused, page = r && !ui.e.exp.hidden ? ui.e.exp.querySelector('h2')?.textContent ?? '' : '', key = held ? 'paused' : r ? `r${r.run?.us}${r.s}${page}` : up ? `t${ui.meta?.d.tier}` : ''; if (!key) { this.panel.show(damp(this.panel.o, 0, 12, dt)); return; }
+    this.panel.draw(key, (x, w) => {
+      const mid = w / 2, say = (t, y, px = 34, c = LILAC) => put(x, t, mid, y, MONO(px), c, 'center');
+      if (held) { put(x, 'paused', mid, 330, SERIF(130, 360), CREAM, 'center'); return say('pull the trigger to carry on', 430); }
+      if (!r) { put(x, 'two', mid, 190, SERIF(140, 360), CREAM, 'center'); put(x, 'microseconds', mid, 310, SERIF(140, 360), CREAM, 'center'); say('Lean left or right to steer,', 420, 34, CREAM); say('or use a thumbstick.', 466, 34, CREAM); return say('Pull the trigger or pinch to fall.', 560, 34, YOU); }
+      put(x, r.lz ? 'LZ' : r.met ?? (r.stop ? 'stopped' : 'poof'), mid, 160, SERIF(140, 360), CREAM, 'center'); const T = r.run ?? r.trip, sum = r.tally.reduce((a, q) => a + q.n, 0), num = (v) => (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.round(v).toLocaleString('en'));
+      [['your clock', num(T.us), 'µs', YOU], ['Earth’s clock', num(T.lab), 'µs', CREAM], ...(r.known ? [['papers', `${sum}`, '', AMBER]] : [])].forEach(([l, v, un, c], i, A) => { const X = mid + (i - (A.length - 1) / 2) * 310; put(x, l, X, 270, MONO(30), LILAC, 'center'); x.font = SERIF(100); const a = x.measureText(v).width; put(x, v, X - (un ? 26 : 0), 370, SERIF(100), c, 'center'); if (un) put(x, un, X - 26 + a / 2 + 10, 370, MONO(28), c); });
+      say(r.s < S.GROUND ? `${altitudeKm(r.s).toFixed(1)} km up` : `${Math.round(depthM(r.s)).toLocaleString('en')} m down`, 450); if (page) say(`Take this off to read about ${page}.`, 530, 30, CREAM); say('Pull the trigger to fall again.', 620, 34, YOU);
+    }); this.panel.show(damp(this.panel.o, held || this.idleT > 0.4 ? 1 : 0, 8, dt));
+  }
+}

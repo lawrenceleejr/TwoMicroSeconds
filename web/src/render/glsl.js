@@ -22,11 +22,12 @@ export const U = {
   uUnder: { value: 0 },
   uSquash: { value: 1 },
   uPx: { value: 1 }, uH: { value: 760 },
+  uXr: { value: 0 }, // 1 in a headset: no screen patterns, which would differ between the eyes
 };
 
 export const COMMON = /* glsl */`
 #define PI 3.14159265
-uniform float uTime, uFogK, uLamp, uUnder, uSquash, uPx;
+uniform float uTime, uFogK, uLamp, uUnder, uSquash, uPx, uXr;
 uniform vec3 uUp, uFwd, uSun, uKey, uAmb, uShade, uFog, uLampPos;
 const vec3 INK=${c3(A.INK)}, PAPER=${c3(A.PAPER)}, CREAM=${c3(A.CREAM)}, CORAL=${c3(A.CORAL)}, TEAL=${c3(A.TEAL)},
   AMBER=${c3(A.AMBER)}, VIOLET=${c3(A.VIOLET)}, LILAC=${c3(A.LILAC)}, RAIN=${c3(A.RAIN)};
@@ -46,7 +47,7 @@ const LIGHT = /* glsl */`
 vec3 inkLight(vec3 base, vec3 n, vec3 v, vec3 wp, float gloss){
   float l = dot(n, uSun)*.5+.5;
   vec2 g = mat2(.866,.5,-.5,.866)*gl_FragCoord.xy/(4.2*uPx);
-  float dotp = (sin(g.x*PI)*sin(g.y*PI))*.5+.5;
+  float dotp = mix((sin(g.x*PI)*sin(g.y*PI))*.5+.5,.5,uXr);
   float edge = smoothstep(.36,.62,l);
   float k = smoothstep(.0,.42, edge - (1.-edge)*dotp*.5*step(.001,edge));
   float up = dot(n,uUp)*.5+.5;
