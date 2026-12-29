@@ -2,32 +2,45 @@
 // thud starts the next four bars and brings in another player. Miss, and the
 // same four bars come round again. Effects are tuned to the music, layered, and never identical twice.
 import { clamp, lerp } from '../core/math.js';
-import { hz, render, toRate } from './instruments.js';
+import { hz, render, single, toRate } from './instruments.js';
 import { BAR, FIGURE, HOME, HOMETUNE, RANK, SONG, STEP, degree } from './song.js';
 
 const TRIM = { music: 0.27, sound: 0.44 }; // headroom, so loud things can be loud
+const SR_ROOM = 66150; // a second and a half of room, where a long one costs too much
 const HISS = { rise: 0.3, fall: 0.4, wings: 0.6 }; // breath and air, well under the notes
+const DULL = [1100, 1700, 2600, 4000, 6500, 11000]; // how bright a note can be
+const LAST = { piano: 2.9, harp: 1.5, glass: 1.7 }; // after this you can't hear it any more
 const R = Math.random, vary = (k) => 1 + (R() - 0.5) * k;
 export class Audio {
-  constructor() { this.ctx = null; this.muted = false; this.vol = { music: 0.8, sound: 0.8 }; this.bank = {}; this.jobs = render(this.bank); this.sec = this.lift = 0; this.ch = SONG[0][1][0]; this.mel = 69; this.st = { speed: 0, under: 0, mode: 'fall', layer: 0, chain: 0, worry: 0, still: 1 }; }
+  constructor({ light = false } = {}) { this.light = light; this.max = light ? 44 : 90; this.thin = this.live = 0; this.ctx = null; this.muted = false; this.vol = { music: 0.8, sound: 0.8 }; this.bank = {}; this.jobs = render(this.bank); this.sec = this.lift = 0; this.ch = SONG[0][1][0]; this.mel = 69; this.st = { speed: 0, under: 0, mode: 'fall', layer: 0, chain: 0, worry: 0, still: 1 }; }
   /** Render instruments in the gaps between frames, before anyone presses play. */
   prepare() { const go = () => { const t = performance.now(); try { while (performance.now() - t < (this.early ? 14 : 7)) if (this.jobs.next().done) { if (this.early) this.build(this.early); return; } } catch { return; } setTimeout(go, this.early ? 0 : 9); }; if (typeof AudioBuffer !== 'undefined') setTimeout(go, 300); }
   start() {
     if (this.ctx || this.early) return this.resume(); const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     // Play alongside your podcast, don't stop it. Has to be said before the first sound.
     try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* not every browser lets a page ask */ }
-    const c = new C({ latencyHint: 'interactive' }); if (this.bank.done) this.build(c); else this.early = c; this.resume(); // pressed play first? the band walks on when it's ready
+    const c = this.#open(C); if (this.bank.done) this.build(c); else this.early = c; this.resume(); // pressed play first? the band walks on when it's ready
+  }
+  // A headset's processor is busy with two pictures: give it longer to answer.
+  #open(C = window.AudioContext || window.webkitAudioContext) { return new C({ latencyHint: this.light ? 0.06 : 'interactive' }); }
+  /** Is the sound keeping up? If it lags, the band thins out; if it has died, or
+   *  turned to nonsense that would never clear, it starts again where it was. */
+  #pulse(c) {
+    const now = performance.now(), w = (this.watch ??= { at: now, t: c.currentTime, dead: 0 }), ms = now - w.at; if (ms < 1000) return; const ran = (c.currentTime - w.t) * 1000 / ms; w.at = now; w.t = c.currentTime; if (ms > 2500 || this.asleep) { w.dead = 0; return; } // we were away, not the sound
+    if (c.state !== 'running') this.resume(); this.ear.getFloatTimeDomainData(this.heard ??= new Float32Array(this.ear.fftSize)); const bad = !this.heard.every(Number.isFinite); w.dead = ran < 0.05 ? w.dead + 1 : 0;
+    if ((bad || w.dead >= 3) && now - (this.born ?? -1e9) > 8000) { this.born = now; const old = this.ctx; this.ctx = null; try { this.build(this.#open()); this.resume(); } catch { this.ctx = old; return; } old.close?.()?.catch?.(() => {}); return; }
+    if (c.state === 'running' && ran >= 0.05 && ran < 0.97) this.thin = Math.min(3, this.thin + 1);
   }
   build(c) {
-    while (!this.jobs.next().done); this.ctx = c; this.early = null; const B = this.bank;
+    while (!this.jobs.next().done); const B = this.bank; this.ctx = c; this.early = null; if (this.light && !B.single) { B.single = true; for (const k of ['harp', 'glass']) for (const q of B[k]) q[1] = single(q[1]); } this.lanes = new Map(); this.set = new Map(); this.watch = null; this.live = 0; this.hushed = false; 
     const G = (v, ...to) => { const g = c.createGain(); g.gain.value = v; to.forEach((n) => g.connect(n)); return g; }, F = (type, f, q = 0.7, gain = 0) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = gain; return b; };
     // Desk: glue, warmth, ceiling.
-    const lim = c.createDynamicsCompressor(); Object.entries({ threshold: -4, knee: 2, ratio: 20, attack: 0.002, release: 0.12 }).forEach(([k, v]) => { lim[k].value = v; }); this.master = G(this.muted ? 0 : 1, c.destination); lim.connect(this.master);
-    const sat = c.createWaveShaper(), n = 2049, cv = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; cv[i] = Math.tanh(x * 1.35) / Math.tanh(1.35); } sat.curve = cv; sat.oversample = '2x'; sat.connect(lim);
+    const lim = c.createDynamicsCompressor(); Object.entries({ threshold: -4, knee: 2, ratio: 20, attack: 0.002, release: 0.12 }).forEach(([k, v]) => { lim[k].value = v; }); this.master = G(this.muted ? 0 : 1, c.destination); lim.connect(this.master); this.ear = c.createAnalyser(); this.ear.fftSize = 256; lim.connect(this.ear);
+    const sat = c.createWaveShaper(), n = 2049, cv = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; cv[i] = Math.tanh(x * 1.35) / Math.tanh(1.35); } sat.curve = cv; sat.oversample = this.light ? 'none' : '2x'; sat.connect(lim);
     const glue = c.createDynamicsCompressor(); Object.entries({ threshold: -20, knee: 14, ratio: 2.2, attack: 0.018, release: 0.26 }).forEach(([k, v]) => { glue[k].value = v; }); const airy = F('highshelf', 6000, 0.7, 4), low = F('highpass', 28); glue.connect(low).connect(airy).connect(sat); // Rock. Everything goes through it, 24 dB an octave; in the air it is wide open.
     this.rock = [F('lowpass', 20000, -5.3), F('lowpass', 20000, 2.3)]; this.rock[0].connect(this.rock[1]); this.loud = G(1, glue); this.rock[1].connect(this.loud); const mix = G(1.15, this.rock[0]);
     // One room for everything, so it all happens in the same place.
-    this.mv = G(this.vol.music * TRIM.music, mix); this.sv = G(this.vol.sound * TRIM.sound, mix); const room = c.createConvolver(); room.normalize = false; room.buffer = toRate(B.room, c.sampleRate); this.roomLp = F('lowpass', 7000); room.connect(F('highpass', 170)).connect(this.roomLp).connect(G(0.42, mix)); this.mSend = G(this.vol.music * TRIM.music, room); this.sSend = G(this.vol.sound * TRIM.sound, room);
+    this.mv = G(this.vol.music * TRIM.music, mix); this.sv = G(this.vol.sound * TRIM.sound, mix); const room = c.createConvolver(); room.normalize = false; room.buffer = toRate(this.light ? B.room.map((d) => d.slice(0, SR_ROOM).map((v, i) => v * Math.min(1, (SR_ROOM - i) / 9000))) : B.room, c.sampleRate); this.roomLp = F('lowpass', 7000); room.connect(F('highpass', 170)).connect(this.roomLp).connect(G(0.42, mix)); this.mSend = G(this.vol.music * TRIM.music, room); this.sSend = G(this.vol.sound * TRIM.sound, room);
     this.rise = G(1, this.mv); this.duckG = G(1, this.rise); this.lp = F('lowpass', 14000, 0.5); this.lp.connect(this.duckG);
     const bus = (v, wet, echo = 0) => { const g = G(v, this.lp); if (wet) g.connect(G(wet, this.mSend)); if (echo) g.connect(G(echo, this.echo)); return g; };
     const dl = c.createDelay(2), dr = c.createDelay(2), fb = G(0.36), dlp = F('lowpass', 2600), pl = c.createStereoPanner(), pr = c.createStereoPanner(); dl.delayTime.value = STEP * 3; dr.delayTime.value = STEP * 3; pl.pan.value = -0.7; pr.pan.value = 0.7; this.echo = G(1, dl); dl.connect(pl); dl.connect(dr); dr.connect(pr); dr.connect(dlp).connect(fb).connect(dl); const eo = G(0.5, this.lp, this.mSend); pl.connect(eo); pr.connect(eo);
@@ -35,7 +48,7 @@ export class Audio {
     this.fx = G(1, this.sv); this.fx.connect(G(0.30, this.sSend)); this.dry = G(1, this.sv); this.wet = G(0.8, this.sv); this.wet.connect(G(0.85, this.sSend));
     // Wind and ride: the same air through two mouths.
     const air = (f, q, to) => { const s = c.createBufferSource(); s.buffer = B.air; s.loop = true; const b = F('bandpass', f, q), g = G(0, to); s.connect(b).connect(g); s.start(); return { b, g }; }; this.w1 = air(260, 0.5, this.fx); this.w2 = air(1500, 0.9, this.fx);
-    this.hum = G(0, this.wet); const hf = (this.humF = F('lowpass', 700, 2)); hf.connect(this.hum); this.humO = [50, 57, 62, 69].map((m, i) => { const o = c.createOscillator(), p = c.createStereoPanner(); o.type = i % 2 ? 'triangle' : 'sawtooth'; o.frequency.value = hz(m); o.detune.value = i * 4 - 6; p.pan.value = (i - 1.5) * 0.5; o.connect(G(0.3, p)); p.connect(hf); o.start(); return o; });
+    this.hum = G(0); this.humOn = false; const hf = (this.humF = F('lowpass', 700, 2)); hf.connect(this.hum); this.humO = [50, 57, 62, 69].map((m, i) => { const o = c.createOscillator(), p = c.createStereoPanner(); o.type = i % 2 ? 'triangle' : 'sawtooth'; o.frequency.value = hz(m); o.detune.value = i * 4 - 6; p.pan.value = (i - 1.5) * 0.5; o.connect(G(0.3, p)); p.connect(hf); o.start(); return o; });
     this.next = c.currentTime + 0.1; this.i = 0; this.#tune();
   }
   /** Where we are in the beat, in sixteenths, or null with no clock running. */
@@ -52,46 +65,59 @@ export class Audio {
     this.lift = lift; this.sec = (this.sec + 1) % SONG.length; this.ch = SONG[this.sec][1][0]; this.i = 0; const c = this.ctx; if (!c) return; const now = c.currentTime + 0.004; if (this.next < now + 0.06) this.next = Math.max(this.next, now - 0.03);
     this.#tune(); const top = (this.mel = this.#land(this.mel)); this.key('piano', top, now, { v: 0.6, bus: this.wet }); this.key('glass', top + 12, now + 0.02, { v: 0.26, bus: this.wet }); const ch = this.ch, k = 0.3 + 0.03 * Math.min(lift, 8); this.key('piano', ch[0], now, { v: k + 0.12, bus: this.b.keys }); ch.slice(1).forEach((m, j) => this.key('piano', m, now + 0.006 * j, { v: k, bus: this.b.keys, pan: (j - 1.5) * 0.25 })); this.schedule(c.currentTime + 0.02);
   }
-  resume() { const c = this.ctx ?? this.early; if (c && c.state !== 'running') c.resume?.()?.catch?.(() => {}); }
-  suspend() { (this.ctx ?? this.early)?.suspend?.()?.catch?.(() => {}); }
+  resume() { this.asleep = false; const c = this.ctx ?? this.early; if (c && c.state !== 'running') c.resume?.()?.catch?.(() => {}); }
+  suspend() { this.asleep = true; (this.ctx ?? this.early)?.suspend?.()?.catch?.(() => {}); }
+  /** Turn a knob only if it has somewhere new to go: a moving knob makes its
+   *  part of the desk work several times harder. */
+  #turn(p, v, k) { const was = this.set.get(p); if (was !== undefined && Math.abs(v - was) <= 0.012 * Math.abs(was) + 1e-4) return; this.set.set(p, v); this.#to(p, v, k); }
   #to(p, v, k = 0.12) { p.setTargetAtTime(v, this.ctx.currentTime, k); }
   mute(v) { this.muted = v; if (this.ctx) this.#to(this.master.gain, v ? 0 : 1, 0.05); }
   volume(music, sound) { this.vol = { music, sound }; if (!this.ctx) return; for (const g of [this.mv, this.mSend]) this.#to(g.gain, music * TRIM.music, 0.04); for (const g of [this.sv, this.sSend]) this.#to(g.gain, sound * TRIM.sound, 0.04); }
   /** Nothing but the room. For the dark at the end. */
   hush(on) { if (!!this.hushed === on || !this.ctx) return; this.hushed = on; for (const g of [this.mv, this.mSend]) this.#to(g.gain, on ? 0 : this.vol.music * TRIM.music, on ? 0.35 : 0.2); }
-  mode(m) { if (this.st.mode === m) return; this.st.mode = m; this.i = 0; if (this.ctx) { this.next = Math.max(this.ctx.currentTime + 0.08, this.next); if (m === 'fall') this.#to(this.b.drums.gain, 0); } }
+  mode(m) { if (this.st.mode === m) return; this.st.mode = m; this.i = 0; if (this.ctx) { this.next = Math.max(this.ctx.currentTime + 0.08, this.next); if (m === 'fall') this.#turn(this.b.drums.gain, 0); } }
   /** The music steps back for a moment, so a hit has room. */
   duck(to, t, back) { const g = this.duckG.gain; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.012); g.setTargetAtTime(1, t + 0.09, back); }
 
   // ------------------------------------------------------------ playing ----
-  #out(bus, pan) { if (!pan) return bus; const p = this.ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); p.connect(bus); return p; }
+  /** Notes that are about as bright and about as far over share one filter and
+   *  one place in the room, instead of each bringing its own. */
+  #lane(bus, pan = 0, lp = 0) {
+    const n = Math.round(clamp(pan, -1, 1) * 3), b = lp && lp < 14000 ? DULL.reduce((a, f, i) => (Math.abs(Math.log(f / lp)) < Math.abs(Math.log(DULL[a] / lp)) ? i : a), 0) : -1; if (!n && b < 0) return bus;
+    let L = this.lanes.get(bus); if (!L) this.lanes.set(bus, L = new Map()); const id = n * 10 + b; let q = L.get(id); if (q) return q; const c = this.ctx; q = bus;
+    if (n) { const p = c.createStereoPanner(); p.pan.value = n / 3; p.connect(bus); q = p; } if (b >= 0) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = DULL[b]; f.connect(q); q = f; } L.set(id, q); return q;
+  }
+  /** Unplug it the moment it's done, rather than whenever someone sweeps up. */
+  #once(src, ...rest) { this.live++; const c = this.ctx; src.onended = () => { if (c === this.ctx) this.live--; src.disconnect(); for (const n of rest) n.disconnect(); }; }
   hit(name, t, { v = 0.5, rate = 1, bus = this.fx, pan = 0, lp = 0, hp = 0, d = 0 } = {}) { this.#play(this.bank[name], t, { v: v * (HISS[name] ?? 1), rate, bus, pan, lp, hp, d }); }
   #play(buf, t, { v, rate = 1, bus, pan = 0, lp = 0, hp = 0, d = 0, rel = 0.12 }) {
-    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.setValueAtTime(v, t); if (d) { g.gain.setValueAtTime(v, t + d); g.gain.setTargetAtTime(0, t + d, rel); } let n = s;
-    for (const [type, f] of [['lowpass', lp], ['highpass', hp]]) if (f) { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; n = n.connect(b); } n.connect(g).connect(this.#out(bus, pan)); s.start(t); if (d) s.stop(t + d + rel * 6);
+    if (this.live > this.max && v < 0.3) return; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), out = this.#lane(bus, pan, lp); s.buffer = buf; s.playbackRate.value = rate; g.gain.setValueAtTime(v, t); if (d) { g.gain.setValueAtTime(v, t + d); g.gain.setTargetAtTime(0, t + d, rel); }
+    if (hp) { const b = c.createBiquadFilter(); b.type = 'highpass'; b.frequency.value = hp; s.connect(b).connect(g); this.#once(s, b, g); } else { s.connect(g); this.#once(s, g); } g.connect(out); s.start(t); if (d) s.stop(t + d + rel * 6);
   }
   /** A key on one of the pitched instruments. Softer is also darker. */
-  key(inst, m, t, { v = 0.5, bus = this.fx, pan = 0, d = 0, rel = 0.2 } = {}) { let best = this.bank[inst][0]; for (const k of this.bank[inst]) if (Math.abs(k[0] - m) < Math.abs(best[0] - m)) best = k; this.#play(best[1], t, { v, rate: 2 ** ((m - best[0]) / 12), bus, pan, d, rel, lp: inst === 'glass' ? 0 : 900 + 9000 * v * v + hz(m) * 1.5 }); }
+  #near(inst, m) { let best = this.bank[inst][0]; for (const k of this.bank[inst]) if (Math.abs(k[0] - m) < Math.abs(best[0] - m)) best = k; return best; }
+  key(inst, m, t, { v = 0.5, bus = this.fx, pan = 0, d = 0, rel = 0.2 } = {}) { const best = this.#near(inst, m); if (!d) { d = LAST[inst] * (0.6 + 0.8 * Math.min(v, 0.5)); rel = 0.14; } this.#play(best[1], t, { v, rate: 2 ** ((m - best[0]) / 12), bus, pan, d, rel, lp: inst === 'glass' ? 0 : 900 + 9000 * v * v + hz(m) * 1.5 }); }
   osc(f, t, { type = 'sine', v = 0.2, a = 0.006, d = 0.4, to = 0, bus = this.fx, pan = 0, lp = 0 } = {}) {
-    const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setTargetAtTime(0, t + a, d / 3.2); let n = o; if (lp) { const b = c.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = lp; n = n.connect(b); } n.connect(g).connect(this.#out(bus, pan)); o.start(t); o.stop(t + a + d * 2);
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setTargetAtTime(0, t + a, d / 3.2); o.connect(g).connect(this.#lane(bus, pan, lp)); this.#once(o, g); o.start(t); o.stop(t + a + d * 2);
   }
   /** Strings: three players a note, none of them quite together. */
   strings(ch, t, len, v, bright) {
-    const c = this.ctx, lfo = [4.3, 5.2, 4.8].map((f) => { const l = c.createOscillator(), g = c.createGain(); l.frequency.value = f + R() * 0.5; g.gain.value = 3.5; l.connect(g); l.start(t); l.stop(t + len * 1.32); return g; }); ch.forEach((m, i) => { const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.setValueAtTime(bright * 0.55, t); f.frequency.linearRampToValueAtTime(bright, t + len * 0.55); f.frequency.linearRampToValueAtTime(bright * 0.6, t + len * 1.2); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + len * 0.32); g.gain.setValueAtTime(v, t + len * 0.8); g.gain.linearRampToValueAtTime(0, t + len * 1.3); f.connect(g).connect(this.b.pad);
-      for (let k = -1; k <= 1; k++) { const o = c.createOscillator(), p = c.createStereoPanner(), lg = lfo[k + 1]; o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = k * 7 + (R() - 0.5) * 4; lg.connect(o.detune); p.pan.value = clamp(k * 0.75 + (i - 1.5) * 0.12, -1, 1); o.connect(p).connect(f); o.start(t); o.stop(t + len * 1.32); } });
+    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain(), end = t + len * 1.32; f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.setValueAtTime(bright * 0.55, t); f.frequency.linearRampToValueAtTime(bright, t + len * 0.55); f.frequency.linearRampToValueAtTime(bright * 0.6, t + len * 1.2); try { f.frequency.automationRate = 'k-rate'; } catch { /* finer, then */ } g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + len * 0.32); g.gain.setValueAtTime(v, t + len * 0.8); g.gain.linearRampToValueAtTime(0, t + len * 1.3); f.connect(g).connect(this.b.pad);
+    ch.forEach((m, i) => { const s = c.createBufferSource(), b = this.#near('pad', m); s.buffer = b[1]; s.loop = true; s.playbackRate.value = 2 ** ((m - b[0] + (R() - 0.5) * 0.04) / 12); s.connect(f); s.start(t, R() * 2.5); s.stop(end); this.#once(s, ...(i ? [] : [f, g])); });
   }
   /** A single bowed line that leans into its notes. */
   bow(m, t, len, v) {
-    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), F = hz(m); f.type = 'lowpass'; f.Q.value = 0.8; f.frequency.setValueAtTime(F * 2, t); f.frequency.linearRampToValueAtTime(F * 4.5 + 500, t + len * 0.4); f.frequency.linearRampToValueAtTime(F * 2.2, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(0.22, len * 0.4)); g.gain.setTargetAtTime(0, t + len * 0.86, 0.13); l.frequency.value = 5.1; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(9, t + Math.min(0.9, len)); l.connect(lg);
-    for (const [k, q] of [[-4, -0.25], [5, 0.25]]) { const o = c.createOscillator(), p = c.createStereoPanner(); o.type = 'sawtooth'; o.frequency.setValueAtTime(F * 0.985, t); o.frequency.exponentialRampToValueAtTime(F, t + 0.07); o.detune.value = k; lg.connect(o.detune); p.pan.value = q; o.connect(p).connect(f); o.start(t); o.stop(t + len + 0.9); } f.connect(g).connect(this.b.lead); l.start(t); l.stop(t + len + 0.9);
+    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain(), F = hz(m), s = c.createBufferSource(), b = this.#near('solo', m); f.type = 'lowpass'; f.Q.value = 0.8; f.frequency.setValueAtTime(F * 2, t); f.frequency.linearRampToValueAtTime(F * 4.5 + 500, t + len * 0.4); f.frequency.linearRampToValueAtTime(F * 2.2, t + len); try { f.frequency.automationRate = 'k-rate'; } catch { /* finer, then */ } g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(0.22, len * 0.4)); g.gain.setTargetAtTime(0, t + len * 0.86, 0.13);
+    s.buffer = b[1]; s.playbackRate.value = 2 ** ((m - b[0]) / 12); s.connect(f).connect(g).connect(this.b.lead); this.#once(s, f, g); s.start(t); s.stop(t + len + 0.7);
   }
 
   // -------------------------------------------------------------- score ----
   /** Called every frame. */
   update({ speed = 0, under = 0, ride = 0, quiet = 0, worry = 0, layer = 0, chain = 0, still = 0, drag = 0, cue = null }) {
-    const c = this.ctx; if (!c) return; const s = this.st; Object.assign(s, { under, worry, layer, chain, still }); s.speed = lerp(s.speed, speed, 0.03); const z = this.#to.bind(this), home = s.mode === 'home';
-    z(this.lp.frequency, home ? 12000 : lerp(15000, 650, Math.max(quiet, drag * 0.75)), 0.09); z(this.roomLp.frequency, 7500); const u = home ? under * 0.6 : still ? 0 : under; for (const f of this.rock) z(f.frequency, 20000 * (620 / 20000) ** u, 0.14); z(this.loud.gain, 1 + 0.12 * u, 0.14); // buried: the top goes, the weight stays if (!home) z(this.b.drums.gain, still || !this.lift ? 0 : clamp(0.35 + this.lift * 0.08, 0, 0.95) * (1 - quiet), 0.05);
-    z(this.w1.g.gain, (0.015 + 0.11 * s.speed) * (1 - 0.8 * quiet) * (still ? 0.3 : 1)); z(this.w1.b.frequency, lerp(220, 700, s.speed) * (1 - 0.45 * under)); z(this.w2.g.gain, 0.035 * s.speed * s.speed * (1 - 0.8 * under) * (1 - quiet)); z(this.w2.b.frequency, 1200 + 2400 * s.speed); z(this.hum.gain, ride * 0.16, 0.09); z(this.humF.frequency, 420 + 1900 * ride, 0.25);
+    if (this.ctx) this.#pulse(this.ctx); const c = this.ctx; if (!c) return; const s = this.st; Object.assign(s, { under, worry, layer, chain, still }); s.speed = lerp(s.speed, speed, 0.03); const z = this.#turn.bind(this), home = s.mode === 'home';
+    z(this.lp.frequency, home ? 12000 : lerp(15000, 650, Math.max(quiet, drag * 0.75)), 0.09); z(this.roomLp.frequency, 7500); const u = home ? under * 0.6 : still ? 0 : under; for (const f of this.rock) z(f.frequency, 20000 * (620 / 20000) ** u, 0.14); z(this.loud.gain, 1 + 0.12 * u, 0.14); // buried: the top goes, the weight stays
+    if (!home) z(this.b.drums.gain, still || !this.lift ? 0 : clamp(0.35 + this.lift * 0.08, 0, 0.95) * (1 - quiet), 0.05);
+    z(this.w1.g.gain, (0.015 + 0.11 * s.speed) * (1 - 0.8 * quiet) * (still ? 0.3 : 1)); z(this.w1.b.frequency, lerp(220, 700, s.speed) * (1 - 0.45 * under)); z(this.w2.g.gain, 0.035 * s.speed * s.speed * (1 - 0.8 * under) * (1 - quiet)); z(this.w2.b.frequency, 1200 + 2400 * s.speed); if (ride && !this.humOn) { this.humOn = true; this.hum.connect(this.wet); } this.humT = ride ? 90 : (this.humT ?? 0) - 1; if (this.humOn && this.humT < 0) { this.humOn = false; this.hum.disconnect(); } z(this.hum.gain, ride * 0.16, 0.09); z(this.humF.frequency, 420 + 1900 * ride, 0.25);
     if (this.next < c.currentTime - 0.4) this.next = c.currentTime + 0.06; // the tab was asleep
     z(this.rise.gain, home || still ? 1 : 0.5 + 0.0625 * Math.min(this.lift, 8), 0.02);
     // Close to a thud the band waits for it, so the downbeat is yours or nobody's.
@@ -99,7 +125,7 @@ export class Audio {
   }
   schedule(until) { while (this.next < until) { this.st.mode === 'home' ? this.#home(this.i, this.next) : this.#sixteenth(this.i, this.next); this.i++; this.next += this.st.mode === 'home' ? STEP * 1.22 : STEP; } }
   #sixteenth(i, t0) {
-    const s = this.st, q = i % 16, bar = Math.floor(i / 16) % 4, [, CH, TUNE] = SONG[this.sec], ch = CH[bar], beat = q / 4, t = t0 + R() * 0.007 + (q % 2 ? 0.012 : 0), up = s.still ? 0 : this.lift, deep = !s.still && s.layer >= 5, L = deep ? 5 : Math.min(4, up >> 1), I = Math.min(up, 8) / 8, B = this.b, second = (this.sec + bar) % 2; if (s.still && i % 64 === 63) { this.sec = (this.sec + 1) % 4; this.i = -1; } // idling, it plays itself
+    const s = this.st, q = i % 16, bar = Math.floor(i / 16) % 4, [, CH, TUNE] = SONG[this.sec], ch = CH[bar], beat = q / 4, t = t0 + R() * 0.007 + (q % 2 ? 0.012 : 0), up = s.still ? 0 : Math.min(this.lift, [99, 11, 8, 5][this.thin]), deep = !s.still && s.layer >= 5, L = deep ? 5 : Math.min(4, up >> 1), I = Math.min(up, 8) / 8, B = this.b, second = (this.sec + bar) % 2; if (s.still && i % 64 === 63) { this.sec = (this.sec + 1) % 4; this.i = -1; } // idling, it plays itself
     if (q === 0) {
       this.ch = ch; if (up >= 14) this.strings(ch.slice(2).map((m) => m + 12), t0, BAR, 0.012, 3600);
       this.strings(deep ? ch.slice(1, 4).map((m) => m - 12) : ch.slice(1), t0, BAR, deep ? 0.055 : (s.still ? 0.026 : 0.014 + 0.004 * Math.min(up, 8)) * (1 + 0.6 * I), [1500, 1700, 2000, 2700, 2700, 900][L] * (1 + 0.5 * I)); this.osc(hz(ch[0]), t0, { v: 0.32, a: 0.05, d: 2.6, bus: B.bass }); this.osc(hz(ch[0] + 12), t0, { type: 'triangle', v: 0.09, a: 0.03, d: 1.8, bus: B.bass, lp: 420 });

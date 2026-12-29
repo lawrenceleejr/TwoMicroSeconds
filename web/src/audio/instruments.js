@@ -28,6 +28,16 @@ function harp(m) {
 }
 function glass(m) { const f = hz(m), b = blank(2.6); [[1, 1, 0.75], [2.756, 0.32, 0.34], [5.404, 0.12, 0.15], [8.93, 0.04, 0.06]].forEach(([k, a, t]) => { ring(b[0], f * k * 0.9993, a, t); ring(b[1], f * k * 1.0007, a, t); }); return finish(b, { a: 0.002, r: 0.4 }); }
 
+/** Bowed strings, `n` players a note. One cycle is worked out with nothing above
+ *  what a string gives, then read round and round, each player a little off. */
+function bowed(m, sec, players, { onset = 0, wide = true } = {}) {
+  const f = hz(m), T = 2048, w = new Float32Array(T + 1), top = Math.floor(9000 / f), b = blank(sec, wide ? 2 : 1); for (let k = 1; k <= top; k++) { const a = (k % 2 ? 2 : -2) * (wide ? 0.82 : 0.58) / (Math.PI * k); for (let i = 0; i <= T; i++) w[i] += a * Math.sin((TAU * k * i) / T); }
+  for (const [cents, lfo, depth, pan] of players) { let p = rnd() * T, q = rnd() * TAU; const th = (pan + 1) * Math.PI / 4, g = wide ? [Math.cos(th), Math.sin(th)] : [1], st = (f * T) / SR, dq = (TAU * lfo) / SR; let r = 1; for (let i = 0; i < b[0].length; i++) { if (i % 32 === 0) { const t = i / SR; r = st * 2 ** ((cents + depth * (onset ? Math.min(1, t / onset) : 1) * Math.sin(q) - (onset ? 26 * Math.exp(-t / 0.025) : 0)) / 1200); q += dq * 32; } p += r; if (p >= T) p -= T; const j = p | 0, v = w[j] + (w[j + 1] - w[j]) * (p - j); for (let c = 0; c < g.length; c++) b[c][i] += v * g[c]; } }
+  return b;
+}
+const LOOP = 0.25, pad = (m) => bowed(m, 3 + LOOP, [[-7, 4.4, 3.5, -0.75], [0, 5.3, 3.5, 0], [7, 4.9, 3.5, 0.75]]).map((d) => { const x = LOOP * SR, n = d.length - x; for (let i = 0; i < x; i++) d[i] = d[i] * Math.sin((i / x) * Math.PI / 2) + d[n + i] * Math.cos((i / x) * Math.PI / 2); return d.slice(0, n); });
+const solo = (m) => bowed(m, 5.2, [[-4, 5.1, 9, 0], [5, 5.1, 9, 0]], { onset: 0.9, wide: false });
+
 const sweep = (o, f0, f1, k, tau, amp = 1) => { let p = 0; for (let i = 0; i < o.length; i++) { const t = i / SR; p += (TAU * (f1 + (f0 - f1) * Math.exp(-t * k))) / SR; o[i] += Math.sin(p) * amp * Math.exp(-t / tau); } };
 const hiss = (o, lo, hi, tau, amp, a = 0) => { let l = 0, h = 0; for (let i = 0; i < o.length; i++) { l += (noise() - l) * hi; h += (l - h) * lo; const t = i / SR; o[i] += (l - h) * amp * Math.exp(-t / tau) * (a ? Math.min(1, t / a) : 1); } };
 const mono = (sec, f, o) => { const b = blank(sec, 1); f(b[0]); return finish(b, o); };
@@ -52,8 +62,10 @@ export const RECIPES = {
   wings: () => wide(1.0, (o) => { for (let k = 0; k < 24; k++) { const at = Math.floor((k * 0.034 + rnd() * 0.02) * SR), a = Math.exp(-k * 0.09) * (0.5 + rnd() * 0.5), n = SR * 0.035; let l = 0, h = 0; for (let i = 0; i < n && at + i < o.length; i++) { l += (noise() - l) * 0.25; h += (l - h) * 0.05; o[at + i] += (l - h) * a * Math.sin((Math.PI * i) / n) ** 2; } } }),
   shutter: () => mono(0.22, (o) => { for (const [at, a] of [[0, 1], [0.075, 0.7]]) { const s = Math.floor(at * SR); for (let i = 0; i < SR * 0.03; i++) o[s + i] += noise() * a * Math.exp(-i / (SR * 0.004)); ring(o, 2100, a * 0.3, 0.006, 0, s); } }, { a: 0.0003 }),
 };
-export const KEYS = { piano: [piano, [36, 42, 48, 54, 60, 66, 72, 78, 84, 90]], harp: [harp, [50, 56, 62, 68, 74, 80, 86]], glass: [glass, [72, 84, 96]] };
+export const KEYS = { piano: [piano, [36, 42, 48, 54, 60, 66, 72, 78, 84, 90]], harp: [harp, [50, 56, 62, 68, 74, 80, 86]], glass: [glass, [72, 84, 96]], pad: [pad, [45, 51, 57, 63, 69, 75, 81]], solo: [solo, [44, 50, 56, 62, 68, 74, 80, 86]] };
 
+/** One channel instead of two, about as loud: half the work to play. */
+export const single = (b) => { if (b.numberOfChannels < 2) return b; const a = new AudioBuffer({ length: b.length, numberOfChannels: 1, sampleRate: b.sampleRate }), o = a.getChannelData(0), l = b.getChannelData(0), r = b.getChannelData(1); for (let i = 0; i < o.length; i++) o[i] = (l[i] + r[i]) * 0.58; return a; };
 const toBuffer = (b) => { const a = new AudioBuffer({ length: b[0].length, numberOfChannels: b.length, sampleRate: SR }); b.forEach((d, i) => a.copyToChannel(d, i)); return a; };
 /** Convolvers insist on the context's own rate; everything else converts. */
 export function toRate(b, sr) { const k = SR / sr, n = Math.floor(b[0].length / k), a = new AudioBuffer({ length: n, numberOfChannels: b.length, sampleRate: sr }); b.forEach((d, c) => { const o = a.getChannelData(c), g = Math.sqrt(k); for (let i = 0; i < n; i++) { const p = i * k, j = Math.floor(p), q = p - j; o[i] = g * (d[j] * (1 - q) + (d[j + 1] ?? 0) * q); } }); return a; }

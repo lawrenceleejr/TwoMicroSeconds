@@ -14,10 +14,10 @@ const q = new URLSearchParams(location.search), canvas = document.getElementById
 let store = null, vr = null; try { store = window.localStorage; } catch { /* sandboxed */ }
 const meta = new Meta(test ? null : store); if (!store?.getItem?.('two-microseconds-v2') && matchMedia('(prefers-reduced-motion: reduce)').matches) meta.d.calm = true;
 // A headset wants to know at birth that this will be drawn in it.
-const own = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent) && canvas.getContext('webgl2', { alpha: true, depth: false, stencil: false, antialias: false, premultipliedAlpha: true, powerPreference: 'high-performance', xrCompatible: true });
+const headsetLike = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent), own = headsetLike && canvas.getContext('webgl2', { alpha: true, depth: false, stencil: false, antialias: false, premultipliedAlpha: true, powerPreference: 'high-performance', xrCompatible: true });
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, ...(own && { context: own }), antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); } catch { document.getElementById('ui').innerHTML = '<p style="position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center">needs WebGL 2</p>'; throw new Error('no webgl'); }
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.setPixelRatio(1);
-const ui = new UI(), audio = new Audio(), input = new Input(canvas), game = new Game({ renderer, ui, audio, input, meta }); audio.mute(meta.d.muted); audio.volume(meta.d.music, meta.d.sound); audio.prepare(); game.paused = false;
+const ui = new UI(), audio = new Audio({ light: headsetLike }), input = new Input(canvas), game = new Game({ renderer, ui, audio, input, meta }); audio.mute(meta.d.muted); audio.volume(meta.d.music, meta.d.sound); audio.prepare(); game.paused = false;
 const race = new Race({ game, ui, audio, begin: (duel) => { setPause(false); ui.shopClosed(); game.begin(duel); } }); game.onDuel = () => race.finish();
 
 // ---- size and quality: hold the frame rate, spend what is left on pixels
@@ -57,7 +57,8 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTime
 vr = new VR({ renderer, game, ui, audio, input, on: {
   tick: (dt) => { if (game.paused) { ui.vr.hudFrame(game, dt); audio.update({ quiet: 1 }); } else game.update(dt); },
   press: () => { audio.resume(); if (!game.paused && (game.state === 'title' || game.over)) act.start(); else if (game.paused) setPause(false); else game.skip(); },
-  pause: (v) => { if (v && !(game.playing || game.state === 'birth')) return; setPause(v ?? !game.paused); }, end: () => { game.dir.calm = meta.d.calm; resize(); game.paused = false; game.update(1e-4); setPause(true); last = 0; },
+  pause: (v) => { if (v && !(game.playing || game.state === 'birth')) return; setPause(v ?? !game.paused); }, again: act.start, home: act.home, save: () => meta.save(),
+  volume: (k, v) => { if (meta.d.muted) mute(); meta.d[k] = v; audio.volume(meta.d.music, meta.d.sound); ui.opts(meta.d); }, origin: (i) => { const r = meta.choose(i); audio.play(r === 'new' ? 'buy' : r === 'deny' ? 'deny' : 'ui'); }, end: () => { game.dir.calm = meta.d.calm; resize(); game.paused = false; game.update(1e-4); setPause(true); last = 0; },
   fail: (why) => { act.home(); const p = document.getElementById('vr-why'); p.textContent = `VR stopped: ${why}`; p.hidden = false; },
 } });
 { const b = document.getElementById('b-vr'), look = () => VR.possible().then((v) => { b.hidden = !v; }); look(); navigator.xr?.addEventListener?.('devicechange', look); b.addEventListener('click', () => { audio.start(); const p = document.getElementById('vr-why'); p.hidden = true; vr.enter().catch((e) => { p.textContent = `VR didn’t start: ${e.message}`; p.hidden = false; }); }); }
