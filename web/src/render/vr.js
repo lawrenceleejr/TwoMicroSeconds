@@ -42,7 +42,7 @@ export class VR {
     if (this.live || this.asking) return false; this.asking = true; this.kind = mode.toUpperCase(); let s = null;
     try {
       s = await navigator.xr.requestSession(`immersive-${mode}`, { optionalFeatures: ['local-floor', 'hand-tracking'] }); const gl = this.renderer.getContext(); if (!gl.getContextAttributes()?.xrCompatible) await gl.makeXRCompatible?.();
-      const layer = this.layer = new XRWebGLLayer(s, gl, { antialias: false, depth: false, stencil: false }); if ('fixedFoveation' in layer) layer.fixedFoveation = 0.5; // a Quest 3 has drawn with exactly these; it refused a bigger layer with no foveation
+      const layer = this.layer = new XRWebGLLayer(s, gl, { antialias: false, depth: false, stencil: false }); if ('fixedFoveation' in layer) layer.fixedFoveation = 0.5; // the plain settings, which are known to have drawn on a Quest 3
       s.updateRenderState({ baseLayer: layer, depthNear: 0.2, depthFar: 6000 }); this.ref = await s.requestReferenceSpace('local'); this.s = s; this.#open(); this.ref.addEventListener?.('reset', () => { this.zero = null; });
       s.addEventListener('end', () => this.#close()); s.addEventListener('selectstart', (e) => { this.point.use(e.inputSource); this.held = this.last; this.swallow = false; }); s.addEventListener('selectend', () => { this.held = null; if (this.slid) { this.slid = false; this.on.save(); } }); s.addEventListener('select', () => this.#press()); s.addEventListener('visibilitychange', () => { if (s.visibilityState === 'hidden' || s.visibilityState === 'visible-blurred') this.on.pause(true); });
       // Ask for frames first. The headset only confirms a new rate once they
@@ -55,7 +55,7 @@ export class VR {
   leave() { this.s?.end?.()?.catch?.(() => {}); }
 
   #open() {
-    const g = this.game, r = this.renderer, L = this.layer; this.live = true; this.last = 0; this.drawn = 0; this.why = null; this.fault = ''; this.trace = false; this.zero = null; this.rate = new Pace(); this.dark = 1; this.mode = null; this.seatX = 0; this.pressed = {}; this.held = null; this.slid = this.swallow = false; this.dim = 0; this.menu = new Menu((page) => this.#choices(page), () => this.#buzz(0.12, 12)); this.t = 0; this.idleT = 0;
+    const g = this.game, r = this.renderer, L = this.layer; this.live = true; this.last = 0; this.drawn = 0; this.why = null; this.fault = ''; this.trace = true; this.zero = null; this.rate = new Pace(); this.dark = 1; this.mode = null; this.seatX = 0; this.pressed = {}; this.held = null; this.slid = this.swallow = false; this.dim = 0; this.menu = new Menu((page) => this.#choices(page), () => this.#buzz(0.12, 12)); this.t = 0; this.idleT = 0;
     this.rt = new THREE.WebGLRenderTarget(L.framebufferWidth || r.domElement.width, L.framebufferHeight || r.domElement.height, { depthBuffer: false }); r.setRenderTargetFramebuffer(this.rt, L.framebuffer ?? null); this.rt.scissorTest = true;
     this.post = new Post(r, { samples: 2, depth: false, room: this.kind === 'AR' }); this.eye = new THREE.PerspectiveCamera(); this.eye.matrixAutoUpdate = this.eye.matrixWorldAutoUpdate = false; this.rig = new THREE.Matrix4(); this.head = new THREE.Matrix4();
     // The sky is the dearest thing here and the softest, so it is drawn smaller.
@@ -110,11 +110,12 @@ export class VR {
    *  and carry on. Only a lost context stops the show. */
   #look(draw) {
     const gl = this.renderer.getContext(), n = this.drawn; if (n > 4 && !this.trace) return draw(); if (gl.isContextLost()) throw new Error('the graphics were lost');
-    if (!this.trace) { draw(); const e = gl.getError(); if (e) { this.fault = `error ${e}`; this.trace = n < 60; while (gl.getError() && !gl.isContextLost()); } return; }
+    { const e = gl.getError(); if (e) { this.fault ||= `${e} between frames`; while (gl.getError() && !gl.isContextLost()); } } // not this frame's doing
+    if (!this.trace) { draw(); const e = gl.getError(); if (e) { this.fault ||= `error ${e}`; this.trace = true; while (gl.getError() && !gl.isContextLost()); } return; }
     this.trace = false; const undo = [], ext = gl.getExtension('WEBGL_multisampled_render_to_texture'); let found = '';
     for (const o of [gl, ext]) if (o) for (const k in o) { const f = o[k]; if (typeof f !== 'function' || k === 'getError' || k === 'isContextLost') continue; o[k] = (...a) => { const r = f.apply(o, a); if (!found) { const e = gl.getError(); if (e) found = `${e} from ${k}(${a.map((v) => (typeof v === 'number' ? v : v === null ? 'null' : typeof v)).join(' ').slice(0, 60)})`; } return r; }; undo.push(() => delete o[k]); }
     try { draw(); } finally { undo.forEach((f) => f()); } if (!found) return; this.fault = found; console.warn('graphics:', found);
-    if (/multisample|blitFramebuffer/i.test(found) && this.post.rt.samples) { this.post.dispose(); this.post = new Post(this.renderer, { samples: 0, depth: false, room: this.kind === 'AR' }); } // it won't smooth edges this way: do without
+    if (/multisample|blitFramebuffer|^\d+ from (draw(Arrays|Elements)|clear\()/i.test(found) && this.post.rt.samples) { this.post.dispose(); this.post = new Post(this.renderer, { samples: 0, depth: false, room: this.kind === 'AR' }); } // it won't smooth edges this way: do without
   }
 
   // ------------------------------------------------------------ the seat ----
@@ -132,7 +133,7 @@ export class VR {
   // ---------------------------------------------------------- both eyes ----
   #draw(pose) {
     const g = this.game, r = this.renderer, E = this.eye, u = this.post.u, w = g.post.u, m = new THREE.Matrix4(), q = this.fixed ?? this.rate.quality; g.snap = null;
-    for (const k of ['time', 'bloom', 'doppler', 'sat_', 'expo']) u[k].value = w[k].value; u.white.value = w.white.value * 0.35; const ar = this.kind === 'AR'; u.there.value = 1 - this.dark; u.fade.value = Math.max(Math.min(w.fade.value, 0.72), ar ? 0 : this.dark, this.dim * 0.62); // a blink is to black, or to the room u.paper.value = 0; for (const k of ['fringe', 'speed', 'glitch', 'dof', 'vig', 'bars', 'danger']) u[k].value = 0;
+    for (const k of ['time', 'bloom', 'doppler', 'sat_', 'expo']) u[k].value = w[k].value; u.white.value = w.white.value * 0.35; const ar = this.kind === 'AR'; u.there.value = 1 - this.dark; u.fade.value = Math.max(Math.min(w.fade.value, 0.72), ar ? 0 : this.dark, this.dim * 0.62); /* a blink is to black, or to the room */ u.paper.value = 0; for (const k of ['fringe', 'speed', 'glitch', 'dof', 'vig', 'bars', 'danger']) u[k].value = 0;
     this.head.makeRotationY(-this.zero.yaw).premultiply(this.rig); this.hud.matrix.copy(this.rig); this.hud.matrixWorldNeedsUpdate = true; this.back.visible = g.sky.mesh.visible; const z = this.zero.p;
     for (const v of pose.views) {
       const p = this.layer.getViewport(v); if (!p || !p.width) continue; const t = v.transform; E.projectionMatrix.fromArray(v.projectionMatrix); E.projectionMatrixInverse.copy(E.projectionMatrix).invert(); const P = E.projectionMatrix.elements; E.near = 0.2; E.far = 6000;
