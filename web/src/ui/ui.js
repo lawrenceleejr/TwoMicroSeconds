@@ -48,12 +48,6 @@ export class UI {
   title(meta) { this.meta = meta; this.#clear(); this.#show('title'); const t = meta.view(meta.d.tier); $('#b-origin').innerHTML = t.name; $('#b-origin').hidden = !meta.open; $('#b-last').hidden = !meta.d.last; this.how(); this.papers(meta.d.papers); this.e.papers.hidden = !meta.known; }
   how(touch = matchMedia('(pointer:coarse)').matches) { $('#how').textContent = touch ? 'hold ← → · tap to zap' : '← → · space to zap'; this.isTouch = touch; }
   birth(t) { this.#clear(); this.#show('hud'); this.e.hud.style.visibility = 'hidden'; this.#note('say', t.name, t.energy, 'org', 2.1); }
-  /** Before the first fall of all: where this is going to end up. */
-  prologue() {
-    this.#clear(); this.#show('hud'); this.e.hud.style.visibility = 'hidden'; const p = (t) => { this.e.epi.innerHTML = ''; const q = el('p', '', t); this.e.epi.append(q); return q; };
-    this.#after('pr0', 0.5, () => { const q = p('In June 2023, a tank of xenon<br>a mile underground<br>saw one small flash of light.'); this.#after('pr1', 2.4, () => this.e.epi.append(el('i', 'blip'))); this.#after('pr2', 4.6, () => q.classList.add('out')); });
-    this.#after('pr3', 6.1, () => { const q = p('Nobody has been able to work out<br>what made it.'); this.#after('pr4', 3.3, () => q.classList.add('out')); });
-  }
   /** What the collision made. It stays up into the first moments of play. */
   born(n) { this.#note('say', `${n} muons`, 'came out of it, and you’re one of them', '', 2.6); }
   /** Names pinned to things in the opening. Each one is just text beside its thing. */
@@ -170,12 +164,9 @@ export class UI {
   }
   /** A detector: what it is for, what it saw of you, what it has found. */
   explain(kind, g, end, won) {
-    const lab = EXPERIMENTS[kind], x = lab ?? LESSONS[kind] ?? ENCOUNTERS[kind] ?? ENDING[kind], life = g.life(), e = this.e.exp, left = el('div'), r = el('p', 'row'); e.classList.toggle('lesson', !lab); const say = (t) => (typeof t === 'function' ? t(life) : t), ask = end && x.ask && this.told !== g.log ? x.ask : null; e.classList.toggle('quizzing', !!ask);
+    const lab = EXPERIMENTS[kind], x = lab ?? LESSONS[kind] ?? ENCOUNTERS[kind] ?? ENDING[kind], life = g.life(), e = this.e.exp, left = el('div'), r = el('p', 'row'); e.classList.toggle('lesson', !lab); const say = (t) => (typeof t === 'function' ? t(life) : t);
     if (end) { this.ending = [kind, g, end, won]; this.#clear(); this.#show('exp'); } else this.#open('exp'); e.innerHTML = ''; e.classList.remove('award', 'awarded');
-    // A guess first. It costs nothing to be wrong.
-    if (ask) { left.append(badge(kind, false)); const q = el('div', 'ask'); ask.a.forEach((t, i) => { const b = this.#btn('guess', t, 'ln'); b.dataset.i = i; q.append(b); }); left.append(el('p', 'sub', lab ? x.name : 'before you go'), el('p', '', say(ask.q)), q); e.append(left); this.guessed = null; return; }
-    const mine = end && x.ask && this.guessed != null ? x.ask : null;
-    const slot = el('div', 'medal'); left.append(slot); left.append(el('h2', '', x.name), ...(x.where ? [el('p', 'sub', x.where)] : []), ...(mine ? [el('p', 'inv', this.guessed === mine.right ? `You said “${mine.a[this.guessed]}”, and you were right.` : `You said “${mine.a[this.guessed]}”, ${mine.miss}.`)] : []), ...x.text.map((t) => el('p', '', say(t)))); if (x.paper) { const p = el('p', 'cite'), a = el('a', '', x.paper[0]); a.href = x.paper[1]; a.target = '_blank'; a.rel = 'noopener'; p.append(a); left.append(p); } if (won && !ENDING[kind] && kind !== 'lz') left.append(el('p', 'inv', 'Now that you know about it, you’ll fly straight through next time.'));
+    const slot = el('div', 'medal'); left.append(slot); left.append(el('h2', '', x.name), ...(x.where ? [el('p', 'sub', x.where)] : []), ...x.text.map((t) => el('p', '', say(t)))); if (x.paper) { const p = el('p', 'cite'), a = el('a', '', x.paper[0]); a.href = x.paper[1]; a.target = '_blank'; a.rel = 'noopener'; p.append(a); left.append(p); } if (won && !ENDING[kind] && kind !== 'lz') left.append(el('p', 'inv', 'Now that you know about it, you’ll fly straight through next time.'));
     if (end) r.append(this.#btn('again', 'again', 'go'), this.#btn('run', 'this run', 'ln'), this.#btn('physics', 'physics', 'ln'), this.#btn('home', 'title', 'ln')); else r.append(this.#btn('back', 'back', 'go')); if (end && g.meta.known) left.append(this.#tally(g.tally, g.meta.open)); left.append(r); const side = el('div', 'side'); side.append(drawing(kind, life)); if (end && kind !== 'flash' && g.meta.d.lives.length) side.append(lifetimes(g.meta.d.lives, g.log.map((q) => q.us), mean(g.meta.d.lives))); e.append(left, side); e.scrollTop = 0;
     // Whatever you just earned gets its moment before the page does.
     const won_ = end && g.earned.length ? [...g.earned.filter((k) => k !== kind), kind] : null; if (end) g.earned = []; if (won_) e.classList.add('award');
@@ -185,7 +176,6 @@ export class UI {
     e.querySelector('.won')?.remove(); if (what === 'show') { const all = { ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS, ...ENDING }, p = el('p', `won${i ? ' next' : ''}`, all[k].name); p.setAttribute('role', 'status'); e.append(p); g.sfx('badge', { i }); }
     else if (what === 'fly') { e.classList.replace('award', 'awarded'); } else g.sfx('pinned');
   }
-  guess(i) { const [k, g, end, won] = this.ending; this.told = g.log; this.explain(k, g, end, won, this.guessed = i); }
   /** Every page of a race. The code is the only thing on it that shouts. */
   race(r) {
     if (r.phase === 'run') return; const e = this.e.race, end = r.phase === 'result'; if (end && e.hidden) { this.#clear(); this.#show('race'); } else if (e.hidden) this.#open('race');

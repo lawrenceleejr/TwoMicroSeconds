@@ -64,11 +64,13 @@ export function shotList(d) {
   // follow it down; then keep tilting until you are looking along it, from
   // behind. phi is the angle above the fall: a quarter turn is side-on.
   d.add('birth', (o, g) => {
-    const t = g.t, far = lerp(74, 45, smooth(0, BIRTH.FIRST + 0.3, t)) * lerp(1, 0.84, sat(g.aspect - 0.5)), a = smooth(0, 1.9, t), b = smooth(BIRTH.HIT, BIRTH.FIRST + 0.3, t), c = smooth(BIRTH.TURN, BIRTH.END, t), END = -0.0765;
-    const phi = lerp(a * (Math.PI / 2 - 0.70 * smooth(0.9, BIRTH.FIRST - 0.3, t)), END, c), dist = lerp(lerp(6, far, a), 9.4, c), y = lerp(lerp(0.5, 0, a), 2.28, c), z = lerp(lerp(-1, g.shape.z0 + lerp(11, 3, b), a), 0, c), sin = Math.sin(phi), cos = Math.cos(phi);
+    const t = g.t, far = lerp(74, 45, smooth(0, BIRTH.FIRST + 0.3, t)) * lerp(1, 0.84, sat(g.aspect - 0.5)), a = smooth(0, 1.9, t), b = smooth(BIRTH.HIT, BIRTH.FIRST + 0.3, t), k = sat((t - BIRTH.HIT - 0.2) / 1), c = smooth(BIRTH.TURN, BIRTH.END, t), END = -0.0765;
+    const phi = lerp(a * (Math.PI / 2 - 0.70 * smooth(0.9, BIRTH.FIRST - 0.3, t)), END, c), dist = lerp(lerp(6, far, a), 9.4, c), y = lerp(lerp(0.5, 0, a), 2.28, c), 
+      // Let them run on ahead for a moment, then go with them at their speed.
+      go = BIRTH.DRIFT * (k ** 3 - k ** 4 / 2 + Math.max(0, Math.min(t, BIRTH.TURN) - BIRTH.HIT - 1.2)), z = lerp(lerp(-1, g.shape.z0 + 6 - go, a), 0, c), sin = Math.sin(phi), cos = Math.cos(phi);
     // It goes round the shower while it grows, so you see all sides of it, then comes in behind you.
     const w = lerp(0.75, -0.75, smooth(0.5, BIRTH.TURN + 0.5, t)) * a * (1 - c), sw = Math.sin(w), cw = Math.cos(w), at = (r, h) => [r * sw, y - r * cw, z + h];
-    o.p.set(...at(sin * dist, cos * dist)); o.t.set(...at(-sin * 18, -cos * 18)); o.up.set(-cos * sw, cos * cw, sin); g.shape.u.uD.value = dist; o.fov = lerp(lerp(50, 58, b), 55, c); o.roll = lerp(-0.05, 0.03, smooth(0, BIRTH.TURN, t)) * a * (1 - c); o.focus = 70; o.dof = 0;
+    o.p.set(...at(sin * dist, cos * dist)); o.t.set(...at(-sin * 18, -cos * 18)); o.up.set(-cos * sw, cos * cw, sin); g.shape.u.uD.value = dist; g.side = z + 45 * (1 - c); o.fov = lerp(lerp(50, 58, b), 55, c); o.roll = lerp(-0.05, 0.03, smooth(0, BIRTH.TURN, t)) * a * (1 - c); o.focus = 70; o.dof = 0;
   });
   d.add('chase', (o, g, t, dt) => {
     const m = g.lead.pos, sp = g.speedF, un = g.under;

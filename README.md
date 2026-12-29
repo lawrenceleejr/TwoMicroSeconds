@@ -84,7 +84,7 @@ the same tune twice in a row, and in the rock everything goes muffled.
 Your first five runs each end with a lesson: what a muon is, cosmic rays, time
 dilation, length contraction, muon tomography. The first four have different
 skies (a calm one, one to ride, one to dodge, one with a crowd) and are tuned to
-end before the first detector. Some lessons ask you to guess first. Origins open
+end before the first detector. Origins open
 once they're done. Pausing shows your gamma factor.
 
 The first time you hit a satellite, a storm or an airplane, the run stops there

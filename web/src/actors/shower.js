@@ -4,18 +4,20 @@
 //
 // It is laid out here falling down the page (-y). In the world the group lies
 // along the fall (-z), so nothing ever turns: the camera watches from the side,
-// where the fall reads as down, and then tilts to look along it.
+// where the fall reads as down, and then tilts to look along it. Each muon is on
+// one straight line from the collision to its seat beside you, and never slows.
 import * as THREE from 'three';
 import { COMMON, U, lin } from '../render/glsl.js';
 import { ease, lerp, rng, sat, smooth } from '../core/math.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-/** Seconds: contact, the first muon, the turn into the chase, and play. */
-export const BIRTH = { HIT: 1.95, FIRST: 3.2, EACH: 0.17, TURN: 4.35, END: 6.05, DRIFT: 5 };
+/** Seconds: contact, the first muon, the turn into the chase, and play. DRIFT is
+ *  how fast everything goes, from the proton to the muons. */
+export const BIRTH = { HIT: 1.95, FIRST: 2.95, EACH: 0.12, TURN: 3.9, END: 5.4, DRIFT: 36 };
 const HIT = V(0, 15, 0), FROM = V(-21, 50, 8), R = 3.3, MAX = 720;
 const PION = lin('#c3b0ff'), LIGHT = lin('#7f9dff'), GHOST = lin('#8f86b8'), PROTON = lin('#fff0cf'), GOLD = lin('#ffc06a'), KIN = lin('#aaa6d8');
-// Where each muon starts: you in the middle, the others in the order of their seats.
-const SPOTS = [[0, -10.5, 0], [-4.6, -8, 6], [4.8, -9, -7], [-8.6, -10.5, -4], [8.8, -11.5, 5], [2.6, -5, -9]];
+// How far behind you each muon starts, in the order of their seats.
+const BACK = [0, 6, 10, 15, 3, 18];
 
 const ball = () => new THREE.ShaderMaterial({ uniforms: U,
   vertexShader: `${COMMON} varying vec3 n,w,c; void main(){ c=instanceColor; n=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal); vec4 W=modelMatrix*instanceMatrix*vec4(position,1.); w=W.xyz; gl_Position=projectionMatrix*viewMatrix*W; }`,
@@ -50,35 +52,39 @@ export class Shower {
   }
 
   /** `n` muons, and everything else a seed decides. */
-  begin(n, seed) {
+  begin(n, seed, seats, rate) {
     const r = rng(seed ^ 0x71c3a9), seg = []; this.t = 0; this.hit = false; this.n = n; this.group.visible = true; this.u.uK.value = 1;
     const put = (a, b, t, speed, c, w, dash = 0, stay = 0.4) => { const d = a.distanceTo(b) / speed; if (seg.length < MAX) seg.push([a, b, t, d, c, w, dash, stay]); return t + d; };
     const DOWN = V(0, -1, 0), go = (a, d, l) => a.clone().addScaledVector(d, l), fwd = (d, k) => d.clone().lerp(DOWN, k).normalize();
     // A direction `th` off this one, `az` of the way round it. Everything below is a cone, not a fan.
     const lean = (d, th, az) => { const u = Math.abs(d.x) < 0.8 ? V(1, 0, 0) : V(0, 0, 1), p = u.cross(d).normalize(), q = d.clone().cross(p); return d.clone().multiplyScalar(Math.cos(th)).addScaledVector(p, Math.sin(th) * Math.cos(az)).addScaledVector(q, Math.sin(th) * Math.sin(az)).normalize(); };
-    put(FROM, HIT, BIRTH.HIT * 0.42, FROM.distanceTo(HIT) / (BIRTH.HIT * 0.58), PROTON, 0.2, 0, 0.5);
+    put(FROM, HIT, BIRTH.HIT * 0.42, FROM.distanceTo(HIT) / (BIRTH.HIT * 0.58), PROTON, 0.2, 0, 0.5); const v = BIRTH.DRIFT; this.all = v * (BIRTH.TURN - BIRTH.HIT) + (v + rate) / 2 * (BIRTH.END - BIRTH.TURN);
     // Light and electrons: each one splits into two, thinner every time, and each pair in its own plane.
-    const light = (a, d, l, t, k) => { const b = go(a, d, l), e = put(a, b, t, 26, LIGHT, 0.075, 0, 0.3); if (k) { const az = r() * 6.283; light(b, lean(d, 0.12 + r() * 0.16, az), l * 0.72, e, k - 1); light(b, lean(d, 0.12 + r() * 0.16, az + Math.PI), l * 0.72, e, k - 1); } };
+    const light = (a, d, l, t, k) => { const b = go(a, d, l), e = put(a, b, t, 34, LIGHT, 0.075, 0, 0.3); if (k) { const az = r() * 6.283; light(b, lean(d, 0.12 + r() * 0.16, az), l * 0.72, e, k - 1); light(b, lean(d, 0.12 + r() * 0.16, az + Math.PI), l * 0.72, e, k - 1); } };
     // Hadrons: fly, hit more air, break up into more of the same, all the way round.
-    const hadron = (a, d, l, t, k) => { const b = go(a, d, l), e = put(a, b, t, 23, PION, 0.10 + 0.055 * k, 0, 0.42); if (!k) return; const m = k > 1 ? 4 : 2, az = r() * 6.283, on = fwd(d, 0.16); for (let i = 0; i < m; i++) hadron(b, lean(on, 0.30 + r() * 0.2, az + (i / m) * 6.283 + (r() - 0.5) * 0.7), l * (0.55 + r() * 0.3), e, k - 1); if (r() < 0.7) light(b, lean(on, r() * 0.35, r() * 6.283), 3 + r() * 1.5, e, 2); };
-    const turn = r() * 6.283; for (let i = 0; i < 11; i++) { const out = i > 3, th = out ? 0.86 + r() * 0.24 : 0.28 + r() * 0.18; hadron(HIT, lean(DOWN, th, turn + (out ? (i - 4) / 7 : i / 4 + 0.1) * 6.283 + (r() - 0.5) * 0.3), (out ? 6 : 8) + r() * 3, BIRTH.HIT, 2); }
+    const hadron = (a, d, l, t, k) => { const b = go(a, d, l), e = put(a, b, t, 31, PION, 0.10 + 0.055 * k, 0, 0.42); if (!k) return; const m = k > 1 ? 4 : 2, az = r() * 6.283, on = fwd(d, 0.16); for (let i = 0; i < m; i++) hadron(b, lean(on, 0.30 + r() * 0.2, az + (i / m) * 6.283 + (r() - 0.5) * 0.7), l * (0.55 + r() * 0.3), e, k - 1); if (r() < 0.7) light(b, lean(on, r() * 0.35, r() * 6.283), 3 + r() * 1.5, e, 2); };
+    const turn = r() * 6.283; for (let i = 0; i < 11; i++) { const out = i > 3, th = out ? 0.86 + r() * 0.24 : 0.28 + r() * 0.18; hadron(HIT, lean(DOWN, th, turn + (out ? (i - 4) / 7 : i / 4 + 0.1) * 6.283 + (r() - 0.5) * 0.3), (out ? 7 : 10) + r() * 4, BIRTH.HIT, 2); }
     for (let i = 0; i < 3; i++) light(HIT, lean(DOWN, 0.5, turn + 0.5 + i * 2.094), 6, BIRTH.HIT, 3);
     // The pions that matter. Each breaks into a muon and a neutrino. You go last.
     this.born = Array.from({ length: n }, (_, i) => {
-      const [x, y, z] = SPOTS[i], p = i ? V(x + (r() - 0.5) * 0.8, y + (r() - 0.5) * 1.6, z + (r() - 0.5) * 3) : V(x, y, 0), at = BIRTH.FIRST + BIRTH.EACH * (n - 1 - i), dir = p.clone().sub(HIT).normalize();
-      put(HIT, p, BIRTH.HIT, HIT.distanceTo(p) / (at - BIRTH.HIT), PION, 0.2, 0, 0.75); put(p, go(p, lean(dir, 0.5, r() * 6.283), 24), at, 30, GHOST, 0.07, 1, 0.8);
-      dir.x *= 0.3; dir.z *= 0.3; dir.normalize(); const run = (BIRTH.TURN - at) * BIRTH.DRIFT; put(p, p.clone().addScaledVector(dir, run), at, BIRTH.DRIFT, i ? KIN : GOLD, i ? 0.2 : 0.3, 0, 1);
-      return { p, at, dir, out: false, line: seg.length - 1 };
+      const seat = i ? seats[i - 1] : [0, 0, 0], b = { seat, back: BACK[i] }, at = BIRTH.FIRST + BIRTH.EACH * (n - 1 - i), p = this.#on(b, at, V()), dir = p.clone().sub(HIT).normalize();
+      put(HIT, p, at - HIT.distanceTo(p) / v, v, PION, 0.2, 0, 0.75); put(p, go(p, lean(dir, 0.5, r() * 6.283), 26), at, v, GHOST, 0.07, 1, 0.8);
+      put(p, go(p, dir, 0.1), at, 1000, i ? KIN : GOLD, i ? 0.2 : 0.3, 0, 1); // follow() keeps the end of this one on the muon
+      return Object.assign(b, { p, at, out: false, line: seg.length - 1 });
     });
     const [A, B, C, D] = this.at; seg.forEach(([a, b, t, d, c, w, dash, stay], i) => { A.setXYZW(i, a.x, a.y, a.z, t); B.setXYZW(i, b.x, b.y, b.z, d); C.setXYZW(i, c.r, c.g, c.b, w); D.setXYZW(i, dash, stay, 0, 0); }); this.at.forEach((a) => { a.needsUpdate = true; }); this.lines.geometry.instanceCount = seg.length; this.count = seg.length;
     this.fly = Array.from({ length: 17 }, () => { const a = r() * 6.28; return V(Math.cos(a) * (7 + r() * 12), -4 - r() * 18 + (r() < 0.25 ? 26 : 0), (r() - 0.3) * 16); });
-    this.tags = [{ text: 'proton', p: V(), on: false }, { text: 'air molecule', p: V(6.6, HIT.y - 0.6, 0), on: false }, { text: 'pions', p: V(9.5, 5.5, 0), on: false }, { text: 'you', cls: 'gold', p: V(), on: false }]; this.z0 = 0; this.group.position.set(0, 0, 0); this.z0 = -this.muon(0, BIRTH.TURN, V()).z; /* you are at the origin when the camera turns */ this.update(0, 0);
+    this.tags = [{ text: 'proton', p: V(), on: false }, { text: 'air molecule', p: V(6.6, HIT.y - 0.6, 0), on: false }, { text: 'pions', p: V(9.5, 5.5, 0), on: false }, { text: 'you', cls: 'gold', p: V(), on: false }]; this.z0 = v * (BIRTH.TURN - BIRTH.HIT) - HIT.y; /* you are at the origin when the camera turns */ this.update(0, 0);
   }
   end() { this.group.visible = false; this.tags = []; }
   /** From the page to the world, as it was before anything scrolled. */
   world(v) { return v.set(v.x, -v.z, v.y + this.z0); }
-  /** Where a muon is, `t` seconds in, while it drifts. */
-  muon(i, t, out) { const b = this.born[i]; return this.world(out.copy(b.p).addScaledVector(b.dir, (t - b.at) * BIRTH.DRIFT)); }
+  /** How far you have come from the collision, and how far along the turn is. */
+  #run(t) { const { TURN, END, HIT, DRIFT } = BIRTH, tr = END - TURN, q = sat((t - TURN) / tr), rate = 2 * (this.all - DRIFT * (TURN - HIT)) / tr - DRIFT; return [DRIFT * (Math.min(t, TURN) - HIT) + tr * (DRIFT * q + (rate - DRIFT) * q * q / 2), ease.inOut(q)]; }
+  /** On the page: one straight line, whose far end is that muon's seat. */
+  #on(b, t, out) { const [run, e] = this.#run(t), [x, y, z] = b.seat, far = run + lerp(-b.back, -z, e), k = far / (this.all - z); return out.set(x * k, HIT.y - far, -y * k); }
+  /** Where a muon is `t` seconds in, measured from where you are once you're the origin. */
+  muon(i, t, out) { const run = this.#run(t)[0], b = this.born[i]; return this.world(this.#on(b, t, out)).setZ(out.z + Math.max(0, run - BIRTH.DRIFT * (BIRTH.TURN - BIRTH.HIT))); }
 
   /** Keep a muon's track joined to it: one line, from the collision to you. */
   follow(i, at) { this.at[1].setXYZ(this.born[i].line, at.x, at.z - this.group.position.z, -at.y); this.at[1].needsUpdate = true; }

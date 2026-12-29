@@ -103,7 +103,7 @@ test('the first four skies are about different things, and nothing in them measu
 });
 test('every page has a drawing’s worth of words and no more, and never a string of clipped sentences', () => {
   const life = { us: 2.31, lab: 81, g: 35, stop: 7000 }, say = (t) => (typeof t === 'function' ? t(life) : t);
-  for (const [k, x] of Object.entries({ ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS, ...ENDING })) { const all = x.text.map(say).join(' '), s = all.split(/[.?!] /), w = all.split(' ').length; assert.ok(w <= 62, `${k}: ${w} words`); assert.ok(w / s.length >= 11, `${k}: ${(w / s.length).toFixed(1)} words a sentence`); assert.ok(!/undefined|NaN/.test(all)); if (x.ask) assert.ok(x.ask.a[x.ask.right] && x.ask.miss && say(x.ask.q)); }
+  for (const [k, x] of Object.entries({ ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS, ...ENDING })) { const all = x.text.map(say).join(' '), s = all.split(/[.?!] /), w = all.split(' ').length; assert.ok(w <= 62, `${k}: ${w} words`); assert.ok(w / s.length >= 11, `${k}: ${(w / s.length).toFixed(1)} words a sentence`); assert.ok(!/undefined|NaN/.test(all)); assert.ok(!x.ask, 'nobody is quizzed on what they have not been taught'); }
   assert.equal(COURSE.length, 5);
 });
 

@@ -65,16 +65,16 @@ export class Motes {
     const g = quad(), a = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) { const r = 2.4 + Math.pow(Math.random(), 0.7) * 34, t = Math.random() * 6.283; a.set([Math.cos(t) * r, Math.sin(t) * r * 0.8, Math.random(), Math.random()], i * 4); }
     g.setAttribute('i', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
-    this.u = { ...U, uS: { value: 0 }, uLen: { value: 0.1 }, uCol: { value: lin('#fff') }, uK: { value: 1 }, uX: { value: 0 } };
+    this.u = { ...U, uS: { value: 0 }, uLen: { value: 0.1 }, uCol: { value: lin('#fff') }, uK: { value: 1 }, uX: { value: 0 }, uZ: { value: 0 } };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, side: THREE.DoubleSide, uniforms: this.u,
-      vertexShader: /* glsl */`${COMMON} attribute vec4 i; uniform float uS,uLen,uX; varying vec2 v; varying float f;
-        void main(){ v=uv*2.-1.; float z=mod(i.z*170.+uS*(.75+.5*i.w),170.)-158.; vec3 c=vec3(i.x+uX,i.y+sin(uTime*.7+i.w*9.)*.3,z+position.y*uLen);
+      vertexShader: /* glsl */`${COMMON} attribute vec4 i; uniform float uS,uLen,uX,uZ; varying vec2 v; varying float f;
+        void main(){ v=uv*2.-1.; float z=mod(i.z*170.+uS*(.75+.5*i.w),170.)-158.; vec3 c=vec3(i.x+uX,i.y+sin(uTime*.7+i.w*9.)*.3,z+uZ+position.y*uLen);
           vec4 m=viewMatrix*vec4(c,1.); vec4 m2=viewMatrix*vec4(c+vec3(0.,0.,.5),1.); vec2 d=normalize((m2.xy/-m2.z)-(m.xy/-m.z)+1e-5); float w=.020+.028*i.w;
           m.xy+=vec2(d.y,-d.x)*position.x*w*(1.+.02*-m.z)*2.; gl_Position=projectionMatrix*m; f=smoothstep(158.,96.,-z)*smoothstep(1.,6.,-m.z); }`,
       fragmentShader: 'varying vec2 v; varying float f; uniform vec3 uCol; uniform float uK; void main(){ float a=max(0.,1.-v.x*v.x)*max(0.,1.-abs(v.y)); gl_FragColor=vec4(uCol*a*f*uK,0.); }',
     }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 2;
   }
-  update(s, rate, k, c, x) { const u = this.u; u.uS.value = s % 170000; u.uLen.value = lerp(0.12, 1, Math.min(1, rate / 60)) * Math.min(26, 0.15 + rate * 0.045); u.uK.value = k; u.uCol.value.copy(c); u.uX.value = x; }
+  update(s, rate, k, c, x, z = 0) { const u = this.u; u.uS.value = (s - z) % 170000; u.uZ.value = z; u.uLen.value = lerp(0.12, 1, Math.min(1, rate / 60)) * Math.min(26, 0.15 + rate * 0.045); u.uK.value = k; u.uCol.value.copy(c); u.uX.value = x; }
 }
