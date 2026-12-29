@@ -27,7 +27,7 @@ const curve = (to) => { let d = ''; for (let i = 0; i <= 40; i++) { const u = (t
 
 export class UI {
   constructor() {
-    this.medal = new Medal(); this.wait = {}; this.box = []; this.#shape(); this.t = {}; this.stack = []; this.wordsL = []; this.e = Object.fromEntries(['hud', 'us', 'lab', 'pack', 'alt', 'papers', 'speed', 'card', 'say', 'hint', 'notes', 'photo', 'epi', 'title', 'receipt', 'shop', 'pause', 'rule', 'list', 'fact', 'physics', 'exp', 'settings', 'you', 'ask', 'tags', 'race', 'foe', 'foeat', 'ruler', 'reach'].map((i) => [i, $('#' + i)]));
+    this.medal = new Medal(); this.wait = {}; this.box = []; this.#shape(); this.t = {}; this.stack = []; this.wordsL = []; this.e = Object.fromEntries(['hud', 'us', 'lab', 'pack', 'alt', 'papers', 'speed', 'card', 'say', 'hint', 'notes', 'photo', 'epi', 'title', 'receipt', 'shop', 'pause', 'rule', 'list', 'fact', 'physics', 'exp', 'settings', 'you', 'ask', 'tags', 'race', 'foe', 'foeat', 'ruler', 'reach', 'gain'].map((i) => [i, $('#' + i)]));
     $('#cv-all').setAttribute('d', curve(CMAX)); this.past = $('#cv-past'); this.dot = $('#cv-dot'); this.words = $('#words'); this.sb = $('#sp-b'); this.sd = $('#sp-d'); this.sl = $('#sp-t line'); this.sp = $('#sp-t path'); this.sc = $('#sp-t circle'); this.trace = []; this.digits = 4;
   }
   /** Scheduled on the game's clock, so captions pause when it does. */
@@ -54,7 +54,7 @@ export class UI {
   #tags(g) { const T = g.state === 'birth' ? g.shape.tags : g.cosmos.tags, e = this.e.tags; if (this.tagN !== T) { this.tagN = T; e.innerHTML = ''; T.forEach((t) => e.append(el('span', t.cls || '', t.text))); } T.forEach((t, i) => { const c = e.children[i]; c.classList.toggle('on', t.on); if (!t.on && !(t.p.x || t.p.y)) return; v3.copy(t.p); if (!t.cls && !t.w) v3.applyMatrix4(g.shape.group.matrixWorld); v3.project(g.cam); if (t.on) c.classList.toggle('on', v3.y < 0.94); const x = Math.min((v3.x * 0.5 + 0.5) * g.w, g.w - c.offsetWidth - 10); c.style.transform = `translate(${x.toFixed(1)}px,${((0.5 - v3.y * 0.5) * g.cssH).toFixed(1)}px) translateY(-50%)`; }); }
   #note(k, h, p, cls, sec) { this.boxT = 0; const e = this.e[k]; if (k === 'say' && !/det|org/.test(cls)) this.e.card.innerHTML = ''; e.className = cls || ''; e.innerHTML = ''; if (h) e.append(el(k === 'card' ? 'h2' : 'b', '', h)); if (p) e.append(el('p', '', p)); this.#after(k, sec, () => { e.classList.add('out'); this.#after(k, 0.6, () => { e.innerHTML = ''; e.className = ''; }); }); }
   say(h, p, cls) { this.#note('say', h, p, cls, 2.1); }
-  play(g) { this.bare = !!g.duel; this.e.hud.style.visibility = ''; this.#rule(); this.pack(g.pack.length, true); this.last = {}; this.digits = betaDigits(g.fall.gamma); this.usD = (g.fall.gamma > 3000 && !this.tall ? 4 : g.fall.gamma > 300 ? 3 : 2) + (this.roomy && (g.fall.gamma <= 3000 || g.fall.gamma > 8000) ? 1 : 0); this.labD = this.roomy ? 2 : 1; this.e.papers.hidden = !g.meta.known; this.trace = []; this.traceT = 0; this.ev = null; }
+  play(g) { this.bare = !!g.duel; this.e.hud.style.visibility = ''; this.#rule(); this.pack(g.pack.length, true); this.last = {}; this.digits = betaDigits(g.fall.gamma); this.usD = (g.fall.gamma > 3000 && !this.tall ? 4 : g.fall.gamma > 300 ? 3 : 2) + (this.roomy && (g.fall.gamma <= 3000 || g.fall.gamma > 8000) ? 1 : 0); this.labD = this.roomy ? 2 : 1; this.e.papers.hidden = !g.meta.known; this.trace = []; this.traceT = 0; this.ev = this.pop = null; this.speedD = undefined; this.e.gain.style.opacity = 0; }
   intro() { const T = this.isTouch, L = [[0.6, T ? 'hold ← →' : '← →'], [5.2, T ? 'tap to zap' : 'space to zap']]; L.forEach(([s, t], i) => this.#after('in' + i, s, () => this.hint(t, 4))); }
   hint(t, sec = 3) { const h = this.e.hint; h.innerHTML = ''; const p = el('p', '', t); h.append(p); this.#after('hint', sec, () => { p.classList.add('out'); this.#after('hint', 0.5, () => p.remove()); }); }
   fact(t, sec) { this.boxT = 0; const f = this.e.fact; f.innerHTML = ''; const p = el('p', '', t); f.append(p); this.#after('fact', sec, () => { p.classList.add('out'); this.#after('fact', 0.5, () => p.remove()); }); }
@@ -62,7 +62,7 @@ export class UI {
   pack(n, reset) { const p = this.e.pack; if (reset) p.innerHTML = ''; const live = [...p.children].filter((c) => !c.classList.contains('x')); for (let i = live.length; i < n; i++) p.append(el('s')); for (let i = n; i < live.length; i++) live[i].classList.add('x'); [...p.children].filter((c) => !c.classList.contains('x')).forEach((c, i) => c.classList.toggle('l', i === 0)); }
   handoff(us, n, deep) { this.#note('say', deep ? `it stopped ${whole(deep)} m down` : `it lived ${us.toFixed(us < 1 ? 2 : 1)} µs`, n > 1 ? `so now you’re the next one, with ${n - 1} more beside you` : 'so now you’re the next one, and the last', '', 2.4); }
   /** The last one. Every number says what it is. */
-  #quiet() { this.ev = null; this.wordsL.forEach((w) => w.e.remove()); this.wordsL = []; }
+  #quiet() { this.ev = this.pop = null; this.e.gain.style.opacity = 0; this.wordsL.forEach((w) => w.e.remove()); this.wordsL = []; }
   stopped(deep) { this.#quiet(); this.#note('say', 'stopped', `the dense ground took all your energy ${whole(Math.max(deep, 1))} m down`, '', 2.6); }
   lived(us, rest) { this.#quiet(); this.#note('say', rest ? 'you decayed' : `you lived ${us.toFixed(1)} µs`, rest ? `after sitting still for ${rest.toFixed(1)} µs` : unlucky(us) ? 'the average is 2.2 µs, but sometimes you’re just unlucky' : '', '', 2.4); }
   detected(q, brief, n, saw) { delete this.t.hint; delete this.t.fact; this.e.hint.innerHTML = this.e.fact.innerHTML = ''; this.#note('say', q.label, `<em>+${papers(n)}</em>${saw ? `<br><em>+${PAPERS.multi} multimessenger</em><br>${['two', 'three', 'four', 'five'][saw - 2]} kinds of detector saw you` : ''}${brief ? '' : `<br>${FACTS[q.kind]}`}`, 'det', brief ? (saw ? 4 : 3) : readTime(FACTS[q.kind])); }
@@ -79,7 +79,7 @@ export class UI {
   /** Where the messages are, so names in the world can keep off them. */
   #boxes(g, dt) { this.boxT = (this.boxT ?? 0) - dt; if (this.boxT > 0) return this.box; this.boxT = 0.2; this.box = ['say', 'fact', 'card', 'notes'].filter((k) => this.e[k].firstChild && !this.wait[k]).map((k) => { const r = this.e[k].getBoundingClientRect(); return { a: r.left, b: r.right, c: r.top, d: r.bottom, low: r.top > g.cssH * 0.45 }; }); return this.box; }
   #words(g, dt) {
-    if (!this.wordsL.length) return; const near = g.viewS + 13, H = g.cssH, box = this.#boxes(g, 0), left = (this.railX ??= this.e.rule.getBoundingClientRect().left) + this.gutter, put = [this.youAt, this.foeAt].filter(Boolean);
+    if (!this.wordsL.length) return; const near = g.viewS + 13, H = g.cssH, box = this.#boxes(g, 0), left = (this.railX ??= this.e.rule.getBoundingClientRect().left) + this.gutter, put = [this.youAt, this.foeAt, this.gainAt].filter(Boolean);
     this.wordsL = this.wordsL.filter((w) => { w.t += dt; if (w.t > 1.15) w.e.remove(); return w.t <= 1.15; });
     // Newest first: it gets the spot, and older ones move up out of its way.
     for (let i = this.wordsL.length - 1; i >= 0; i--) {
@@ -88,9 +88,24 @@ export class UI {
       w.e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%) scale(${p.toFixed(3)})`; w.e.style.opacity = fits ? sat((1 - k) * 3) * sat(w.t * 20) : 0;
     }
   }
+  /** What you just gained, large, for an instant. There is only ever one: the
+   *  next wipes it, and a string of ions or a ride counts up in place. */
+  #gained(d, why) {
+    const p = this.pop; if (!d) { if (p) p.age = 9; return; } if (p && p.why !== why && why === 'ions' && p.age < 0.5) return;
+    if (p && p.why === why && p.age < 0.4) { p.d += d; if (p.age > 0.04) p.kick = 0.35; p.age = Math.min(p.age, 0.08); } else this.pop = { d, why, age: 0, kick: 1, txt: '' };
+  }
+  #gain(g, dt) {
+    const p = this.pop, e = this.e.gain; this.gainAt = null; if (!p) return; const end = 0.62; p.age += dt; p.kick *= Math.exp(-dt * 13); if (p.age > end || !g.playing) { this.pop = null; e.style.opacity = 0; e.textContent = ''; return; }
+    if (p.d < 0.005) return; this.gainT = (this.gainT ?? 0) - dt; if (!p.txt || this.gainT <= 0) { this.gainT = 0.07; const [n, unit] = gev(p.d).split(' '), t = `+${n}<i>${unit}</i>`; if (t !== p.txt) { p.txt = t; e.innerHTML = t; p.w = e.offsetWidth; p.h = e.offsetHeight; } }
+    // Between the messages and you, as large as the gap allows.
+    const H = g.cssH, left = (this.railX ??= this.e.rule.getBoundingClientRect().left) + this.gutter; let lo = H * 0.2, hi = H * 0.56; if (this.youAt) hi = Math.min(hi, this.youAt.c - 4); for (const b of this.#boxes(g, 0)) if (b.low) hi = Math.min(hi, b.c - 8); else lo = Math.max(lo, b.d + 8); lo = Math.max(lo, this.speedD ??= this.e.speed.getBoundingClientRect().bottom + 8);
+    const k = Math.min(1, (g.w - left - 12) / (p.w * 1.06), (hi - lo) / (p.h * 0.8)), out = sat((p.age - (end - 0.2)) / 0.2); if (k < 0.3) { e.style.opacity = 0; return; }
+    const z = k * (1 + p.kick * 0.9 * (this.calm ??= matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1)), h = (p.w * k) / 2, X = Math.max(Math.min(g.w / 2, g.w - h - 10), left + h), Y = hi - p.h * k * 0.42;
+    e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%) rotate(${(-4 * p.kick * this.calm).toFixed(2)}deg) scale(${z.toFixed(3)})`; e.style.opacity = 1 - out * out; this.gainAt = { a: X - h - 6, b: X + h + 6, c: Y - p.h * k * 0.42, d: Y + p.h * k * 0.42 };
+  }
   /** A change of energy and what caused it. One cause at a time: its changes add
    *  up, and stray ions never get credited to something bigger. */
-  sped(d, why, bad) { const up = !bad, v = this.ev; if (!d && up) return; if (v && v.why === why && v.up === up) { v.d += d; v.t = 1.4; } else if (!v || why !== 'ions') this.ev = { d, why, up, t: 1.4 }; }
+  sped(d, why, bad) { this.#gained(bad ? 0 : d, why); const up = !bad, v = this.ev; if (!d && up) return; if (v && v.why === why && v.up === up) { v.d += d; v.t = 1.4; } else if (!v || why !== 'ions') this.ev = { d, why, up, t: 1.4 }; }
   /** v/c, always on screen while you exist, over a trace of the last few seconds. */
   #speed(g, dt) {
     const st = g.state, on = st === 'fall' || (st === 'birth' && g.beat >= 3) || st === 'decay' || st === 'rest' || (st === 'discover' && g.t < 5.2) || st === 'counted', e = this.e.speed; if (e.hidden === on) e.hidden = !on; if (!on) return;
@@ -105,7 +120,7 @@ export class UI {
   #you(g) { const e = this.e.you, k = g.playing ? sat(g.youT * 2.5) : 0; if (this.youK !== k) { this.youK = k; e.style.opacity = k; } if (!k) { this.youAt = null; return; } v3.copy(g.lead.pos); v3.y += 1.5; v3.project(g.cam); const x = Math.min(Math.max((v3.x * 0.5 + 0.5) * g.w, this.tall ? this.gutter + 44 : 26), g.w - 26); let y = (0.5 - v3.y * 0.5) * g.cssH; for (const b of this.#boxes(g, 0)) if (!b.low && x + 26 > b.a && x - 26 < b.b) y = Math.max(y, b.d + 56); this.youAt = { a: x - 26, b: x + 26, c: y - 54, d: y }; e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
   /** The other one: named where they are, and marked on the scale. */
   #foe(g) {
-    const e = this.e.foe, r = g.rival, z = g.foeZ, on = z != null && z < -2.5; if (e.hidden === on) e.hidden = !on; if (on) { v3.copy(g.foe.m.pos); v3.y += 1.3; v3.project(g.cam); const x = (v3.x * 0.5 + 0.5) * g.w, u = this.youAt; let y = (0.5 - v3.y * 0.5) * g.cssH; if (u && x + 32 > u.a && x - 32 < u.b && y > u.c && y - 32 < u.d) y = u.c - 2; for (const b of this.box) if (!b.low && x + 32 > b.a && x - 32 < b.b) y = Math.max(y, b.d + 36); this.foeAt = { a: x - 32, b: x + 32, c: y - 36, d: y - 6 }; e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } else this.foeAt = null;
+    const e = this.e.foe, r = g.rival, z = g.foeZ, on = z != null && z < -2.5; if (e.hidden === on) e.hidden = !on; if (on) { v3.copy(g.foe.m.pos); v3.y += 1.3; v3.project(g.cam); const x = (v3.x * 0.5 + 0.5) * g.w, u = this.youAt; let y = (0.5 - v3.y * 0.5) * g.cssH; if (u && x + 32 > u.a && x - 32 < u.b && y > u.c && y - 32 < u.d) y = u.c - 2; for (const b of this.box) if (!b.low && x + 32 > b.a && x - 32 < b.b) y = Math.max(y, b.d + 36); this.foeAt = { a: x - 32, b: x + 32, c: y - 36, d: y - 6 }; { const q = this.gainAt, f = this.foeAt; e.style.opacity = q && f.a < q.b && f.b > q.a && f.c < q.d && f.d > q.c ? 0 : 1; } e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } else this.foeAt = null;
     const a = this.e.foeat, s = g.playing && r ? r.at : null; if (a.hidden !== (s === null)) a.hidden = s === null; this.foeY = null; if (s === null) return; const apart = this.tall ? 26 : 15, y0 = railFrac(g.viewS) * this.H, y1 = railFrac(s) * this.H, y = Math.abs(y1 - y0) < apart ? y0 + apart * (s >= g.viewS ? 1 : -1) : y1, d = height(g.viewS) - height(s), t = `them<i>${gap(Math.abs(d))} ${d >= 0 ? 'ahead' : 'behind'}</i>`; if (this.last.foe !== t) { this.last.foe = t; a.innerHTML = t; }
     this.foeY = y; a.style.top = `calc(${this.ruleTop ??= this.e.rule.getBoundingClientRect().top}px + ${y.toFixed(1)}px)`; a.style.setProperty('--dy', `${(y1 - y).toFixed(1)}px`);
   }
@@ -113,7 +128,7 @@ export class UI {
   /** Upright, the scale has a column of its own and its labels keep to it. */
   #shape() { const q = (m) => matchMedia(m).matches; this.tall = q('(orientation:portrait)'); this.short = q('(max-height:470px)'); this.tight = this.tall || this.short; this.roomy = q('(orientation:landscape) and (min-width:1100px) and (min-height:560px)'); this.gutter = this.tall ? 72 : this.roomy ? 200 : 104; }
   frame(g, dt) {
-    this.#tick(dt); this.medal.update(dt); this.at = g.viewS; this.leadX = g.lead.pos.x; this.#boxes(g, dt); this.#you(g); this.#foe(g); this.#words(g, dt); this.#speed(g, dt); this.#tags(g); this.#ruler(g); if (!g.playing) return; const L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, lead = g.pack.find((p) => p.m === g.lead), us = lead ? lead.clock.age : 0;
+    this.#tick(dt); this.medal.update(dt); this.at = g.viewS; this.leadX = g.lead.pos.x; this.#boxes(g, dt); this.#you(g); this.#gain(g, dt); this.#foe(g); this.#words(g, dt); this.#speed(g, dt); this.#tags(g); this.#ruler(g); if (!g.playing) return; const L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, lead = g.pack.find((p) => p.m === g.lead), us = lead ? lead.clock.age : 0;
     set('us', us.toFixed(this.usD), (v) => { this.e.us.textContent = v; }); set('lab', (lead ? lead.clock.lab : 0).toFixed(this.labD), (v) => { this.e.lab.textContent = v; }); set('cx', cx(us).toFixed(1), () => { this.dot.setAttribute('cx', cx(us)); this.dot.setAttribute('cy', cy(us)); this.past.setAttribute('d', curve(Math.min(us, CMAX))); });
     const s = g.viewS, alt = s < S.GROUND ? altitudeKm(s) : 0, d = depthM(s); set('alt', s < S.GROUND ? `${alt < 12 ? alt.toFixed(1) : Math.round(alt)} km` : `−${whole(d)} m`, (v) => { this.e.alt.textContent = v; });
     this.e.alt.style.top = `calc(${this.e.rule.getBoundingClientRect ? (this.ruleTop ??= this.e.rule.getBoundingClientRect().top) : 0}px + ${(railFrac(s) * this.H).toFixed(1)}px)`;
@@ -122,7 +137,7 @@ export class UI {
     for (const m of this.marks) { const off = Math.abs(m.y - railFrac(s) * this.H) < 18 + big * 1.6 || (far < S.LZ && !shut && Math.abs(m.y - fy) < (this.tall ? 18 : 12) + big / 2) || (this.foeY != null && Math.abs(m.y - this.foeY) < (this.tall ? 20 : 14) + big); if (m.off !== off) { m.off = off; m.e.style.opacity = off ? 0 : ''; } }
     
   }
-  resized() { this.medal.fit(); this.#shape(); this.ruleTop = this.railX = undefined; if (!this.e.hud.hidden) this.#rule(); }
+  resized() { this.medal.fit(); this.#shape(); this.ruleTop = this.railX = this.speedD = undefined; if (!this.e.hud.hidden) this.#rule(); }
   polaroid(src, caption, g) { if (g.aspect < 0.85) { delete this.t.fact; this.e.fact.innerHTML = ''; } const c = document.createElement('canvas'), W = 340, H = 300, x = c.getContext('2d'); c.width = W; c.height = H; v3.copy(g.lead.pos).project(g.cam); const k = Math.min(src.width, src.height) * 0.92, sw = Math.min(k * (W / H), src.width), sh = (sw * H) / W, X = Math.min(Math.max((v3.x * 0.5 + 0.5) * src.width - sw / 2, 0), src.width - sw), Y = Math.min(Math.max((0.5 - v3.y * 0.5) * src.height - sh * 0.55, 0), src.height - sh); x.drawImage(src, X, Y, sw, sh, 0, 0, W, H); const f = this.e.photo; f.innerHTML = ''; f.append(c, el('figcaption', '', caption)); f.hidden = true; void f.offsetWidth; f.hidden = false; this.#after('photo', 3.2, () => { f.hidden = true; }); return { c, caption }; }
 
   epilogue(omg, r) {
