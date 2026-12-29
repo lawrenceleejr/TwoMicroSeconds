@@ -1,5 +1,7 @@
 # gone in two µs
 
+**[Play it here](https://lawrenceleejr.github.io/TwoMicroSeconds/)**
+
 *the (brief) life of a muon*
 
 ![Four muons fall past an aurora toward a dawn horizon](docs/img/aurora.jpg)
