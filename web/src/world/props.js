@@ -246,7 +246,7 @@ export class Jet extends Thing { // real: a gigantic jet, blue lightning that cl
   }
   idle(dt, g) { this.cd -= dt; if (this.cd < 0) { this.cd = 0.9 + Math.random() * 1.6; this.lit = Math.max(this.lit, 0.55); } this.lit = damp(this.lit, 0.10, this.used ? 1.3 : 3.6, dt); this.m.uniforms.k.value = this.lit * (0.8 + 0.2 * Math.sin(this.t * 60)); this.q.quaternion.copy(g.cam.quaternion); }
   touch(g) { this.zapped(g); }
-  zapped(g) { if (this.used) return; this.used = true; this.lit = 2.6; g.tasks.complete('jet'); g.reward(95, 'gigantic jet', this, { hit: 0.5 }); g.sky.flash = 0.5; }
+  zapped(g) { if (this.used) return; this.used = true; this.lit = 2.6; g.tasks.complete('jet'); g.reward(95, 'upward lightning', this, { hit: 0.5 }); g.sky.flash = 0.5; }
 }
 
 export class ShootingStar extends Thing {

@@ -22,7 +22,7 @@ export const FACTS = {
   radio: 'Cosmic-ray showers give off radio pulses, and there are fields of antennas listening for them.',
   star: 'Most meteors burn up around here, 80 to 100 km above the ground.',
   noctilucent: 'These are the highest clouds on Earth, made of ice about 83 km up.',
-  jet: 'A gigantic jet is lightning that climbs out of the top of a storm to the edge of space.',
+  jet: 'Some lightning climbs from the top of a storm to the edge of space, and it’s called a gigantic jet.',
   paper: 'An instrument measured you and somebody wrote it up, and papers can get you a better origin.',
   balloon: 'Victor Hess discovered cosmic rays in 1912 by taking his instruments up in a balloon.',
   ozone: 'Ozone is oxygen in threes, and it soaks up ultraviolet light from the Sun.',
@@ -42,7 +42,7 @@ export const FACTS = {
 };
 export const INVENTED = 'What’s made up: the boosts, satellites this low, and falling from 100 km when most real muons start near 15. The four detectors aren’t under each other either, since they’re in Mexico, France, Antarctica and South Dakota. The film runs slower near the ground and in the rock, so there’s time to look around.';
 /** What you touched, and what it is about. */
-export const ABOUT = { satellite: 'satellite', 'solar wind': 'wind', cave: 'cave', oil: 'oil', aurora: 'aurora', radio: 'radio', 'shooting star': 'star', noctilucent: 'noctilucent', 'gigantic jet': 'jet', balloon: 'balloon', ozone: 'ozone', airplane: 'airplane', lightning: 'storm', tomb: 'tomb', tunnel: 'tunnel', lead: 'lead' };
+export const ABOUT = { satellite: 'satellite', 'solar wind': 'wind', cave: 'cave', oil: 'oil', aurora: 'aurora', radio: 'radio', 'shooting star': 'star', noctilucent: 'noctilucent', 'upward lightning': 'jet', balloon: 'balloon', ozone: 'ozone', airplane: 'airplane', lightning: 'storm', tomb: 'tomb', tunnel: 'tunnel', lead: 'lead' };
 export const tell = (id, ctx) => (typeof FACTS[id] === 'function' ? FACTS[id](ctx) : FACTS[id]);
 /** Seconds needed to read it while steering. */
 export const readTime = (t) => 1.8 + t.split(' ').length * 0.27;
