@@ -172,6 +172,7 @@ test('whatever your speed, everything arrives on its beat and the big hits on th
     const f = mk(tier), g = { fall: f, s: 0, pulse: 0.3, playing: true, slow: null }, list = compose(seed, Math.min(Math.max(Math.sqrt(f.rate / 61), 1), 1.9)), plan = new Plan(list), runs = list.filter((e) => e.k === 'ions'), seen = new Set(), hits = [], r = rng(seed), dt = 1 / 60; let stop = 0; f.immortal = true; f.energy0 = 1e5;
     while (f.s < S.LZ) {
       const d = (stop -= dt) > 0 ? dt * 0.05 : dt, was = f.s; f.flow += (plan.flow(g) - f.flow) * (1 - Math.exp(-6 * d)); f.step(d); g.s = f.s; g.pulse += dt / STEP; plan.update(d, g);
+      assert.ok(plan.all.every((p) => Number.isFinite(p.off) && (p.beat === null || Number.isFinite(p.beat))));
       for (const [w, by] of WALLS) if (was < w - by && f.s >= w - by) walls.push(Math.abs(((g.pulse + 8) % 16) - 8));
       for (const e of list) if (e.ph && e.ph.beat !== null && plan.at(e) - 700 < g.s) e.ph.up = true;
       for (const e of runs) if (e.ph.beat !== null && !e.ph.done) { e.next ??= 0; while (e.next < e.n) { const k = e.at[e.next], z = e.ph.s + e.ph.off + k * e.ph.gap - f.s; if (z > 0) break; if (e.ph.beat + k > e.ph.from + 1.9) late.push(Math.abs(g.pulse - e.ph.beat - k)); e.next++; } }

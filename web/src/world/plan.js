@@ -19,7 +19,7 @@ export class Plan {
   constructor(list, wanted = () => false) {
     this.all = [...new Set(list.filter((e) => e.ph).map((e) => e.ph))]; this.wanted = wanted; this.i = 0; this.end = -Infinity; this.dropped = 0;
     WALLS.forEach((_, i) => { const w = wall(i); if (!this.all.some((p) => p.fix && p.s === w.s)) this.all.push(w); }); this.all.sort((a, b) => a.s - b.s);
-    this.all.forEach((p) => { p.off = 0; p.beat = null; });
+    this.all.forEach((p) => { p.from = -Infinity; p.off = 0; p.beat = null; });
   }
   /** The count moved under us: anything still ahead has to find its beat again. */
   reset() { for (const p of this.all) if (!p.past && !p.done) p.beat = null; }
