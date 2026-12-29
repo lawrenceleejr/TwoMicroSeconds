@@ -9,7 +9,7 @@ export class Menu {
   constructor(list, tick) { this.list = list; this.tick = tick; this.page = null; this.i = 0; }
   open(page = 'main') { this.page = page; this.get(); this.i = Math.max(0, page === 'read' ? 0 : page === 'main' ? 0 : this.now.rows.findIndex((r) => r.lit)); }
   close() { this.page = null; }
-  get() { this.now = this.list(this.page); const n = this.now.rows.length, top = this.now.text ? 610 : this.now.sub ? 200 : 170; this.top = top; this.h = Math.min(74, (H - 24 - top) / n); this.i = clamp(this.i, 0, n - 1); return this.now; }
+  get() { this.now = this.list(this.page); const n = this.now.rows.length, top = this.now.text ? 610 : this.now.sub ? 200 : 170; this.top = top; this.h = Math.min(74, (H - 56 - top) / n); this.i = clamp(this.i, 0, n - 1); return this.now; }
   /** Pointing at (x, y) on the card. */
   at(x, y) { const i = Math.floor((y - this.top) / this.h); if (x < L - 60 || x > R + 60 || i < 0 || i >= this.now.rows.length) return; this.#to(i); }
   step(d) { const n = this.now.rows.length; let i = this.i; do i = (i + d + n) % n; while (this.now.rows[i].off && i !== this.i); this.#to(i); }
@@ -18,9 +18,10 @@ export class Menu {
   nudge(d) { const r = this.now.rows[this.i]; if (r.slide === undefined) return false; r.set(Math.round(clamp(r.slide + d, 0, 1) * 20) / 20); return true; }
   press() { const r = this.now.rows[this.i]; if (!r || r.off) return; if (r.slide !== undefined) r.set(r.slide > 0.95 ? 0 : Math.min(1, r.slide + 0.2)); else r.go(); }
   draw(card) {
-    const { title, sub, text, rows } = this.get();
-    card.draw(`m${this.page}${this.i}${title}${sub}${rows.map((r) => [r.t, r.v, r.slide, r.off, r.lit])}`, (x) => {
+    const { title, sub, text, rows, foot } = this.get();
+    card.draw(`m${this.page}${this.i}${title}${sub}${foot}${rows.map((r) => [r.t, r.v, r.slide, r.off, r.lit])}`, (x) => {
       put(x, title, L, 118, SERIF(92, 380), CREAM); if (sub) put(x, sub, L, 166, SANS(26), LILAC);
+      if (foot) put(x, foot, L, H - 14, SANS(23), LILAC); // for telling us what's wrong with the sound
       if (text) { let y = 190; x.font = SANS(31); for (const t of text) { for (const l of wrap((q) => x.measureText(q).width, t, R - L + 40)) { if (y < this.top - 20) put(x, l, L, y, SANS(31), CREAM); y += 44; } y += 18; } }
       rows.forEach((r, i) => {
         const y = this.top + (i + 0.5) * this.h + 11, on = i === this.i, c = on ? AMBER : r.off ? 'rgba(179,172,217,.55)' : r.lit ? YOU : CREAM; if (on) { x.beginPath(); x.arc(L - 34, y - 11, 7, 0, 7); x.fillStyle = AMBER; x.fill(); }

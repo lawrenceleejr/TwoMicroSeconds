@@ -2,6 +2,8 @@
 // real clicks, keys and touches first, then every beat of a run on a fixed
 // clock, then both endings. Screenshots go to --out.
 import { mkdirSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
@@ -161,7 +163,15 @@ async function wire() {
  *  a pause, the end of a run, and out again. How it feels, only a person can say. */
 // The sound looks after itself: it thins out if the device can't keep up, and
 // comes back if it dies or fills with nonsense. Nothing it plays is left lying about.
+// Tapes have to be fetched, so what a headset hears needs a real server.
+const srv = createServer((q, r) => readFile(new URL('../dist' + new URL(q.url, 'http://x').pathname, import.meta.url)).then((b) => { r.setHeader('content-type', q.url.includes('.html') ? 'text/html' : 'audio/ogg'); r.end(b); }, () => { r.statusCode = 404; r.end(); })); await new Promise((r) => srv.listen(0, r)); const web = `http://localhost:${srv.address().port}/index.html`, QUEST = 'Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/40.0 Chrome/138.0 VR Safari/537.36';
 async function sound() {
+  { // On a headset it's all on tape: the right one, moving on with each thud, in time.
+    const page = await browser.newPage({ userAgent: QUEST }), bad = []; page.on('pageerror', (e) => bad.push(e.stack)); await page.goto(web + '?test'); await page.waitForFunction(() => window.__game); await page.click('#b-fall');
+    await page.evaluate(() => { const a = window.a = __game.audio; window.w = { speed: 0.9 }; setInterval(() => a.update(w), 16); }); const on = (k) => page.waitForFunction((k) => a.tape?.now?.key === k, k, { timeout: 20000 }); await on('f0'); await page.waitForTimeout(1200); await page.evaluate(() => a.advance(1)); await on('f1');
+    const [p, n, made] = await page.evaluate(async () => { const p = a.phase(); let made = 0; const c = a.ctx, f = c.createBufferSource.bind(c); c.createBufferSource = () => { made++; return f(); }; await new Promise((r) => setTimeout(r, 3000)); return [p, a.phase() - p, made]; }); assert.ok(p < 4 && Math.abs(n - 3 / (240 / 72 / 16)) < 2.5, `beat ${p} then ${n}`); assert.equal(made, 0, 'nobody plays live');
+    await page.evaluate(() => { w.layer = 5; }); await on('d1'); await page.evaluate(() => { w.layer = 0; w.still = 1; }); await on('idle'); assert.ok(await page.evaluate(() => { a.ear.getFloatTimeDomainData(a.heard ??= new Float32Array(256)); return a.heard.some((v) => Math.abs(v) > 0.001) && a.thin === 0; }), 'it can be heard'); assert.deepEqual(bad, []); await page.close();
+  }
   const page = await browser.newPage(), bad = []; page.on('pageerror', (e) => bad.push(e.stack)); await page.goto(url + '?test'); await page.waitForFunction(() => window.__game); await page.click('#b-fall');
   await page.evaluate(() => { const a = window.a = __game.audio; a.lift = 16; setInterval(() => { a.lift = 16; a.update({ speed: 0.9, chain: 8, under: 0 }); }, 16); }); await page.waitForFunction(() => a.ctx?.state === 'running' && a.ctx.currentTime > 4, null, { timeout: 20000 });
   await page.waitForFunction(() => a.b.drums.gain.value > 0.3 && a.live > 4, null, { timeout: 15000 }); // the drums are in; a slow machine takes a while to tune up
@@ -174,7 +184,7 @@ async function headset() {
   const page = await browser.newPage({ viewport: { width: 1200, height: 600 }, userAgent: 'Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/40.0 Chrome/138.0 VR Safari/537.36' }), bad = []; page.on('pageerror', (e) => bad.push(e.stack)); page.on('console', (m) => { if (m.type() === 'error' || /THREE|shader|WebGL.*(INVALID|error)/i.test(m.text())) bad.push(m.text()); });
   await page.addInitScript({ path: fileURLToPath(new URL('../node_modules/iwer/build/iwer.min.js', import.meta.url)) }); await page.addInitScript(() => { const d = window.dev = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); });
   await page.addInitScript({ path: fileURLToPath(new URL('./quest.js', import.meta.url)) }); await page.addInitScript(() => likeQuest());
-  await page.goto(url + '?test&scale=1'); await page.waitForFunction(() => window.__game); await page.click('#b-vr'); await page.waitForFunction(() => __game.vr.live);
+  await page.goto(web + '?test&scale=1'); await page.waitForFunction(() => window.__game); await page.click('#b-vr'); await page.waitForFunction(() => __game.vr.live);
   await page.waitForFunction(() => __game.vr.last > 0, null, { timeout: 6000 }); // it draws, without being asked twice
   // The game runs on a fixed clock here, and the headset only draws it.
   await page.evaluate(() => { const v = __game.vr; v.fixed = 0.5; window.real = v.on.tick; v.on.tick = () => {}; document.querySelector('#ui').style.opacity = 0; window.wait = (n) => new Promise((r) => { let k = 0; const f = () => (++k > n * 2 ? r() : requestAnimationFrame(f)); f(); }); window.go = (s) => { for (let i = 0; i < s * 60; i++) __game.step(1 / 60); }; window.tap = async (b) => { const c = dev.controllers.right; c.updateButtonValue(b, 1); await wait(2); c.updateButtonValue(b, 0); await wait(2); }; __game.meta.d.lesson = 5; __game.meta.d.hits = { satellite: 2, lightning: 2, airplane: 2, rock: 2 }; __game.game.seedFn = () => 42; });
@@ -211,4 +221,4 @@ const all = [['person, desktop', () => person('desk', wide)], ['person, phone', 
 // them of the one software GPU on a small machine.
 // So does the wire, which goes last. Never more than three pages at once:
 // a machine with no graphics card can't draw more than that in time.
-const res = []; for (const f of [(n) => n.startsWith('person'), (n) => n.startsWith('director'), (n) => n === 'words, falls', (n) => n === 'words, more falls', (n) => n === 'words, pages', (n) => n === 'words, big screens', (n) => n === 'camera' || n === 'race' || n === 'headset', (n) => n === 'wire', (n) => n === 'sound']) res.push(...(await Promise.allSettled(all.filter(([n]) => f(n)).map(([, g]) => g())))); await browser.close(); let ok = true; res.forEach((r, i) => { console.log(r.status === 'fulfilled' ? 'ok  ' : 'FAIL', all[i][0], r.reason?.stack?.slice(0, 1200) || ''); ok &&= r.status === 'fulfilled'; }); process.exit(ok ? 0 : 1);
+const res = []; for (const f of [(n) => n.startsWith('person'), (n) => n.startsWith('director'), (n) => n === 'words, falls', (n) => n === 'words, more falls', (n) => n === 'words, pages', (n) => n === 'words, big screens', (n) => n === 'camera' || n === 'race' || n === 'headset', (n) => n === 'wire', (n) => n === 'sound']) res.push(...(await Promise.allSettled(all.filter(([n]) => f(n)).map(([, g]) => g())))); await browser.close(); srv.close(); let ok = true; res.forEach((r, i) => { console.log(r.status === 'fulfilled' ? 'ok  ' : 'FAIL', all[i][0], r.reason?.stack?.slice(0, 1200) || ''); ok &&= r.status === 'fulfilled'; }); process.exit(ok ? 0 : 1);
