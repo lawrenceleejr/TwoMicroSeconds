@@ -64,7 +64,7 @@ export class UI {
   /** The last one. Every number says what it is. */
   #quiet() { this.ev = this.pop = null; this.e.gain.style.opacity = 0; this.wordsL.forEach((w) => w.e.remove()); this.wordsL = []; }
   stopped(deep) { this.#quiet(); this.#note('say', 'stopped', `the dense ground took all your energy ${whole(Math.max(deep, 1))} m down`, '', 2.6); }
-  lived(us, rest) { this.#quiet(); this.#note('say', rest ? 'you decayed' : `you lived ${us.toFixed(1)} µs`, rest ? `after sitting still for ${rest.toFixed(1)} µs` : unlucky(us) ? 'the average is 2.2 µs, but sometimes you’re just unlucky' : '', '', 2.4); }
+  lived(us, rest) { this.#quiet(); this.#note('say', rest ? 'you transformed' : `you lived ${us.toFixed(1)} µs`, rest ? `after sitting still for ${rest.toFixed(1)} µs` : unlucky(us) ? 'the average is 2.2 µs, but sometimes you’re just unlucky' : '', '', 2.4); }
   detected(q, brief, n, saw) { delete this.t.hint; delete this.t.fact; this.e.hint.innerHTML = this.e.fact.innerHTML = ''; this.#note('say', q.label, `<em>+${papers(n)}</em>${saw ? `<br><em>+${PAPERS.multi} multimessenger</em><br>${['two', 'three', 'four', 'five'][saw - 2]} kinds of detector saw you` : ''}${brief ? '' : `<br>${FACTS[q.kind]}`}`, 'det', brief ? (saw ? 4 : 3) : readTime(FACTS[q.kind])); }
   layer(L, i, tasks, bare) {
     this.#note('card', L.name, '', '', 1.7); const n = this.e.notes, k = i === 0 ? 0 : i; n.innerHTML = ''; if (bare) return;

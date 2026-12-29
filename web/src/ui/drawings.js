@@ -30,7 +30,7 @@ function cms() {
   return h + text(tr[0][0] + 9, tr[0][1] + 6, 'you', 'gold') + line(X + 21, Y - 21, 330, 66, 'lead') + text(335, 70, 'tracker') + line(X + 56, Y, 330, Y, 'lead') + text(335, Y + 4, 'magnet') + line(X + 101, Y + 64, 330, 214, 'lead') + text(335, 218, 'muon layers', 'blue');
 }
 /** A track, a kink, and what carries on. */
-const muon = () => line(120, 18, 205, 128, 'you') + text(106, 34, 'you', 'gold', 'end') + dot(205, 128, 4, 'full') + line(205, 128, 330, 176) + text(338, 181, 'electron') + line(205, 128, 178, 244, 'dash') + line(205, 128, 268, 240, 'dash') + text(223, 262, 'two neutrinos', 'dim', 'middle') + text(218, 122, 'decay', 'dim');
+const muon = () => line(120, 18, 205, 128, 'you') + text(106, 34, 'you', 'gold', 'end') + dot(205, 128, 4, 'full') + line(205, 128, 330, 176) + text(338, 181, 'electron') + line(205, 128, 178, 244, 'dash') + line(205, 128, 268, 240, 'dash') + text(223, 262, 'two neutrinos', 'dim', 'middle') + text(218, 122, 'transforms', 'dim');
 /** One proton in, a shower out. */
 function cosmic() {
   let h = line(200, 4, 200, 74) + text(210, 20, 'cosmic ray') + dot(200, 74, 4.5, 'full') + text(212, 72, 'hits the air', 'dim'); const A = [[150, 128, [[112, 236]]], [186, 142, [[168, 236]]], [222, 136, [[236, 236]]], [262, 122, [[306, 236]]]];

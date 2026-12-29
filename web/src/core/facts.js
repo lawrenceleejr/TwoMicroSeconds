@@ -15,7 +15,7 @@ export const FACTS = {
   gain: 'This close to light speed, more energy hardly makes you faster but shrinks the sky a lot.',
   slow: 'Matter slows a muon down because the muon keeps knocking electrons off atoms on its way past.',
   shower: 'A single high-energy cosmic ray can make thousands of muons.',
-  decay: 'A muon decays into an electron and two neutrinos, and they carry on without it.',
+  decay: 'A muon transforms into an electron and two neutrinos, and they carry on without it.',
   aurora: 'Auroras glow green where electrons from space run into oxygen.',
   satellite: 'A cosmic ray going through a satellite can flip bits in its computer.',
   wind: 'The Sun is always blowing charged particles at us, at about 400 km a second.',

@@ -48,7 +48,7 @@ export function heat(last, narrow) {
     const p = ends(10 ** (lo + ((i + 0.5) / nx) * (hi - lo)), ny, scale);
     for (let j = 0; j < ny; j++) { const v = Math.min(1, Math.sqrt(((p[j - 1] ?? 0) + 2 * p[j] + (p[j + 1] ?? 0)) / 4 / 0.2)), k = (j * nx + i) * 4, m = v * v; im.data.set([lerp(122, 255, m), lerp(108, 240, m), lerp(214, 214, m), 255 * Math.min(1, v * 1.15)], k); }
   }
-  g.putImageData(im, 0, 0); s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'plot'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'How far muons travel, against the energy they start with. Slow ones decay in the sky, and fast ones are stopped in the ground');
+  g.putImageData(im, 0, 0); s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'plot'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'How far muons travel, against the energy they start with. Slow ones transform in the sky, and fast ones are stopped in the ground');
   let h = `<image href="${c.toDataURL()}" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" preserveAspectRatio="none"/>`;
   for (const [q, n] of [[0, '0 km'], [S.STRATO, '50'], [S.GROUND, '100'], [S.LZ, '101.5']]) h += `<line x1="${L - 9}" x2="${L - 4}" y1="${f(y(q))}" y2="${f(y(q))}" stroke="#efe7d6"/><text x="${L - 13}" y="${f(y(q) + 4)}" text-anchor="end">${n}</text>`;
   const base = H - B + 6, gy = y(S.GROUND); for (const [e, n] of [[1, '1 GeV'], [10, '10'], [100, '100'], [1000, '1 TeV']]) h += `<line x1="${f(x(e))}" x2="${f(x(e))}" y1="${base}" y2="${base + 4}" stroke="#efe7d6"/><text x="${f(x(e))}" y="${base + 18}" text-anchor="${e === 1 ? 'start' : 'middle'}">${n}</text>`;

@@ -30,7 +30,7 @@ export class Race {
     else if (m.k === 'ready') { this.them = true; if (this.phase !== 'run') this.ui.race(this); this.#both(); }
     else if (m.k === 'go' && !this.lead && this.me && Number.isInteger(m.seed)) this.#go(m.seed);
     else if (m.k === 'bye') this.#lost('left');
-    else if (m.k === 'at' && this.rival && m.g === this.seed) { const q = readState(m), r = this.rival; Object.assign(r, q, { age: 0 }); if (!r.path.length || q.t - r.path[r.path.length - 1][0] > 0.12 || q.e) r.path.push([q.t, q.s]); if (q.e && !r.told) { r.told = true; if (this.phase === 'run') this.ui.hint(q.e === 2 ? 'they made it to LZ' : 'they decayed', 3); else this.ui.race(this); } }
+    else if (m.k === 'at' && this.rival && m.g === this.seed) { const q = readState(m), r = this.rival; Object.assign(r, q, { age: 0 }); if (!r.path.length || q.t - r.path[r.path.length - 1][0] > 0.12 || q.e) r.path.push([q.t, q.s]); if (q.e && !r.told) { r.told = true; if (this.phase === 'run') this.ui.hint(q.e === 2 ? 'they made it to LZ' : 'they transformed', 3); else this.ui.race(this); } }
   }
   /** Both have to say so, every time. */
   press() { if ((this.phase !== 'ready' && this.phase !== 'result') || this.me || !this.link || (this.phase === 'result' && !this.rival?.e)) return; this.audio.start(); this.audio.play('ui'); this.me = true; this.link.send({ k: 'ready' }); this.ui.race(this); this.#both(); }

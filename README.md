@@ -31,7 +31,7 @@ shakes, rolls or zooms, and the camera moves of the flat game become blinks. Exp
 flat page.
 
 - **You are the gold one with the ring.** Every cosmic ray makes many muons, and a better origin makes a few more. You
-  fall with two to four others at first, each on its own clock. When you decay, you are the next one along.
+  fall with two to four others at first, each on its own clock. When you transform (physicists say *decay*), you are the next one along.
   Pick up strays on the way down.
 - **▲ teal speeds you up. ▼ red slows you down.** The marks sit on things as you
   get near them. Your speed flashes the same two colours.
@@ -96,7 +96,7 @@ once they're done. Pausing shows your gamma factor.
 
 The first time you hit a satellite, a storm or an airplane, the run stops there
 and tells you what cosmic rays have to do with it. When the ground takes
-the last of your energy you come to a halt, wait, and decay where you sit, in
+the last of your energy you come to a halt, wait, and transform where you sit, in
 every direction. The first time gets a page too. If you've enough papers for a
 better origin, the end of the run says so.
 
