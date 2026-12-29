@@ -50,7 +50,7 @@ export class Sky {
           vec4 f=uInv*vec4(vP,1.,1.); vec3 d=normalize(f.xyz/f.w-uCam);
           float du=dot(d,uUp), dh=dot(d,uFwd), dx=d.x, h=max(uAlt,.02);
           float eH=-acos(R/(R+h)), rel=asin(clamp(du,-1.,1.))-eH;
-          float sd=max(dot(d,uSun),0.);
+          float sd=max(dot(d,uSun),0.), edge=max(fwidth(rel),1e-6);
           // --- air ---
           float w=mix(.055,.62,uAir), g=exp(-max(rel,0.)/w), g2=exp(-max(rel,0.)/(w*2.9));
           vec3 sky=mix(uZen,uMid,g2*.92); sky=mix(sky,uHor,pow(g,1.35)*mix(.78,.9,uAir));
@@ -98,6 +98,7 @@ export class Sky {
             cc=mix(cc,mix(uMid*.66,uHor,(.08+.80*az)*exp(-abs(rel)/.12)),hz*.9);
             col=mix(col,cc,a*(1.-hz*.45)*.96*smoothstep(0.,.03,abs(du))*smoothstep(3.,5.5,h));
           }
+          if(rel<0.) col=mix(sky,col,sat(-rel/(edge*1.6))); // the horizon, over a pixel and not between two
           col=mix(col,mix(uMid*.8,uHor,.30)*.8,uWhite);
           // --- rock ---
           if(uUnder>.001){
