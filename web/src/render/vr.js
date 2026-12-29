@@ -19,6 +19,7 @@ export { wrap };
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0);
 const SCALE = 3; // units to a real metre: you are the size of a big melon, three metres off
+const SHELL = 2.6, TURN = new THREE.Matrix4(), LENS = new THREE.Matrix4(); // metres to the edge of the game, when it hangs in your room
 const FOLLOW = 0.86; // how much of your sideways move the seat makes with you
 const TRI = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
 
@@ -33,13 +34,14 @@ const words = (e) => (e?.innerHTML ? [...e.childNodes].flatMap((n) => (n.innerHT
 const out = (e) => !!e?.querySelector?.('.out') || !!e?.classList?.contains('out');
 
 export class VR {
-  static async possible() { try { return !!(await navigator.xr?.isSessionSupported?.('immersive-vr')); } catch { return false; } }
+  static async possible(mode = 'vr') { try { return !!(await navigator.xr?.isSessionSupported?.(`immersive-${mode}`)); } catch { return false; } }
   constructor({ renderer, game, ui, audio, input, on }) { Object.assign(this, { renderer, game, ui, audio, input, on }); this.live = false; }
 
-  async enter() {
-    if (this.live || this.asking) return false; this.asking = true; let s = null;
+  /** 'vr' puts you inside it; 'ar' hangs it in the room you're in. */
+  async enter(mode = 'vr') {
+    if (this.live || this.asking) return false; this.asking = true; this.kind = mode.toUpperCase(); let s = null;
     try {
-      s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] }); const gl = this.renderer.getContext(); if (!gl.getContextAttributes()?.xrCompatible) await gl.makeXRCompatible?.();
+      s = await navigator.xr.requestSession(`immersive-${mode}`, { optionalFeatures: ['local-floor', 'hand-tracking'] }); const gl = this.renderer.getContext(); if (!gl.getContextAttributes()?.xrCompatible) await gl.makeXRCompatible?.();
       const layer = this.layer = new XRWebGLLayer(s, gl, { antialias: false, depth: false, stencil: false, framebufferScaleFactor: 1.2 }); if ('fixedFoveation' in layer) layer.fixedFoveation = 0; // only the last pass and the words go in here, so it can afford to be sharp
       s.updateRenderState({ baseLayer: layer, depthNear: 0.2, depthFar: 6000 }); this.ref = await s.requestReferenceSpace('local'); this.s = s; this.#open(); this.ref.addEventListener?.('reset', () => { this.zero = null; });
       s.addEventListener('end', () => this.#close()); s.addEventListener('selectstart', (e) => { this.point.use(e.inputSource); this.held = this.last; this.swallow = false; }); s.addEventListener('selectend', () => { this.held = null; if (this.slid) { this.slid = false; this.on.save(); } }); s.addEventListener('select', () => this.#press()); s.addEventListener('visibilitychange', () => { if (s.visibilityState === 'hidden' || s.visibilityState === 'visible-blurred') this.on.pause(true); });
@@ -49,13 +51,13 @@ export class VR {
     } catch (e) { if (s && !this.live) s.end().catch(() => {}); if (this.live) this.#fail(e.message); throw e; } finally { this.asking = false; }
   }
   /** Never a black screen: go back to the page and say what went wrong. */
-  #fail(why) { console.warn('VR:', why); this.why = why; this.leave(); this.#close(); this.on.fail(why); }
+  #fail(why) { console.warn(this.kind, why); this.why = why; this.leave(); this.#close(); this.on.fail(why); }
   leave() { this.s?.end?.()?.catch?.(() => {}); }
 
   #open() {
     const g = this.game, r = this.renderer, L = this.layer; this.live = true; this.last = 0; this.drawn = 0; this.why = null; this.zero = null; this.rate = new Pace(); this.dark = 1; this.mode = null; this.seatX = 0; this.pressed = {}; this.held = null; this.slid = this.swallow = false; this.dim = 0; this.menu = new Menu((page) => this.#choices(page), () => this.#buzz(0.12, 12)); this.t = 0; this.idleT = 0;
     this.rt = new THREE.WebGLRenderTarget(L.framebufferWidth || r.domElement.width, L.framebufferHeight || r.domElement.height, { depthBuffer: false }); r.setRenderTargetFramebuffer(this.rt, L.framebuffer ?? null); this.rt.scissorTest = true;
-    this.post = new Post(r, { samples: 2, depth: false }); this.eye = new THREE.PerspectiveCamera(); this.eye.matrixAutoUpdate = this.eye.matrixWorldAutoUpdate = false; this.rig = new THREE.Matrix4(); this.head = new THREE.Matrix4();
+    this.post = new Post(r, { samples: 2, depth: false, room: this.kind === 'AR' }); this.eye = new THREE.PerspectiveCamera(); this.eye.matrixAutoUpdate = this.eye.matrixWorldAutoUpdate = false; this.rig = new THREE.Matrix4(); this.head = new THREE.Matrix4();
     // The sky is the dearest thing here and the softest, so it is drawn smaller.
     this.skyRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); this.skyScene = new THREE.Scene(); this.skyScene.add(g.sky.mesh);
     this.back = new THREE.Mesh(TRI, new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: this.skyRT.texture } }, vertexShader: 'varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,1.,1.); }', fragmentShader: 'varying vec2 v; uniform sampler2D t; void main(){ gl_FragColor=vec4(texture2D(t,v).rgb,1.); }' })); this.back.frustumCulled = false; this.back.renderOrder = -100; g.scene.add(this.back);
@@ -75,7 +77,7 @@ export class VR {
     if (page === 'origins') return { title: 'origins', sub: `${papers(d.papers)} so far`, rows: [...TIERS.map((_, i) => { const t = M.view(i), has = M.has(i); return { t: plain(t.name), v: has ? t.energy : `at ${papers(t.at)}`, off: !has, lit: i === d.tier, go: () => this.on.origin(i) }; }), { t: 'back', go: () => { this.audio.play('ui'); this.menu.open(); } }] };
     if (page === 'read') { const e = this.ui.e.exp; return { title: e.querySelector('h2')?.textContent ?? '', text: this.#prose(e), rows: [{ t: 'back', go: () => { this.audio.play('ui'); this.menu.open(); } }] }; }
     const vol = (k) => ({ t: k === 'music' ? 'music' : 'sounds', slide: d.muted ? 0 : d[k] ?? 0.8, set: (v) => { this.on.volume(k, v); this.slid = true; } });
-    return { title: g.paused ? 'paused' : 'menu', rows: [up ? { t: g.over ? 'go again' : 'go', go: go(this.on.again) } : { t: 'carry on', go: () => { this.audio.play('ui'); this.#shut(); } }, ...(up ? [] : [{ t: 'start over', go: go(this.on.again) }]), ...(g.over && !this.ui.e.exp.hidden ? [{ t: `read about ${this.ui.e.exp.querySelector('h2')?.textContent ?? 'it'}`, go: () => { this.audio.play('ui'); this.menu.open('read'); } }] : []), ...(M?.open ? [{ t: 'origins', v: plain(M.view(d.tier).name), go: () => { this.audio.play('ui'); this.menu.open('origins'); } }] : []), vol('music'), vol('sound'), ...(g.state === 'title' ? [] : [{ t: 'title page', go: go(this.on.home) }]), { t: 'leave VR', go: () => { this.menu.close(); this.leave(); } }] };
+    return { title: g.paused ? 'paused' : 'menu', rows: [up ? { t: g.over ? 'go again' : 'go', go: go(this.on.again) } : { t: 'carry on', go: () => { this.audio.play('ui'); this.#shut(); } }, ...(up ? [] : [{ t: 'start over', go: go(this.on.again) }]), ...(g.over && !this.ui.e.exp.hidden ? [{ t: `read about ${this.ui.e.exp.querySelector('h2')?.textContent ?? 'it'}`, go: () => { this.audio.play('ui'); this.menu.open('read'); } }] : []), ...(M?.open ? [{ t: 'origins', v: plain(M.view(d.tier).name), go: () => { this.audio.play('ui'); this.menu.open('origins'); } }] : []), vol('music'), vol('sound'), ...(g.state === 'title' ? [] : [{ t: 'title page', go: go(this.on.home) }]), { t: `leave ${this.kind}`, go: () => { this.menu.close(); this.leave(); } }] };
   }
   #prose(e) { return [...e.querySelectorAll('p:not(.row), li')].filter((p) => !p.closest('figure, svg')).map((p) => p.textContent.trim()).filter(Boolean); }
   #buzz(v, ms) { const i = this.point.src; i?.gamepad?.hapticActuators?.[0]?.pulse?.(v, ms)?.catch?.(() => {}); }
@@ -117,11 +119,12 @@ export class VR {
   // ---------------------------------------------------------- both eyes ----
   #draw(pose) {
     const g = this.game, r = this.renderer, E = this.eye, u = this.post.u, w = g.post.u, m = new THREE.Matrix4(), q = this.fixed ?? 0.86 * this.rate.quality; g.snap = null;
-    for (const k of ['time', 'bloom', 'doppler', 'sat_', 'expo']) u[k].value = w[k].value; u.white.value = w.white.value * 0.35; u.fade.value = Math.max(Math.min(w.fade.value, 0.72), this.dark, this.dim * 0.62); u.paper.value = 0; for (const k of ['fringe', 'speed', 'glitch', 'dof', 'vig', 'bars', 'danger']) u[k].value = 0;
+    for (const k of ['time', 'bloom', 'doppler', 'sat_', 'expo']) u[k].value = w[k].value; u.white.value = w.white.value * 0.35; const ar = this.kind === 'AR'; u.there.value = 1 - this.dark; u.fade.value = Math.max(Math.min(w.fade.value, 0.72), ar ? 0 : this.dark, this.dim * 0.62); // a blink is to black, or to the room u.paper.value = 0; for (const k of ['fringe', 'speed', 'glitch', 'dof', 'vig', 'bars', 'danger']) u[k].value = 0;
     this.head.makeRotationY(-this.zero.yaw).premultiply(this.rig); this.hud.matrix.copy(this.rig); this.hud.matrixWorldNeedsUpdate = true; this.back.visible = g.sky.mesh.visible; const z = this.zero.p;
     for (const v of pose.views) {
       const p = this.layer.getViewport(v); if (!p || !p.width) continue; const t = v.transform; E.projectionMatrix.fromArray(v.projectionMatrix); E.projectionMatrixInverse.copy(E.projectionMatrix).invert(); const P = E.projectionMatrix.elements; E.near = 0.2; E.far = 6000;
       m.fromArray(t.matrix).setPosition((t.position.x - z.x) * SCALE, (t.position.y - z.y) * SCALE, (t.position.z - z.z) * SCALE); E.matrixWorld.multiplyMatrices(this.head, m); E.matrixWorldInverse.copy(E.matrixWorld).invert(); E.position.setFromMatrixPosition(E.matrixWorld); E.quaternion.setFromRotationMatrix(E.matrixWorld);
+      if (ar) { const L = u.lens.value; L.fromArray(t.matrix).setPosition(0, 0, 0).premultiply(TURN.makeRotationY(-this.zero.yaw)).multiply(LENS.set(1 / P[0], 0, P[8] / P[0], 0, 0, 1 / P[5], P[9] / P[5], 0, 0, 0, -1, 0, 0, 0, 0, 1)); u.eye.value.set(t.position.x - z.x, t.position.y - z.y, t.position.z - z.z).applyAxisAngle(Y, -this.zero.yaw).divideScalar(SHELL).clampLength(0, 0.9); }
       this.post.size(p.width, p.height, q); const H = this.post.H; U.uH.value = P[5] * H * 0.55; g.sky.starU.uH.value = H * 0.6; for (const q of [g.cosmos.stars, g.cosmos.disc, g.cosmos.halo, g.cosmos.tpc.cloud]) q.material.uniforms.px.value = P[5] * H * 0.5;
       if (this.back.visible) { const W = Math.round(this.post.W * 0.66), h = Math.round(H * 0.66); if (this.skyRT.width !== W || this.skyRT.height !== h) this.skyRT.setSize(W, h); g.sky.u.uCam.value.copy(E.position); g.sky.u.uInv.value.multiplyMatrices(E.matrixWorld, E.projectionMatrixInverse); r.autoClear = false; r.setRenderTarget(this.skyRT); r.render(this.skyScene, E); }
       const a = V(0, 0, -900).add(E.position).project(E); u.vp.value.set(a.x * 0.5 + 0.5, a.y * 0.5 + 0.5);
@@ -133,7 +136,7 @@ export class VR {
   // ------------------------------------------------- what there is to read ----
   #cards() {
     this.hudScene = new THREE.Scene(); const H = this.hud = new THREE.Group(); H.matrixAutoUpdate = false; this.hudScene.add(H); const card = (o) => new Card(H, o);
-    this.speed = card({ w: 768, h: 200, deg: 27 }).at(0, 18); this.clocks = card({ w: 448, h: 320, deg: 15 }).at(-27, 13); this.count = card({ w: 384, h: 96, deg: 11 }).at(30, 17); this.say = card({ w: 1024, h: 384, deg: 42, order: 12 }).at(0, 4); this.fact = card({ w: 1024, h: 256, deg: 42, order: 12 }).at(0, -27); this.pop = card({ w: 640, h: 224, deg: 22, order: 11 }).at(0, 7); this.panel = card({ w: 1024, h: 768, deg: 50, order: 14 }).at(0, 1, 9);
+    this.speed = card({ w: 768, h: 200, deg: 27 }).at(0, 18); this.clocks = card({ w: 448, h: 320, deg: 15 }).at(-27, 13); this.count = card({ w: 384, h: 96, deg: 11 }).at(30, 17); this.say = card({ w: 1024, h: 384, deg: 42, order: 12 }).at(0, 4); this.fact = card({ w: 1024, h: 256, deg: 42, order: 12 }).at(0, -27); this.pop = card({ w: 640, h: 224, deg: 25, order: 13 }).at(0, -5); this.panel = card({ w: 1024, h: 768, deg: 50, order: 14 }).at(0, 1, 9);
     this.rail = card({ w: 256, h: 1024, deg: 7.5 }).at(-26, -14); this.here = card({ w: 384, h: 64, deg: 10.5 }); this.reach = card({ w: 512, h: 64, deg: 13 }); this.pins = Array.from({ length: 10 }, () => { const c = new Card(this.hudScene, { w: 512, h: 72, deg: 17 }); c.pin = true; return c; });
     this.point = new Pointer(H);
     for (const f of [SERIF(40), SANS(40)]) document.fonts?.load?.(f)?.catch?.(() => {});
@@ -168,8 +171,8 @@ export class VR {
     const E = this.ui.e, pick = E.epi.innerHTML ? E.epi : E.say.innerHTML ? E.say : E.card.innerHTML ? E.card : null, L = pick ? words(pick) : [], cls = pick?.className ?? '', serif = pick === E.epi; if (L.length) this.say.draw(L.join('|') + cls, (x, w) => { let y = 80; L.forEach((t, i) => { const big = serif || i === 0, f = big ? SERIF(serif ? 66 : 82) : SANS(32), c = /^\+.*(paper|multi)/.test(t) || (cls.includes('gold') && big) ? AMBER : cls.includes('teal') && big ? TEAL : CREAM; x.font = f; for (const l of wrap((s) => x.measureText(s).width, t, w - 40)) { put(x, l, w / 2, y, f, c, 'center'); y += big ? 78 : 44; } }); });
     const s = L.length && !out(pick) && !up; this.say.show(damp(this.say.o, s ? (serif ? 1 : lit) : 0, s ? 12 : 8, dt)); const low = serif ? 2 : cls.includes('org') ? 1 : 0; if (pick && low !== this.low) { this.low = low; this.say.at(low === 2 ? -14 : 0, low ? -22 : 4); }
     const h = E.hint.textContent && g.playing ? 'lean to steer, or use a thumbstick' : '', f = h || E.fact.textContent; if (f) this.fact.draw(f, (x, w) => { x.font = SANS(34); wrap((s) => x.measureText(s).width, f, w - 60).forEach((l, i) => put(x, l, w / 2, 50 + i * 48, SANS(34), CREAM, 'center')); }); this.fact.show(damp(this.fact.o, f && !up && !out(E.fact) && (h || !s || !L[1]) ? lit : 0, 9, dt));
-    const p = this.ui.pop; if (p) { p.age += dt; p.kick *= Math.exp(-dt * 13); if (p.age > 0.7 || !g.playing) this.ui.pop = null; else if (p.d >= 0.1) { const t = `+${p.d < 1 ? `${p.d.toFixed(1)} GeV` : gev(p.d)}`, [n, unit] = t.split(' '); this.pop.draw(t, (x, w) => { x.font = SERIF(150, 500); const a = x.measureText(n).width; x.font = SERIF(70, 440); const b = x.measureText(unit).width, l = (w - a - b - 14) / 2; put(x, n, l, 150, SERIF(150, 500), TEAL); put(x, unit, l + a + 14, 150, SERIF(70, 440), TEAL); }); this.pop.at(0, 7); this.pop.m.scale.multiplyScalar(1 + p.kick * 0.25); } }
-    const q = this.ui.pop; this.pop.show(q && q.d >= 0.1 && !s && !up ? 0.62 * (1 - sat((q.age - 0.5) / 0.2) ** 2) * lit : 0);
+    const p = this.ui.pop; if (p) { p.age += dt; p.kick *= Math.exp(-dt * 13); if (p.age > 0.8 || !g.playing) this.ui.pop = null; else if (p.d < 0.1) { p.age = Math.min(p.age, 0.3); if ((p.wait = (p.wait || 0) + dt) > 1) this.ui.pop = null; /* small change adds up before it's worth saying */ } else { const t = `+${p.d < 1 ? `${p.d.toFixed(1)} GeV` : gev(p.d)}`, [n, unit] = t.split(' '); this.pop.draw(t, (x, w) => { x.font = SERIF(150, 500); const a = x.measureText(n).width; x.font = SERIF(70, 440); const b = x.measureText(unit).width, l = (w - a - b - 14) / 2; put(x, n, l, 150, SERIF(150, 500), TEAL); put(x, unit, l + a + 14, 150, SERIF(70, 440), TEAL); }); this.pop.at(Math.atan2(g.lead.pos.x - g.cam.position.x, 9.6) / DEG, -5); this.pop.m.scale.multiplyScalar(1 + p.kick * 0.25); } }
+    const q = this.ui.pop; this.pop.show(q && q.d >= 0.1 && !up ? 0.85 * (1 - sat((q.age - 0.55) / 0.25) ** 2) * lit : 0);
   }
   /** Names beside things, and words where something just happened. */
   #names(g, dt, lit) {

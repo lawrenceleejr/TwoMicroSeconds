@@ -10,7 +10,7 @@ import { Bolts } from './actors/bolt.js';
 import { BIRTH, Shower } from './actors/shower.js';
 import { COSMOS, Cosmos } from './world/cosmos.js';
 import { World } from './world/world.js';
-import { Chain, Clock, Fall, gammaOf, LEARNING, shareOf, siblings, SHOWER_MAX } from './core/physics.js';
+import { Chain, Clock, Fall, gammaOf, LEARNING, shareOf, siblings, SHOWER_MAX, unlucky } from './core/physics.js';
 import { DETECTORS, LAYERS, S, X_LIMIT, depthM, layerAt, underground, altitudeKm, AMBER, CORAL, CREAM, TEAL } from './core/atmos.js';
 import { PAPERS, papers, TIERS, Tasks, ways, wishes } from './core/meta.js';
 import { ABOUT, Lessons } from './core/facts.js';
@@ -237,9 +237,9 @@ export class Game {
     this.after = this.fall.rate; this.chain.break(); this.#gone(p);
   }
   #gone(p, rested) {
-    if (rested) { const w = p.clock.life - p.clock.age; this.run.us += w; this.run.lab += w; this.after = 0; this.audio.play('decay'); this.dir.shake(0.3); this.flashW = 0.3; } this.state = 'decay'; this.t = 0; this.ui.lived(p.clock.life, rested ? p.clock.life - p.clock.age : 0); this.ended = 'decay'; this.lead = p.m; this.dir.to('decay', 0.9, ease.outCubic); this.ui.hush();
+    if (rested) { const w = p.clock.life - p.clock.age; this.run.us += w; this.run.lab += w; this.after = 0; this.audio.play('decay'); this.dir.shake(0.3); this.flashW = 0.3; } this.state = 'decay'; this.t = 0; this.linger = !this.duel && !rested && unlucky(p.clock.life) ? 1.3 : 0; this.ui.lived(p.clock.life, rested ? p.clock.life - p.clock.age : 0); this.ended = 'decay'; this.lead = p.m; this.dir.to('decay', 0.9, ease.outCubic); this.ui.hush();
   }
-  #decayed(dt) { this.t += dt; this.after = damp(this.after, 0, 5.5, dt); this.viewS += this.after * dt; this.graveX.z = 0; if (this.t > 1.9 && this.state === 'decay') { this.state = 'receipt'; const sum = this.summary(); if (this.duel) return this.onDuel?.(); const k = this.#lesson(); this.meta.d.seenIntro = true; this.meta.save(); if (k) this.ui.explain(k, this, true); else this.ui.receipt(sum); } }
+  #decayed(dt) { this.t += dt; this.after = damp(this.after, 0, 5.5, dt); this.viewS += this.after * dt; this.graveX.z = 0; if (this.t > 1.9 + this.linger && this.state === 'decay') { this.state = 'receipt'; const sum = this.summary(); if (this.duel) return this.onDuel?.(); const k = this.#lesson(); this.meta.d.seenIntro = true; this.meta.save(); if (k) this.ui.explain(k, this, true); else this.ui.receipt(sum); } }
   /** The life worth talking about: your longest, on both clocks. */
   life() { const b = this.log?.length ? this.log.reduce((a, q) => (q.us > a.us ? q : a)) : { us: 2.2, lab: 2.2 * this.fall.gamma }; return { ...b, g: b.lab / b.us, stop: this.stop, gev: this.fall.pot, met: this.meta.d.met }; }
   quit() { this.#walk(); this.toTitle(); }

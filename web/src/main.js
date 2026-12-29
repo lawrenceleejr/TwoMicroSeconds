@@ -59,9 +59,12 @@ vr = new VR({ renderer, game, ui, audio, input, on: {
   press: () => { audio.resume(); if (!game.paused && (game.state === 'title' || game.over)) act.start(); else if (game.paused) setPause(false); else game.skip(); },
   pause: (v) => { if (v && !(game.playing || game.state === 'birth')) return; setPause(v ?? !game.paused); }, again: act.start, home: act.home, save: () => meta.save(),
   volume: (k, v) => { if (meta.d.muted) mute(); meta.d[k] = v; audio.volume(meta.d.music, meta.d.sound); ui.opts(meta.d); }, origin: (i) => { const r = meta.choose(i); audio.play(r === 'new' ? 'buy' : r === 'deny' ? 'deny' : 'ui'); }, end: () => { game.dir.calm = meta.d.calm; resize(); game.paused = false; game.update(1e-4); setPause(true); last = 0; },
-  fail: (why) => { act.home(); const p = document.getElementById('vr-why'); p.textContent = `VR stopped: ${why}`; p.hidden = false; },
+  fail: (why) => { act.home(); const p = document.getElementById('vr-why'); p.textContent = `${vr.kind} stopped: ${why}`; p.hidden = false; },
 } });
-{ const b = document.getElementById('b-vr'), look = () => VR.possible().then((v) => { b.hidden = !v; }); look(); navigator.xr?.addEventListener?.('devicechange', look); b.addEventListener('click', () => { audio.start(); const p = document.getElementById('vr-why'); p.hidden = true; vr.enter().catch((e) => { p.textContent = `VR didn’t start: ${e.message}`; p.hidden = false; }); }); }
+for (const m of ['vr', 'ar']) {
+  const b = document.getElementById(`b-${m}`), look = () => VR.possible(m).then((v) => { b.hidden = !v; }); look(); navigator.xr?.addEventListener?.('devicechange', look);
+  b.addEventListener('click', () => { audio.start(); const p = document.getElementById('vr-why'); p.hidden = true; vr.enter(m).catch((e) => { p.textContent = `${m.toUpperCase()} didn’t start: ${e.message}`; p.hidden = false; }); });
+}
 
 // ---- the loop
 let last = 0; const frame = (now) => { requestAnimationFrame(frame); const ms = last ? now - last : 16; last = now; if (ms > 250 || vr.live) return; if (!test && rate.step(ms)) resize(); tick(clamp(ms / 1000, 0.001, 1 / 20)); };

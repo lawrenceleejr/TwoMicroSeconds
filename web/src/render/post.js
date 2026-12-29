@@ -5,10 +5,12 @@ import * as THREE from 'three';
 
 const TRI = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
 const VS = 'varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
+// With a room around it: which way each pixel looks, from where the game hangs.
+const VSR = 'varying vec2 vUv; varying vec3 vRay; uniform mat4 lens; void main(){ vUv=position.xy*.5+.5; vRay=(lens*vec4(position.xy,1.,0.)).xyz; gl_Position=vec4(position.xy,0.,1.); }';
 const pass = (fragmentShader, uniforms, extra = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false, ...extra });
 
 export class Post {
-  constructor(renderer, { samples = 4, depth = true } = {}) {
+  constructor(renderer, { samples = 4, depth = true, room = false } = {}) {
     this.r = renderer; this.levels = [];
     this.scene = new THREE.Scene(); this.cam = new THREE.Camera();
     this.quad = new THREE.Mesh(TRI, null); this.quad.frustumCulled = false; this.scene.add(this.quad);
@@ -25,10 +27,18 @@ export class Post {
       t: { value: null }, d: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, asp: { value: 1 }, res: { value: new THREE.Vector2() },
       near: { value: 0.3 }, far: { value: 1000 }, time: { value: 0 }, bloom: { value: 0.5 },
       vp: { value: new THREE.Vector2(0.5, 0.5) }, speed: { value: 0 }, doppler: { value: 0 }, fringe: { value: 0.3 }, glitch: { value: 0 },
-      focus: { value: 10 }, dof: { value: 0 }, white: { value: 0 }, fade: { value: 0 }, sat_: { value: 1 }, vig: { value: 1 }, danger: { value: 0 }, bars: { value: 0 }, expo: { value: 1 }, paper: { value: 1 },
+      focus: { value: 10 }, dof: { value: 0 }, white: { value: 0 }, fade: { value: 0 }, sat_: { value: 1 }, vig: { value: 1 }, danger: { value: 0 }, bars: { value: 0 }, expo: { value: 1 }, paper: { value: 1 }, lens: { value: new THREE.Matrix4() }, eye: { value: new THREE.Vector3() }, there: { value: 1 },
     };
     this.comp = pass(/* glsl */`
-      varying vec2 vUv; uniform sampler2D t,d,b0,b1,b2; uniform vec2 res,vp; uniform float asp,near,far,time,bloom,speed,doppler,fringe,glitch,focus,dof,white,fade,sat_,vig,danger,bars,expo,paper;
+      varying vec2 vUv; uniform sampler2D t,d,b0,b1,b2;
+      #ifdef ROOM
+      varying vec3 vRay; uniform vec3 eye; uniform float there;
+      // The game fills a shell around where you started, 150 degrees across and
+      // rather less up and down, and thins into the room at its edge. The shell
+      // has a size, so its edge stays put in the room when you move.
+      float shell(){ vec3 r=normalize(vRay); float b=dot(eye,r), h=b*b-dot(eye,eye)+1.; vec3 p=normalize(eye+r*max(-b+sqrt(max(h,0.)),.01));
+        vec2 a=vec2(atan(p.x,-p.z)/1.309,(asin(clamp(p.y,-1.,1.))+.10)/.96); return (1.-smoothstep(.70,1.12,length(a)))*there; }
+      #endif uniform vec2 res,vp; uniform float asp,near,far,time,bloom,speed,doppler,fringe,glitch,focus,dof,white,fade,sat_,vig,danger,bars,expo,paper;
       float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
       float z(vec2 uv){ float n=texture2D(d,uv).r*2.-1.; return 2.*near*far/(far+near-n*(far-near)); }
       vec3 look(vec2 uv){
@@ -73,8 +83,12 @@ export class Post {
         c=mix(c,vec3(.965,.93,.86),white); c=mix(c,vec3(.055,.038,.085),fade);
         if(glitch>1.){ float w=min(glitch-1.,1.), tb=floor(time*15.); c*=1.-.28*w*step(.5,fract(gl_FragCoord.y/(res.y/240.))); vec2 b=floor(vUv*vec2(9.*asp,14.)); float n=h(b+tb*3.1); if(n>.93) c=mix(c,n>.97?1.-c:c.gbr*1.15,.85*w); }
         c*=step(bars*.5,vUv.y)*step(vUv.y,1.-bars*.5);
+        #ifdef ROOM
+        float s=clamp(shell()+gr*.012,0.,1.); gl_FragColor=vec4(c*s,s);
+        #else
         gl_FragColor=vec4(c,1.);
-      }`, this.u);
+        #endif
+      }`, this.u, room ? { vertexShader: VSR, defines: { ROOM: 1 } } : {});
   }
   size(w, h, scale) {
     const W = Math.max(2, Math.round(w * scale)), H = Math.max(2, Math.round(h * scale));
