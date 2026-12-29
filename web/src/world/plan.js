@@ -12,7 +12,7 @@ const up = (v, n) => Math.ceil(v / n - 1e-6) * n, near = (v, n) => Math.round(v 
 
 /** What can't be moved, and how far ahead of it you are when it counts. */
 export const WALLS = [[S.GROUND, 60], [S.CMS, 8], [S.ICECUBE, 7], [S.LZ, 3]];
-export const wall = (w) => ({ s: WALLS[w][0] - WALLS[w][1], off: 0, beat: null, k: 'wall', grid: BAR, big: true, z: 0, len: 0, fix: true, wall: Infinity });
+export const wall = (w) => ({ s: WALLS[w][0] - WALLS[w][1], off: 0, beat: null, k: 'wall', grid: BAR, big: true, a: 0, z: 0, len: 0, fix: true, wall: Infinity });
 
 export class Plan {
   /** `list` is a score; `wanted` says which kinds a task is counting on. */
@@ -64,6 +64,6 @@ export class Plan {
   /** Keep it exactly that many beats away, whatever your speed does. */
   #move(p, dt, v, g) {
     if (p.beat === null) return; const left = p.beat - g.pulse; if (!p.past && p.s + p.off <= g.s) p.past = true; if (p.past) { if (left < -Math.max(p.z, 4) - 8) p.done = true; } if (p.fix) return;
-    const want = g.s + v * left - p.s; if (!p.up) { p.off = want; return; } const most = g.fall.rate * (p.mate ? 1.7 : 1) * dt; p.off += p.past ? (want - p.off) * (1 - Math.exp(-9 * dt)) : clamp((want - p.off) * Math.min(1, dt / (Math.max(left - 3, 0.5) * STEP)), -most, most);
+    const want = g.s + v * left - p.s; if (!p.up) { p.off = want; return; } const most = g.fall.rate * (p.mate ? 1.7 : 1) * dt; p.off += p.past ? (want - p.off) * (1 - Math.exp(-9 * dt)) : clamp((want - p.off) * Math.min(1, dt / (Math.max(left + Math.max(p.a, p.from - p.beat) - 2, 0.35) * STEP)), -most, most);
   }
 }

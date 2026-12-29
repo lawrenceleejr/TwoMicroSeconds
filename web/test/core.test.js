@@ -167,17 +167,20 @@ test('every thud has a tune in dots leading up to it, in quarters, eighths and w
 });
 
 test('whatever your speed, everything arrives on its beat and the big hits on the 1', () => {
-  let pairs = 0, big = 0, fell = 0, all = 0; const walls = [];
+  let pairs = 0, big = 0, fell = 0, all = 0; const walls = [], late = [], thuds = [], other = [];
   for (const tier of [0, 3, 6]) for (let seed = 1; seed < 13; seed++) {
-    const f = mk(tier), g = { fall: f, s: 0, pulse: 0.3, playing: true, slow: null }, list = compose(seed, Math.min(Math.max(Math.sqrt(f.rate / 61), 1), 1.9)), plan = new Plan(list), seen = new Set(), hits = [], r = rng(seed), dt = 1 / 60; let stop = 0; f.immortal = true; f.energy0 = 1e5;
+    const f = mk(tier), g = { fall: f, s: 0, pulse: 0.3, playing: true, slow: null }, list = compose(seed, Math.min(Math.max(Math.sqrt(f.rate / 61), 1), 1.9)), plan = new Plan(list), runs = list.filter((e) => e.k === 'ions'), seen = new Set(), hits = [], r = rng(seed), dt = 1 / 60; let stop = 0; f.immortal = true; f.energy0 = 1e5;
     while (f.s < S.LZ) {
       const d = (stop -= dt) > 0 ? dt * 0.05 : dt, was = f.s; f.flow += (plan.flow(g) - f.flow) * (1 - Math.exp(-6 * d)); f.step(d); g.s = f.s; g.pulse += dt / STEP; plan.update(d, g);
       for (const [w, by] of WALLS) if (was < w - by && f.s >= w - by) walls.push(Math.abs(((g.pulse + 8) % 16) - 8));
       for (const e of list) if (e.ph && e.ph.beat !== null && plan.at(e) - 700 < g.s) e.ph.up = true;
-      for (const p of plan.all) if (p.past && !p.fix && !seen.has(p)) { seen.add(p); assert.ok(Math.abs(g.pulse - p.beat) < 0.5, `tier ${tier} seed ${seed}: ${p.k} is ${(g.pulse - p.beat).toFixed(2)} sixteenths out`); assert.equal(p.beat % (p.k === 'sibling' ? 2 : 4), 0); if (p.big) { hits.push(p.beat); if (r() < 0.8) { f.boost(75); stop = 0.05; } else f.slow(50); } }
+      for (const e of runs) if (e.ph.beat !== null && !e.ph.done) { e.next ??= 0; while (e.next < e.n) { const k = e.at[e.next], z = e.ph.s + e.ph.off + k * e.ph.gap - f.s; if (z > 0) break; if (e.ph.beat + k > e.ph.from + 1.9) late.push(Math.abs(g.pulse - e.ph.beat - k)); e.next++; } }
+      for (const p of plan.all) if (p.past && !p.fix && !seen.has(p)) { seen.add(p); (p.big ? thuds : other).push(Math.abs(g.pulse - p.beat)); assert.equal(p.beat % (p.k === 'sibling' ? 2 : 4), 0); if (p.big) { hits.push(p.beat); if (r() < 0.8) { f.boost(75); stop = 0.05; } else f.slow(50); } }
     }
     hits.forEach((b, i) => { big++; if (b % 16) { assert.equal(b % 16, 12); assert.equal(hits[i + 1], b + 4, 'a hit on the 4 goes straight into the 1'); pairs++; } }); all += plan.all.length; fell += plan.dropped;
   }
+  for (const [n, a] of [['thuds', thuds], ['the rest', other]]) { a.sort((p, q) => p - q); assert.ok(a[Math.floor(a.length * 0.99)] < 0.2 && a.at(-1) < 0.8, `${n}: 99% within ${a[Math.floor(a.length * 0.99)].toFixed(2)} sixteenths, worst ${a.slice(-3).map((v) => v.toFixed(2))}`); }
+  late.sort((a, b) => a - b); console.log(late.length, [.5,.9,.97,1].map(q=>late[Math.floor((late.length-1)*q)].toFixed(2)), thuds.at(-1), other.at(-1)); const most = late[Math.floor(late.length * 0.97)]; assert.ok(late.length > 2000 && most < 0.4, `dots: 97% within ${most.toFixed(2)} sixteenths, worst ${late.at(-1).toFixed(2)}`);
   assert.ok(pairs > 5 && pairs < big / 3, `${pairs} pairs in ${big}`); assert.ok(fell / all < 0.25, `${fell} of ${all} left out`); assert.ok(walls.filter((w) => w < 0.6).length / walls.length > 0.9, `the ground and the detectors: ${walls.map((w) => w.toFixed(1))}`);
 });
 

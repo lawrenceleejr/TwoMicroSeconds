@@ -30,9 +30,9 @@ export function compose(seed, pace = 1, scene) {
   /** Something that has to happen on a beat, `before` sixteenths from here. All
    *  that belongs to it carries `ph`, and `plan.js` decides which beat. `grid`
    *  is where it may land: on any beat, on the 1 or the 3, or only on the 1. */
-  const beat = (k, before, grid = 4) => { s += before * G; return { s, off: 0, beat: null, k, grid, big: grid === 16, z: 0, len: 0, wall: (WALLS.find(([w]) => w > s) ?? [S.END, 0])[0] - 45 }; };
+  const beat = (k, before, grid = 4) => { s += before * G; return { s, off: 0, beat: null, k, grid, big: grid === 16, a: 0, z: 0, len: 0, wall: (WALLS.find(([w]) => w > s) ?? [S.END, 0])[0] - 45 }; };
   /** Dots at the given sixteenths around it. */
-  const dots = (ph, at, px, o = {}) => { ph.z = Math.max(ph.z, at.at(-1)); if (at[0] < 0 && at.some((q) => q % 2)) ph.trip = at.includes(-16 / 3); put('ions', ph.s + at[0] * G, px, { n: at.length, dx: 0, gap: G, at, ph, tune: o.tune ?? figure(at.length), ...o }); };
+  const dots = (ph, at, px, o = {}) => { ph.a = Math.min(ph.a, at[0]); ph.z = Math.max(ph.z, at.at(-1)); if (at[0] < 0 && at.some((q) => q % 2)) ph.trip = at.includes(-16 / 3); put('ions', ph.s + at[0] * G, px, { n: at.length, dx: 0, gap: G, at, ph, tune: o.tune ?? figure(at.length), ...o }); };
   const lead = (k, nx, grid) => { const at = r.pick(LEADS), ph = beat(k, -at[0], grid); dots(ph, at, x, { dx: nx - x }); x = nx; return ph; };
   /** Into a detector, or the ground: those stay where they are. */
   const into = (w, at) => { const [q, by] = WALLS[w]; at = at.filter((b) => q - by + b * G > s); if (!at.length) return; const ph = wall(w); dots(ph, at, x, { dx: -x }); x = 0; };
