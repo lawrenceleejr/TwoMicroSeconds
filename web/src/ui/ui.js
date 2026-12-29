@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { DETECTORS, MARKS, S, altitudeKm, depthM, railFrac, strataAt } from '../core/atmos.js';
 import { beta, betaDigits, gammaOf, gev, micro, percent, reach, survival, times, unlucky } from '../core/physics.js';
 import { PAPERS, TIERS, mean, papers } from '../core/meta.js';
-import { FACTS, INVENTED, readTime } from '../core/facts.js';
+import { FACTS, WRONG, readTime } from '../core/facts.js';
 import { ruler } from '../world/cosmos.js';
 import { COURSE, ENCOUNTERS, EXPERIMENTS, LESSONS } from '../core/experiments.js';
 import { drawing } from './drawings.js';
@@ -182,8 +182,10 @@ export class UI {
   physics(g) {
     this.#open('physics'); const e = this.e.physics, d = g.meta.d, all = { ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS }, found = (k) => (LESSONS[k] ? COURSE.indexOf(k) < d.lesson : ENCOUNTERS[k] ? d.hits[k] === 2 : !!d.met[k]), left = el('div'), right = el('div'), ul = el('ul'), r = el('p', 'row'); e.innerHTML = '';
     for (const k in all) { if (all[k].plain) continue; const y = found(k), b = this.#btn('detector', '', ''), li = el('li'); b.dataset.k = k; b.disabled = !y; b.append(badge(k, y), el('span', '', y ? all[k].name : '?')); if (!y) b.setAttribute('aria-label', 'not found yet'); li.append(b); ul.append(li); }
-    r.append(this.#btn('back', 'back', 'go')); left.append(el('h2', '', 'physics'), ul); right.append(heat(d.last, innerWidth < 760), el('p', 'inv', INVENTED), r); e.append(left, right); e.scrollTop = 0;
+    r.append(this.#btn('back', 'back', 'go'), this.#btn('wrong', 'physics disclaimer', 'ln')); left.append(el('h2', '', 'physics'), ul); right.append(heat(d.last, innerWidth < 760), r); e.append(left, right); e.scrollTop = 0;
   }
+  /** What isn't true. */
+  wrong() { this.#open('exp'); const e = this.e.exp, left = el('div'), ul = el('ul', 'wrong'), r = el('p', 'row'); e.classList.remove('award', 'awarded'); e.classList.add('lesson'); e.innerHTML = ''; WRONG.forEach((t) => ul.append(el('li', '', t))); r.append(this.#btn('back', 'back', 'go')); left.append(el('h2', '', 'physics disclaimer'), ul, r); e.append(left); }
   /** A detector: what it is for, what it saw of you, what it has found. */
   explain(kind, g, end, won) {
     const lab = EXPERIMENTS[kind], x = lab ?? LESSONS[kind] ?? ENCOUNTERS[kind], life = g.life(), e = this.e.exp, left = el('div'), r = el('p', 'row'); e.classList.toggle('lesson', !lab); const say = (t) => (typeof t === 'function' ? t(life) : t);

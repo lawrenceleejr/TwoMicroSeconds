@@ -40,7 +40,15 @@ export const FACTS = {
   cms: 'CMS sits 100 m under France, and it used cosmic muons like you to line up its sensors.',
   lz: 'LZ is 10 tonnes of liquid xenon waiting in the dark for dark matter to bump into it.',
 };
-export const INVENTED = 'What’s made up: the boosts, satellites this low, and falling from 100 km when most real muons start near 15. The four detectors aren’t under each other either, since they’re in Mexico, France, Antarctica and South Dakota. The film runs slower near the ground and in the rock, so there’s time to look around.';
+/** What the game gets wrong on purpose. */
+export const WRONG = [
+  'Real muons never speed up. They only lose energy.',
+  'Muons can’t steer, and they don’t have faces.',
+  'Most of them start about 15 km up, not 100.',
+  'Satellites fly much higher than this.',
+  'HAWC, CMS, IceCube and LZ are in Mexico, France, Antarctica and South Dakota, not under each other.',
+  'The fall is slowed down near the ground and in the rock, so there’s time to look around.',
+];
 /** What you touched, and what it is about. */
 export const ABOUT = { satellite: 'satellite', 'solar wind': 'wind', cave: 'cave', oil: 'oil', aurora: 'aurora', radio: 'radio', 'shooting star': 'star', noctilucent: 'noctilucent', 'upward lightning': 'jet', balloon: 'balloon', ozone: 'ozone', airplane: 'airplane', lightning: 'storm', tomb: 'tomb', tunnel: 'tunnel', lead: 'lead' };
 export const tell = (id, ctx) => (typeof FACTS[id] === 'function' ? FACTS[id](ctx) : FACTS[id]);

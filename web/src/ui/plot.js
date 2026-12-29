@@ -1,10 +1,10 @@
 // The one plot: every muon you have ever been, and the law they obey.
 // Tufte rules: no frame, no grid, no legend; the axis spans only the data;
 // the curve and the mean are labelled where they are.
-import { MARKS, railFrac } from '../core/atmos.js';
+import { MARKS, pathKm, railFrac } from '../core/atmos.js';
 import { MUON_GEV, TAU_US, ends } from '../core/physics.js';
 import { S } from '../core/atmos.js';
-import { clamp, lerp } from '../core/math.js';
+import { clamp, lerp, sat } from '../core/math.js';
 const f = (v) => v.toFixed(1);
 export function lifetimes(all, now, avg, tag = 'this run') {
   const NS = 'http://www.w3.org/2000/svg', W = 480, H = 210, L = 4, B = 34, TOP = 44, s = document.createElementNS(NS, 'svg'), bw = 0.5, last = 12, n = all.length;
@@ -42,17 +42,17 @@ export function falls(a, b, narrow) {
  *  them ended there. Same law as the game: decay on the way, and in the ground
  *  the energy runs out. The dot is your last run. */
 export function heat(last, narrow) {
-  const NS = 'http://www.w3.org/2000/svg', W = narrow ? 350 : 480, H = narrow ? 300 : 330, L = 62, R = 8, T = 24, B = 44, s = document.createElementNS(NS, 'svg'), lo = 0, hi = Math.log10(5000), nx = 110, ny = 120, sub = 6;
-  const x = (e) => L + ((Math.log10(clamp(e, 1, 5000)) - lo) / (hi - lo)) * (W - L - R), y = (q) => T + railFrac(q) * (H - T - B), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = nx; c.height = ny; const im = g.createImageData(nx, ny);
+  const NS = 'http://www.w3.org/2000/svg', W = narrow ? 350 : 480, H = narrow ? 300 : 330, L = 62, R = 8, T = 24, B = 44, s = document.createElementNS(NS, 'svg'), lo = 0, hi = Math.log10(5000), nx = 110, ny = 150, sky = 0.66, scale = (q) => (q < S.GROUND ? (sky * Math.max(pathKm(q), 0)) / 100 : sky + (1 - sky) * sat((q - S.GROUND) / (S.LZ - S.GROUND))); // the sky is to scale
+  const x = (e) => L + ((Math.log10(clamp(e, 1, 5000)) - lo) / (hi - lo)) * (W - L - R), y = (q) => T + scale(q) * (H - T - B), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = nx; c.height = ny; const im = g.createImageData(nx, ny);
   for (let i = 0; i < nx; i++) {
-    const p = ends(10 ** (lo + ((i + 0.5) / nx) * (hi - lo)), ny, sub);
+    const p = ends(10 ** (lo + ((i + 0.5) / nx) * (hi - lo)), ny, scale);
     for (let j = 0; j < ny; j++) { const v = Math.min(1, Math.sqrt(((p[j - 1] ?? 0) + 2 * p[j] + (p[j + 1] ?? 0)) / 4 / 0.2)), k = (j * nx + i) * 4, m = v * v; im.data.set([lerp(122, 255, m), lerp(108, 240, m), lerp(214, 214, m), 255 * Math.min(1, v * 1.15)], k); }
   }
   g.putImageData(im, 0, 0); s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'plot'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'How far muons travel, against the energy they start with. Slow ones decay in the sky, and fast ones are stopped in the ground');
   let h = `<image href="${c.toDataURL()}" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" preserveAspectRatio="none"/>`;
-  for (const [q, n] of [[0, '0 km'], [S.STRATO, '50'], [S.TROPO, '88'], [S.GROUND, '100'], [S.LZ, '101.5']]) h += `<line x1="${L - 9}" x2="${L - 4}" y1="${f(y(q))}" y2="${f(y(q))}" stroke="#efe7d6"/><text x="${L - 13}" y="${f(y(q) + 4)}" text-anchor="end">${n}</text>`;
+  for (const [q, n] of [[0, '0 km'], [S.STRATO, '50'], [S.GROUND, '100'], [S.LZ, '101.5']]) h += `<line x1="${L - 9}" x2="${L - 4}" y1="${f(y(q))}" y2="${f(y(q))}" stroke="#efe7d6"/><text x="${L - 13}" y="${f(y(q) + 4)}" text-anchor="end">${n}</text>`;
   const base = H - B + 6, gy = y(S.GROUND); for (const [e, n] of [[1, '1 GeV'], [10, '10'], [100, '100'], [1000, '1 TeV']]) h += `<line x1="${f(x(e))}" x2="${f(x(e))}" y1="${base}" y2="${base + 4}" stroke="#efe7d6"/><text x="${f(x(e))}" y="${base + 18}" text-anchor="${e === 1 ? 'start' : 'middle'}">${n}</text>`;
-  h += `<text x="0" y="10" class="q">distance travelled</text><text x="${W - R}" y="${base + 34}" text-anchor="end" class="q">energy at the start</text><line x1="${L}" x2="${W - R}" y1="${f(gy)}" y2="${f(gy)}" stroke="#efe7d6" stroke-width=".8" stroke-dasharray="2 4" opacity=".6"/><text x="${L + 6}" y="${f(gy + 16)}">the ground</text>`;
+  h += `<text x="0" y="10" class="q">distance travelled</text><text x="${W - R}" y="${base + 34}" text-anchor="end" class="q">energy at the start</text><line x1="${L}" x2="${W - R}" y1="${f(gy)}" y2="${f(gy)}" stroke="#efe7d6" stroke-width=".8" stroke-dasharray="2 4" opacity=".6"/><text x="${W - R}" y="${f(gy - 7)}" text-anchor="end">the ground</text>`;
   const e = last && (last.e0 ?? (last.peak - 1) * MUON_GEV); if (e) { const X = x(e), Y = y(last.s), right = X > (L + W) / 2; h += `<circle cx="${f(X)}" cy="${f(Y)}" r="5" fill="#ffb03a" stroke="#171226" stroke-width="2"/><text x="${f(X + (right ? -11 : 11))}" y="${f(clamp(Y + 4, T + 10, H - B - 4))}" text-anchor="${right ? 'end' : 'start'}" style="fill:#ffb03a;opacity:1;paint-order:stroke;stroke:#171226;stroke-width:4px;stroke-linejoin:round">your last run</text>`; }
   s.innerHTML = h; return s;
 }

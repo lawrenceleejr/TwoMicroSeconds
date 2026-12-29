@@ -30,6 +30,7 @@ const act = {
   tier: (i) => { const r = meta.choose(i); audio.play(r === 'new' ? 'buy' : r === 'deny' ? 'deny' : 'ui'); if (r === 'deny') ui.deny(i); else { if (r === 'new') { game.flashW = 0.3; } ui.shop(meta); } },
 };
 act.again = act.start; act.physics = () => { audio.start(); audio.play('ui'); ui.physics(game); }; act.back = () => { audio.play('ui'); ui.back(); };
+act.wrong = () => { audio.play('ui'); ui.wrong(); };
 act.detector = (_, k) => { audio.play('ui'); ui.explain(k, game); }; act.run = () => { audio.play('ui'); ui.receipt(game.recall()); }; act.last = () => { audio.start(); audio.play('ui'); ui.receipt(game.recall(), true); };
 act.race = () => { audio.start(); audio.play('ui'); race.menu(); }; act.host = () => { audio.play('ui'); race.host(); };
 act.invite = async (_, k, b) => { const url = `${location.origin}${location.pathname}?race=${race.code}`; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); b.textContent = 'link copied'; } } catch (e) { if (e.name !== 'AbortError') b.textContent = 'couldn’t copy'; } };
