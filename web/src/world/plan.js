@@ -39,6 +39,7 @@ export class Plan {
       const p = A[i], next = [1, 2, 3].map((k) => A[i + k]).find((q) => q && !q.done && q.k !== 'sibling'); if (p.done) continue; const n = (p.s - g.s) / v; if (n > far && p.beat === null) break; if (!p.past && n + p.off / v < -1) { p.done = true; continue; } // jumped over
       p.gap = v; const left = p.beat === null ? 0 : p.beat - g.pulse; if (!p.fix && p.beat !== null && !p.past && left > LOCK && Math.abs(n - left) > (p.big || p.grid > BEAT ? 17 : 14)) again = true;
       if (!p.fix && !p.past && p.up && left > 1.5) { const k = (n + p.off / v) / left; if (k < 0.45 || k > (p.mate ? 2.6 : 1.55)) { p.beat = null; p.mate = false; } } // your speed changed so much that it can't make it
+      if (!p.fix && !p.past && !p.mate && p.k !== 'sibling' && p.beat !== null && p.beat < end + 2) p.beat = null; // what comes before it has moved
       if (p.big && !p.fix && !p.past && p.beat !== null && left > 5 && mod(p.beat, BAR) && next?.beat !== p.beat + BEAT) p.beat = null; // nothing on the 1 after it any more
       if (!p.fix && !p.past && (p.beat === null || (again && left > LOCK))) this.#place(p, next, n, end, v, g); if (p.done) continue;
       if (p.fix && p.beat === null) end = Math.max(end, near(g.pulse + n, BAR)); else if (p.k !== 'sibling') { p.from = end; end = Math.max(end, p.beat + this.#tail(p, v)); }

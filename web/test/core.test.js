@@ -180,7 +180,7 @@ test('whatever your speed, everything arrives on its beat and the big hits on th
     hits.forEach((b, i) => { big++; if (b % 16) { assert.equal(b % 16, 12); assert.equal(hits[i + 1], b + 4, 'a hit on the 4 goes straight into the 1'); pairs++; } }); all += plan.all.length; fell += plan.dropped;
   }
   for (const [n, a] of [['thuds', thuds], ['the rest', other]]) { a.sort((p, q) => p - q); assert.ok(a[Math.floor(a.length * 0.99)] < 0.2 && a.at(-1) < 0.8, `${n}: 99% within ${a[Math.floor(a.length * 0.99)].toFixed(2)} sixteenths, worst ${a.slice(-3).map((v) => v.toFixed(2))}`); }
-  late.sort((a, b) => a - b); console.log(late.length, [.5,.9,.97,1].map(q=>late[Math.floor((late.length-1)*q)].toFixed(2)), thuds.at(-1), other.at(-1)); const most = late[Math.floor(late.length * 0.97)]; assert.ok(late.length > 2000 && most < 0.4, `dots: 97% within ${most.toFixed(2)} sixteenths, worst ${late.at(-1).toFixed(2)}`);
+  late.sort((a, b) => a - b); const most = late[Math.floor(late.length * 0.97)]; assert.ok(late.length > 2000 && most < 0.4, `dots: 97% within ${most.toFixed(2)} sixteenths, worst ${late.at(-1).toFixed(2)}`);
   assert.ok(pairs > 5 && pairs < big / 3, `${pairs} pairs in ${big}`); assert.ok(fell / all < 0.25, `${fell} of ${all} left out`); assert.ok(walls.filter((w) => w < 0.6).length / walls.length > 0.9, `the ground and the detectors: ${walls.map((w) => w.toFixed(1))}`);
 });
 
