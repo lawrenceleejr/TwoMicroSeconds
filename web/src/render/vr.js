@@ -55,7 +55,7 @@ export class VR {
   leave() { this.s?.end?.()?.catch?.(() => {}); }
 
   #open() {
-    const g = this.game, r = this.renderer, L = this.layer; this.live = true; this.last = 0; this.drawn = 0; this.why = null; this.fault = ''; this.trace = true; this.zero = null; this.rate = new Pace(); this.dark = 1; this.mode = null; this.seatX = 0; this.pressed = {}; this.held = null; this.slid = this.swallow = false; this.dim = 0; this.menu = new Menu((page) => this.#choices(page), () => this.#buzz(0.12, 12)); this.t = 0; this.idleT = 0;
+    const g = this.game, r = this.renderer, L = this.layer; this.live = true; this.last = 0; this.drawn = 0; this.why = null; this.fault = ''; this.trace = true; this.zero = null; this.rate = new Pace(); this.dark = 1; this.mode = null; this.seatX = 0; this.pressed = {}; this.held = null; this.slid = this.swallow = false; this.dim = 0; this.leak = 0; this.menu = new Menu((page) => this.#choices(page), () => this.#buzz(0.12, 12)); this.t = 0; this.idleT = 0;
     this.rt = new THREE.WebGLRenderTarget(L.framebufferWidth || r.domElement.width, L.framebufferHeight || r.domElement.height, { depthBuffer: false }); r.setRenderTargetFramebuffer(this.rt, L.framebuffer ?? null); this.rt.scissorTest = true;
     this.post = new Post(r, { samples: 2, depth: false, room: this.kind === 'AR' }); this.eye = new THREE.PerspectiveCamera(); this.eye.matrixAutoUpdate = this.eye.matrixWorldAutoUpdate = false; this.rig = new THREE.Matrix4(); this.head = new THREE.Matrix4();
     // The sky is the dearest thing here and the softest, so it is drawn smaller.
@@ -124,6 +124,7 @@ export class VR {
     const g = this.game, c = g.cam, B = BIRTH, t = g.t; this.t += dt; const mode = g.state === 'birth' && t < B.TURN + 0.5 ? 'side' : g.cosmos.on ? 'space' : 'fall';
     if (mode !== this.mode) { this.mode = mode; this.dark = 1; this.seatX = g.lead.pos.x * FOLLOW; } // a blink
     const soon = mode === 'side' ? smooth(B.TURN + 0.1, B.TURN + 0.45, t) : g.state === 'discover' && !g.cosmos.on ? smooth(COSMOS.FROM - 0.6, COSMOS.FROM - 0.1, t) : 0; this.dark = Math.max(soon, damp(this.dark, 0, 5, dt)); if (this.dark < 0.01) this.dark = 0;
+    { const out = g.over || g.state === 'counted' ? 1 : g.state === 'decay' ? 0.7 : 0; this.leak = damp(this.leak, out, out ? 1.1 : 2.2, dt); } // the run is over: let the room back in
     if (mode === 'fall') this.seatX = damp(this.seatX, (g.state === 'decay' || g.state === 'rest' || g.over && g.ended === 'decay' ? g.graveX.x : g.lead.pos.x) * FOLLOW, 3.6, dt); else this.seatX = 0;
     if (mode === 'side') { const k = sat((t - B.HIT - 0.1) / 1), go = B.DRIFT * (k ** 3 - k ** 4 / 2 + Math.max(0, Math.min(t, B.TURN) - B.HIT - 1.1)); c.position.set(0, -50, g.shape.z0 + 8 - go); c.up.set(0, 0, 1); c.lookAt(0, 0, c.position.z); }
     else { c.position.set(this.seatX, 2.6, 9.6); c.up.set(0, 1, 0); c.quaternion.identity(); }
@@ -133,7 +134,7 @@ export class VR {
   // ---------------------------------------------------------- both eyes ----
   #draw(pose) {
     const g = this.game, r = this.renderer, E = this.eye, u = this.post.u, w = g.post.u, m = new THREE.Matrix4(), q = this.fixed ?? this.rate.quality; g.snap = null;
-    for (const k of ['time', 'bloom', 'doppler', 'sat_', 'expo']) u[k].value = w[k].value; u.white.value = w.white.value * 0.35; const ar = this.kind === 'AR'; u.there.value = 1 - this.dark; u.fade.value = Math.max(Math.min(w.fade.value, 0.72), ar ? 0 : this.dark, this.dim * 0.62); /* a blink is to black, or to the room */ u.paper.value = 0; for (const k of ['fringe', 'speed', 'glitch', 'dof', 'vig', 'bars', 'danger']) u[k].value = 0;
+    for (const k of ['time', 'bloom', 'doppler', 'sat_', 'expo']) u[k].value = w[k].value; u.white.value = w.white.value * 0.35; const ar = this.kind === 'AR'; u.there.value = 1 - this.dark; u.leak.value = this.leak; u.fade.value = Math.max(Math.min(w.fade.value, 0.72), ar ? 0 : this.dark, this.dim * 0.62); /* a blink is to black, or to the room */ u.paper.value = 0; for (const k of ['fringe', 'speed', 'glitch', 'dof', 'vig', 'bars', 'danger']) u[k].value = 0;
     this.head.makeRotationY(-this.zero.yaw).premultiply(this.rig); this.hud.matrix.copy(this.rig); this.hud.matrixWorldNeedsUpdate = true; this.back.visible = g.sky.mesh.visible; const z = this.zero.p;
     for (const v of pose.views) {
       const p = this.layer.getViewport(v); if (!p || !p.width) continue; const t = v.transform; E.projectionMatrix.fromArray(v.projectionMatrix); E.projectionMatrixInverse.copy(E.projectionMatrix).invert(); const P = E.projectionMatrix.elements; E.near = 0.2; E.far = 6000;

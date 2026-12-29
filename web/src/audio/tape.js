@@ -27,10 +27,10 @@ export class Tape {
   roll(st, lift) {
     const key = cue(st, lift), c = this.c, t = c.currentTime; if (key !== this.now?.key || this.fresh) {
       const buf = this.get(key); if (buf) { const at = Math.max(t + 0.005, this.t0), len = LENGTH(key), s = c.createBufferSource(), g = c.createGain(), was = this.now, quick = this.fresh; s.buffer = buf; s.loop = true; s.loopStart = LEAD; s.loopEnd = LEAD + len; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + (quick ? 0.01 : 0.6)); s.connect(g).connect(this.out); s.onended = () => { s.disconnect(); g.disconnect(); }; if (!was || !quick && (key === 'idle' || key === 'home')) this.t0 = at; s.start(at, LEAD + ((at - this.t0) % len));
-        if (was) { was.g.gain.cancelScheduledValues(at); was.g.gain.setTargetAtTime(0, at, quick ? 0.09 : 0.25); was.s.stop(at + 1.6); } this.now = { key, s, g }; this.fresh = false; }
+        if (was) { was.g.gain.cancelScheduledValues(at); was.g.gain.setTargetAtTime(0, at, quick ? 0.09 : 0.25); was.s.stop(at + 1.6); } this.now = { key, s, g, t0: this.t0 }; this.fresh = false; }
     }
     if (key[0] === 'f' || key[0] === 'd') { this.get(cue(st, lift + 1)); if (st.layer === 4) this.get(cue({ ...st, layer: 5 }, lift)); } else this.get('f0');
   }
   /** Seconds into what's playing. */
-  at() { return this.c.currentTime - this.t0; }
+  at() { return this.c.currentTime - (this.now?.t0 ?? this.t0); }
 }

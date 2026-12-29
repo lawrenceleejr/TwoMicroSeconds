@@ -151,7 +151,7 @@ export class Game {
     const d = this.#lose(px * HIT, name); this.lessons.cue(ABOUT[name] ?? 'slow'); this.chain.break(); this.audio.play('hazard'); this.dir.shake(0.85); this.dir.punch(40, -6, 0.5 * Math.sign(this.lead.pos.x - t.x || 1)); this.glitch = Math.max(this.glitch, 0.5); this.danger = 1; this.hitstop = 0.09; this.lead.pop(-1.4); this.lead.startle(1.3); this.lead.worry = 1; this.ui.word(name, t.x, t.y + 2, t.s, 'bad', d);
   }
   /** You went through a machine, and the machine was also the display. */
-  scramble() { this.glitchT = 0.55; this.glitch = 2; this.audio.play('glitch'); this.audio.play('glitch'); this.ui.scramble(!this.dir.calm); }
+  scramble() { this.glitchT = 0.55; this.glitch = 2; this.audio.play('glitch'); this.ui.scramble(!this.dir.calm); }
   graze(t) { this.audio.play('graze'); this.#chain(1); this.ui.word('close', t.x, 1.8, this.viewS + 4, 'gold'); this.dir.shake(0.25); this.lead.startle(0.6); }
   whoosh() { this.dir.shake(0.2); }
   bolt(x, y, s, w = 1) { const o = V((Math.random() - 0.5) * 16, -34, 0); this.bolts.strike(() => V(x, y, (this.viewS - s) * this.thin.x), () => V(x + o.x, y + o.y, (this.viewS - s - 10) * this.thin.x), { life: 0.45, width: 0.4 * w, jag: 2.4 }); }
