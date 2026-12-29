@@ -331,5 +331,8 @@ dist/         RUN_ME_FIRST.txt (ships inside the DMG)
 
 ## credits
 
-Made with [Claude Code](https://claude.com/claude-code) by **Lawrence Lee**,
-with support from **Tova Holmes** — University of Tennessee, Knoxville.
+Made by **Lawrence Lee**, with support from **Tova Holmes**, at the University of Tennessee, Knoxville.
+
+Tools: three.js, Vite, Claude, and Godot for the first version; Playwright and Meta's WebXR emulator for testing;
+Fraunces and Figtree for type; EMQX, HiveMQ and Mosquitto relays for racing; GitHub for hosting. The flash in LZ is
+read off the LZ collaboration's event display.

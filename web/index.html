@@ -48,12 +48,10 @@
 
   <section id="title" class="scr" hidden>
     <h1 aria-label="gone in two microseconds">gone in<br>two µs</h1>
-    <p class="sub">the (brief) life of a muon</p>
-    <p class="key"><span class="up"><i class="tri"></i>faster</span><span class="dn"><i class="tri"></i>slower</span></p>
+    <p class="sub">the (brief) life of a <a href="https://en.wikipedia.org/wiki/Muon" target="_blank" rel="noopener">muon</a> <span>(say “MYOO-on”)</span></p>
     <p class="fall"><button id="b-fall" class="go">go</button><button id="b-vr" class="ln" hidden>enter VR</button></p>
     <p class="from"><span><button id="b-origin" class="ln"></button><button data-act="race" class="ln">race a friend</button></span><span><button data-act="last" id="b-last" class="ln">last run</button><button data-act="physics" class="ln">physics</button><button data-act="settings" class="ln">settings</button></span></p>
     <p class="how" id="how"></p>
-    <footer>made with Claude Code by Lawrence Lee, with support from Tova Holmes <br>University of Tennessee, Knoxville</footer>
   </section>
 
   <section id="receipt" class="scr" hidden></section>
@@ -68,6 +66,22 @@
     <p class="row"><button id="b-mute" class="ln"></button><button id="b-calm" class="ln"></button><button id="b-full" class="ln">fullscreen</button></p>
     <p class="row" id="ask"><button data-act="reset" class="ln">start from scratch</button></p>
     <p class="row"><button data-act="back" class="go">back</button></p>
+    <div class="cred">
+      <dl>
+        <dt>made by</dt><dd><b>Lawrence Lee</b></dd>
+        <dt>with support from</dt><dd><b>Tova Holmes</b></dd>
+        <dt>at</dt><dd>University of Tennessee, Knoxville</dd>
+      </dl>
+      <h3>tools</h3>
+      <dl>
+        <dt>building</dt><dd>three.js, Vite, Claude, and Godot for the first version</dd>
+        <dt>testing</dt><dd>Playwright, Meta’s WebXR emulator</dd>
+        <dt>type</dt><dd>Fraunces, Figtree</dd>
+        <dt>racing</dt><dd>EMQX, HiveMQ and Mosquitto relays</dd>
+        <dt>hosting</dt><dd>GitHub</dd>
+        <dt>the flash in LZ</dt><dd>the LZ collaboration’s event display</dd>
+      </dl>
+    </div>
   </section>
   <section id="pause" class="scr" hidden>
     <h2>paused</h2>

@@ -134,7 +134,7 @@ export class UI {
     this.e.alt.style.top = `calc(${this.e.rule.getBoundingClientRect ? (this.ruleTop ??= this.e.rule.getBoundingClientRect().top) : 0}px + ${(railFrac(s) * this.H).toFixed(1)}px)`;
     // How far down your energy would take you, if nothing else happened.
     const far = g.fall.reach, fy = railFrac(far) * this.H, gap = fy - railFrac(s) * this.H; set('far', far > S.LZ ? '' : fy.toFixed(1), (v) => { this.e.reach.hidden = !v; this.e.reach.style.top = `calc(${this.ruleTop}px + ${v}px)`; }); set('fare', gev(g.fall.energy).replace(' ', '\u00a0'), (v) => { this.e.reach.lastChild.textContent = v; }); { const y = (railFrac(s) * this.H).toFixed(1); set('fell', y, (v) => this.fell.setAttribute('y2', v)); } const big = this.roomy ? 10 : 0, room = (this.tall ? 33 : 26) + big, shut = gap < room || (this.foeY != null && Math.abs(fy - this.foeY) < room + 6); set('faro', shut ? 0 : 1, (v) => { this.e.reach.style.opacity = v; });
-    for (const m of this.marks) { const off = Math.abs(m.y - railFrac(s) * this.H) < 18 + big * 2.2 || (far < S.LZ && !shut && Math.abs(m.y - fy) < (this.tall ? 24 : 18) + big * 0.8) || (this.foeY != null && Math.abs(m.y - this.foeY) < (this.tall ? 20 : 14) + big); if (m.off !== off) { m.off = off; m.e.style.opacity = off ? 0 : ''; } }
+    for (const m of this.marks) { const off = Math.abs(m.y - railFrac(s) * this.H) < (this.tall ? 21 : 18) + big * 2.2 || (far < S.LZ && !shut && Math.abs(m.y - fy) < (this.tall ? 28 : 22) + big * 0.8) || (this.foeY != null && Math.abs(m.y - this.foeY) < (this.tall ? 20 : 14) + big); if (m.off !== off) { m.off = off; m.e.style.opacity = off ? 0 : ''; } }
     
   }
   resized() { this.medal.fit(); this.#shape(); this.ruleTop = this.railX = this.speedD = undefined; if (!this.e.hud.hidden) this.#rule(); }
@@ -167,7 +167,7 @@ export class UI {
     if (later) this.#open('receipt'); else { this.#clear(); this.#show('receipt'); } this.e.receipt.classList.toggle('later', !!later); this.e.receipt.classList.toggle('deep', !later && !!r.lz); const e = this.e.receipt, km = (s) => (s < S.GROUND ? `${altitudeKm(s).toFixed(1)} km up` : `${whole(depthM(s))} m down`); e.innerHTML = '';
     const left = el('div'), right = el('div');
     const run = r.run ?? r.trip, time = (us) => `${us < 10 ? micro(us) : whole(us)}<small>µs</small>`, score = el('dl', 'score'), put = (k, v) => { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); score.append(d); };
-    left.append(el('h2', '', later ? 'last run' : r.lz ? 'LZ' : r.met ?? (r.stop ? 'stopped' : 'poof'))); if (!r.stop && !r.lz && !r.met && unlucky(r.trip.us)) left.append(el('p', 'lede', 'Sometimes you’re just unlucky.'));
+    left.append(el('h2', '', later ? 'last run' : r.lz ? 'LZ' : r.met ?? (r.stop ? 'stopped' : 'gone'))); if (!r.stop && !r.lz && !r.met && unlucky(r.trip.us)) left.append(el('p', 'lede', 'Sometimes you’re just unlucky.'));
     put('your clock', time(run.us)); put('Earth’s clock', time(run.lab)); if (r.known) { put('papers', whole(r.tally.reduce((a, q) => a + q.n, 0))); score.lastChild.className = 'p'; } left.append(score);
     const dl = el('dl'), row = (k, v) => dl.append(el('dt', '', k), el('dd', '', v));
     row('depth', `${km(r.s)}${r.best ? ' <em>best</em>' : ''}`); row('top speed', `${percent(beta(r.peak), betaDigits(r.peak))}%`); if (r.of) row('to-do', `${r.done} of ${r.of}${r.done === r.of ? ' <em>A++</em>' : ''}`); left.append(dl); if (r.known) left.append(this.#tally(r.tally, true));
@@ -214,7 +214,7 @@ export class UI {
     else if (r.phase === 'joining') { H(r.code, 'code'); P('looking for them', 'wait'); if (r.note) P(r.note, 'note'); row.append(this.#btn('home', 'back', 'ln')); }
     else if (r.phase === 'ready') { H('you’re both here'); P('You’ll have the same sky and the same lifetimes, so whoever gets deeper played it better.'); if (r.me) P('waiting for them', 'wait'); else { if (r.them) P('they’re ready', 'note'); row.append(this.#btn('again', 'go', 'go')); } row.append(this.#btn('home', 'leave', 'ln')); }
     else {
-      const w = r.result, a = r.state, b = r.rival, where = (q) => (q.e === 2 ? `LZ in ${q.t.toFixed(1)} s` : q.s < S.GROUND ? `${altitudeKm(q.s).toFixed(1)} km up` : `${whole(depthM(q.s))} m down`); H(r.gone ? 'they left' : w === null ? (a.e === 2 ? 'LZ' : 'poof') : w > 0 ? 'you won' : w < 0 ? 'they won' : 'a tie');
+      const w = r.result, a = r.state, b = r.rival, where = (q) => (q.e === 2 ? `LZ in ${q.t.toFixed(1)} s` : q.s < S.GROUND ? `${altitudeKm(q.s).toFixed(1)} km up` : `${whole(depthM(q.s))} m down`); H(r.gone ? 'they left' : w === null ? (a.e === 2 ? 'LZ' : 'gone') : w > 0 ? 'you won' : w < 0 ? 'they won' : 'a tie');
       const dl = el('dl'); dl.append(el('dt', 'y', 'you'), el('dd', '', where(a)), el('dt', 't', 'them'), el('dd', '', where(b))); dl.lastChild.id = 'live'; left.append(dl); if (w === null) P('they’re still falling', 'wait'); else if (r.shut && !r.gone) P('they left', 'note'); else if (r.me) P('waiting for them', 'wait'); else if (r.them) P('they want another go', 'note');
       if (!r.shut && w !== null && !r.me) row.append(this.#btn('again', 'again', 'go')); row.append(this.#btn('home', w === null ? 'leave' : 'title', 'ln')); this.where = where; e.append(left); left.append(row); if (w !== null) e.append(falls(r.path.concat([[a.t, a.s]]), b.path, innerWidth < 760)); return;
     }
