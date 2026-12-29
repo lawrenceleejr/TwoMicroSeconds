@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Spring, damp, rng } from '../src/core/math.js';
-import { Chain, Clock, Fall, MUON_GEV, TAU_US, beta, betaDigits, drawLifetime, energyFor, energyLeft, gammaOf, percent, reach, siblings, SHOWER_MAX, survival, KM_PER_US, LEARNING } from '../src/core/physics.js';
+import { Chain, Clock, Fall, MUON_GEV, TAU_US, beta, betaDigits, drawLifetime, energyFor, energyLeft, ends, gammaOf, percent, reach, siblings, SHOWER_MAX, survival, KM_PER_US, LEARNING } from '../src/core/physics.js';
 import { compose } from '../src/world/score.js';
 import { SONG, degree } from '../src/audio/song.js';
 import { ABOUT, CORE, FACTS, Lessons, tell } from '../src/core/facts.js';
@@ -9,7 +9,7 @@ import { Meta, TIERS, Tasks, TASKS, ways, wishes } from '../src/core/meta.js';
 import { packet, unpack } from '../src/net.js';
 import { Pace } from '../src/core/pace.js';
 import { LETTERS, cleanCode, newCode, readState, skyprint, verdict } from '../src/core/duel.js';
-import { COURSE, ENCOUNTERS, ENDING, EXPERIMENTS, LESSONS } from '../src/core/experiments.js';
+import { COURSE, ENCOUNTERS, EXPERIMENTS, LESSONS } from '../src/core/experiments.js';
 import { DETECTORS, S, altitudeKm, depthM, pathKm, layerAt, railFrac } from '../src/core/atmos.js';
 
 test('springs settle, and one huge step lands where many small ones do', () => {
@@ -105,10 +105,14 @@ test('the first four skies are about different things, and nothing in them measu
 });
 test('every page has a drawing’s worth of words and no more, and never a string of clipped sentences', () => {
   const life = { us: 2.31, lab: 81, g: 35, stop: 7000 }, say = (t) => (typeof t === 'function' ? t(life) : t);
-  for (const [k, x] of Object.entries({ ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS, ...ENDING })) { const all = x.text.map(say).join(' '), s = all.split(/[.?!] /), w = all.split(' ').length; assert.ok(w <= 62, `${k}: ${w} words`); assert.ok(w / s.length >= 11, `${k}: ${(w / s.length).toFixed(1)} words a sentence`); assert.ok(!/undefined|NaN/.test(all)); assert.ok(!x.ask, 'nobody is quizzed on what they have not been taught'); }
+  for (const [k, x] of Object.entries({ ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS })) { const all = x.text.map(say).join(' '), s = all.split(/[.?!] /), w = all.split(' ').length; assert.ok(w <= 62, `${k}: ${w} words`); assert.ok(w / s.length >= 11, `${k}: ${(w / s.length).toFixed(1)} words a sentence`); assert.ok(!/undefined|NaN/.test(all)); assert.ok(!x.ask, 'nobody is quizzed on what they have not been taught'); }
   assert.equal(COURSE.length, 5);
 });
 
+test('where muons end up adds to all of them, and more energy never means less far', () => {
+  let was = 0; for (const e of [1, 4, 20, 160, 700, 1800, 5000]) { const p = ends(e, 120), sum = p.reduce((a, b) => a + b, 0), mid = p.reduce((a, b, i) => a + b * i, 0); assert.ok(Math.abs(sum - 1) < 1e-9 && p.every((q) => q >= 0), `${e}: ${sum}`); assert.ok(mid >= was, `${e} GeV`); was = mid; }
+  const p = ends(160, 240), at = p.indexOf(Math.max(...p)); assert.ok(Math.abs(at - railFrac(reach(160)) * 240) < 2, 'the ridge is the stopping point');
+});
 test('starting from scratch erases progress and keeps preferences', () => {
   const box = {}, store = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }, m = new Meta(store); Object.assign(m.d, { papers: 9, owned: 3, met: { hawc: 1 }, facts: { born: 1 }, lives: [1], muted: true, music: 0.3 }); m.reset();
   const d = new Meta(store).d; assert.deepEqual([d.papers, d.owned, d.met, d.facts, d.lives, d.muted, d.music], [0, 0, {}, {}, [], true, 0.3]);

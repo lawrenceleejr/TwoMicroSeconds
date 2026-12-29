@@ -26,15 +26,6 @@ export const LESSONS = {
 export const COURSE = Object.keys(LESSONS);
 
 const FLASH = ['Read LZ’s paper about the flash', 'https://arxiv.org/abs/2609.02823'];
-// Where the game ends, and it doesn't end with an answer.
-export const ENDING = {
-  flash: { name: 'was it you?', text: [
-    'On 16 June 2023, LZ saw one little flash. They went through everything they could think of that might have caused it, and none of it was a likely explanation.',
-    'It could turn out to be nothing, or it could be the first dark matter anyone has ever seen, and right now nobody knows which.'], paper: FLASH },
-  wimp: { name: 'dark matter wind', text: [
-    'Dark matter might be made of particles that hardly touch anything, in which case millions of them could be going through your hand every second.',
-    'If one of them hit an atom in LZ it would make a little flash, like the one LZ saw that nobody has explained yet.'], paper: FLASH },
-};
 
 // The first time you run into one of these, that's the end of the run, and the
 // page says what it has to do with you. Keyed by the name the game calls it.
@@ -48,12 +39,13 @@ export const ENCOUNTERS = {
   airplane: { name: 'flying', text: [
     'There’s less air above a plane to stop cosmic rays, so an hour up there gives you about as much of them as 100 hours at sea level.',
     'That’s why pilots and flight attendants count as radiation workers, and why airlines in Europe have to keep track of their dose.'] },
-  rock: { name: 'stopped', text: [
+  // This one only says what happened to you, so there's no badge for it.
+  rock: { name: 'stopped', plain: true, text: [
     ({ stop }) => `The ground is so dense that it took the last of your energy${stop ? ` ${Math.max(1, Math.round(depthM(stop)))} m down` : ''}, and you came to rest there before you had time to decay. Every metre takes about half a GeV, and more than that if you have a lot.`,
     'To get deeper you need a more violent beginning, which is what a better origin gives you.'] },
 };
 
-// The detectors. Real numbers; what the game bends, the physics page admits.
+// The detectors, and LZ is where the game ends, without an answer. Real numbers; what the game bends, the physics page admits.
 export const EXPERIMENTS = {
   hawc: { name: 'HAWC', where: 'Sierra Negra, Mexico, 4,100 m up', text: [
     'HAWC is 300 tanks of water on the side of a volcano, and it’s looking for gamma rays.',
@@ -65,6 +57,7 @@ export const EXPERIMENTS = {
     'The M in CMS stands for muon, because hardly anything else can get out through this much steel.',
     'Its magnet bent your path on the way through, and the less you bend, the more momentum you must have.'] },
   lz: { name: 'LZ', where: 'Sanford Lab, South Dakota, 1,480 m down', text: [
-    'LZ is 10 tonnes of liquid xenon, waiting for dark matter to bump into an atom. So far it has one little flash from 2023 that nobody can explain.',
-    'It’s buried this deep to keep muons away from it, and only about one in three million gets this far.'], paper: FLASH },
+    'LZ is 10 tonnes of liquid xenon, waiting for dark matter to bump into an atom and make a little flash.',
+    'Millions of dark matter particles could be going through your hand every second without touching it.',
+    'On 16 June 2023 LZ saw one flash that nobody can explain. It might be nothing, or it might be the first dark matter anyone has ever seen.'], paper: FLASH },
 };

@@ -141,7 +141,7 @@ export class Game {
    *  the next lesson. A lesson that has to wait comes after the next run. */
   #lesson() {
     const d = this.meta.d, hit = d.lesson && Object.keys(ENCOUNTERS).find((k) => d.hits[k] === 1);
-    const k = hit || COURSE[d.lesson]; if (hit) d.hits[hit] = 2; else if (k) d.lesson++; if (k) this.earned.push(k); return k;
+    const k = hit || COURSE[d.lesson]; if (hit) d.hits[hit] = 2; else if (k) d.lesson++; if (k && k !== 'rock') this.earned.push(k); return k;
   }
   hazard(px, name, t, colors) {
     if (!this.chain.phased) { this.bumps++; } this.#touched(name);
@@ -260,13 +260,13 @@ export class Game {
     this.pack.forEach((p) => { if (t < 5.2) return; p.m.pos.z = this.viewS - this.homeS + (p.m === this.lead ? 0 : p.z.x); p.m.group.visible = p.m.pos.z > -400; p.t.mesh.visible = false; });
     if (t > COSMOS.FROM && this.beat === 1) { this.beat = 2; if (!this.cosmos.on) this.cosmos.begin(); this.audio.play('wind'); } if (this.beat === 2 && t > COSMOS.FROM + COSMOS.GALAXY[0]) { this.beat = 3; this.audio.play('galaxy'); }
     for (const [n, at, cue] of [[4, COSMOS.S1, 's1'], [5, COSMOS.S2, 's2']]) if (this.beat === n - 1 && t > COSMOS.FROM + at) { this.beat = n; this.audio.play(cue); }
-    if (t > this.dur && this.state === 'discover') { this.state = 'receipt'; for (const k of ['wimp', 'flash']) { if (!this.meta.d.met[k]) this.earned.push(k); this.meta.d.met[k] = 1; } this.summary(); this.ui.explain('flash', this, true, true); }
+    if (t > this.dur && this.state === 'discover') { this.state = 'receipt'; this.meta.d.met.flash = 1; this.summary(); this.ui.explain('lz', this, true, true); }
   }
   summary() {
     const f = this.fall, best = this.log.reduce((a, b) => (b.us > a.us ? b : a), { us: 0, lab: 0 }), prev = this.prevBest, record = f.s > prev;
     if (record) { this.meta.d.best = Math.max(this.meta.d.best, f.s); this.meta.save(); }
     const t = this.tasks, trip = this.trip ?? best; this.album = this.photos;
-    this.meta.d.last = { log: this.log.map((q) => ({ ...q })), peak: f.peak, s: f.s, deepest: this.deepest?.label ?? null, done: t.count, of: t.total, relay: this.relay.map((q) => ({ ...q })), stop: this.stop, tally: this.tally.map((q) => ({ ...q })), trip: { ...trip }, run: { ...this.run }, lz: this.ended === 'lz', met: this.met ? EXPERIMENTS[this.met.kind]?.name ?? this.met.label : null, best: record && prev > 0 }; this.meta.save(); return this.recall();
+    this.meta.d.last = { log: this.log.map((q) => ({ ...q })), peak: f.peak, e0: f.energy0, s: f.s, deepest: this.deepest?.label ?? null, done: t.count, of: t.total, relay: this.relay.map((q) => ({ ...q })), stop: this.stop, tally: this.tally.map((q) => ({ ...q })), trip: { ...trip }, run: { ...this.run }, lz: this.ended === 'lz', met: this.met ? EXPERIMENTS[this.met.kind]?.name ?? this.met.label : null, best: record && prev > 0 }; this.meta.save(); return this.recall();
   }
   /** Your last run, whenever you ask, even after closing the page. */
   recall() { const r = this.meta.d.last; return r && { ...r, photos: this.album ?? [], shop: this.meta.open, known: this.meta.known, lives: this.meta.d.lives };

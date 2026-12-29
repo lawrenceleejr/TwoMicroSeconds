@@ -30,6 +30,15 @@ export const energyLeft = (gev, s) => Math.max((gev + EVEN) * Math.exp(-SHARE * 
 export const energyFor = (s) => EVEN * (Math.exp(SHARE * load(s)) - 1);
 /** Where a muon with this much energy at the ground comes to rest. */
 export const reach = (gev) => under(Math.log(1 + Math.max(gev, 0) / EVEN) / SHARE);
+/** Where muons that start with this much end up: the share of them in each of
+ *  `n` equal steps along the scale. The last step also holds whoever got to LZ. */
+export function ends(gev, n, sub = 4) {
+  const out = Array(n).fill(0), m = n * sub; let left = 1;
+  for (let i = 0; i < m && left > 0; i++) {
+    const a = (i / m) * S.LZ, b = ((i + 1) / m) * S.LZ, g = gammaOf(energyLeft(gev, (a + b) / 2)), j = Math.floor(i / sub); if (energyLeft(gev, b) <= 0) { out[j] += left; left = 0; break; }
+    const gone = left * (1 - Math.exp(-(pathKm(b) - pathKm(a)) / (KM_PER_US * TAU_US * Math.sqrt(g * g - 1)))); out[j] += gone; left -= gone;
+  } out[n - 1] += left; return out;
+}
 /** Decimals needed to see a change in β: three nines need more than one. */
 export const betaDigits = (g) => { const n = Math.ceil(Math.log10(g * g * (1 + beta(g)))); return n + (n > 5 ? 1 : 2); };
 /** v/c as a percentage, rounded down so it never claims to reach light speed. */

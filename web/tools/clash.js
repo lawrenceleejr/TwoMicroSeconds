@@ -34,6 +34,6 @@ window.leaf = (seed = 1) => {
   const { game: g, meta, act, step, tick, setPause } = __game, all = {}; let n = seed; g.seedFn = () => n++; dice(seed); const see = (n) => { step(1 / 60, 90); tick(1 / 60); note(all, n); };
   act.home(); see('title'); act.shop(); see('origins'); act.home(); act.settings(); see('settings'); act.reset(); see('are you sure'); act.keep(); act.back(); act.race(); see('race'); act.home(); meta.d.lesson = 0;
   for (let i = 0; i < 6; i++) { act.start(); step(1 / 60, 20); g.skip(); step(1 / 60, 60); g.pack.forEach((p) => { p.clock.life = p.clock.age + 0.4; }); for (let j = 0; j < 4000 && g.state !== 'receipt'; j++) step(1 / 60); see(`end ${i}`); for (let j = 0; j < 6; j++) { step(1 / 60, 50); tick(1 / 60); note(all, `medal ${i}`); } see(`lesson ${i}`); }
-  act.run(); see('receipt'); act.physics(); see('physics'); for (const k of ['satellite', 'lightning', 'airplane', 'rock', 'hawc', 'cms', 'icecube', 'lz', 'wimp', 'flash']) { g.ui.explain(k, g); see(k); act.back(); }
+  act.run(); see('receipt'); act.physics(); see('physics'); for (const k of ['satellite', 'lightning', 'airplane', 'rock', 'hawc', 'cms', 'icecube', 'lz']) { g.ui.explain(k, g); see(k); act.back(); }
   for (let i = 0; i < 6; i++) { meta.d.tier = i; act.start(); step(1 / 60, 20); g.skip(); step(1 / 60, 200 + i * 60); setPause(true); see(`pause ${i}`); setPause(false); } return list(all);
 };

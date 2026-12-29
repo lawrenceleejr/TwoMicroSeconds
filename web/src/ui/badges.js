@@ -11,12 +11,9 @@ const ART = {
   satellite: () => p('M27 26h10v12h-10zM11 28h12v8H11zM41 28h12v8H41zM23 32h4M37 32h4M17 28v8M47 28v8') + p('M32 26V20M29 20h6'),
   lightning: () => p('M36 11L21 35H31L27 53L44 27H33Z', 'g'),
   airplane: () => p('M32 11c2.4 0 3 4 3 7v7l17 11v4l-17-5v9l5 4v3l-8-2-8 2v-3l5-4v-9l-17 5v-4l17-11v-7c0-3 .6-7 3-7Z'),
-  rock: () => p('M12 26H52M14 36H50M20 46H44', 't') + p('M27 9L33 38', 'y') + dot(33, 38, 3, 'g'),
   hawc: () => p('M14 24V48H50V24') + p('M31 25L20 47M31 25L46 47', 'c') + p('M29 11L35.5 53', 'y'),
   icecube: ice,
   cms: () => ring(20) + ring(14.5) + ring(8, 't') + p('M25 10C34 24 36 32 31 54', 'y'),
-  flash: () => dot(32, 32, 2.6, 'b') + p('M32 21V26M32 38V43M21 32H26M38 32H43', 'c'),
-  wimp: () => p('M9 22H55M9 32H55M9 42H55', 'c') + ring(13) + p('M5 27H46', 'y'),
   lz: () => p('M15 16H49V50H15Z', 't') + p('M22 22H42V44H22Z') + dot(32, 33, 3.2, 'b') + p('M28 9L36 55', 'y'),
 };
 /** The same mark as a mould for the medal: red is gold, green is blue light,

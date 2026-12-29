@@ -7,12 +7,12 @@ import { beta, betaDigits, gammaOf, gev, micro, percent, reach, survival, times,
 import { PAPERS, TIERS, mean, papers } from '../core/meta.js';
 import { FACTS, INVENTED, readTime } from '../core/facts.js';
 import { ruler } from '../world/cosmos.js';
-import { COURSE, ENCOUNTERS, ENDING, EXPERIMENTS, LESSONS } from '../core/experiments.js';
+import { COURSE, ENCOUNTERS, EXPERIMENTS, LESSONS } from '../core/experiments.js';
 import { drawing } from './drawings.js';
 import { badge } from './badges.js';
 import { Medal } from './medal.js';
 import { sat } from '../core/math.js';
-import { falls, lifetimes, stretch } from './plot.js';
+import { falls, heat, lifetimes } from './plot.js';
 
 const $ = (q) => document.querySelector(q), NS = 'http://www.w3.org/2000/svg';
 const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
@@ -177,32 +177,32 @@ export class UI {
   }
   /** How deep an origin takes you as it comes, and how deep if you play well. */
   #far(e) { const x = (s) => ((Math.min(s, S.LZ) - 5600) / (S.LZ - 5600) * 100).toFixed(1), a = x(reach(e)), b = x(reach(e * 2)); return `<svg class="far" viewBox="0 0 100 9" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="${a}" y1="5" y2="5"/><line class="may" x1="${a}" x2="${b}" y1="5" y2="5"/>${[S.GROUND, S.CMS, S.ICECUBE, S.LZ].map((s) => `<line class="tick" x1="${x(s)}" x2="${x(s)}" y1="2" y2="8"/>`).join('')}</svg>`; }
-  /** One badge for each thing explained, lit once you've earned it, and the
-   *  one curve the game is about. */
+  /** One badge for each thing explained, lit once you've earned it, and how
+   *  far a muon gets. */
   physics(g) {
-    this.#open('physics'); const e = this.e.physics, d = g.meta.d, all = { ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS, ...ENDING }, found = (k) => (LESSONS[k] ? COURSE.indexOf(k) < d.lesson : ENCOUNTERS[k] ? d.hits[k] === 2 : !!d.met[k]), left = el('div'), right = el('div'), ul = el('ul'), r = el('p', 'row'); e.innerHTML = '';
-    for (const k in all) { const y = found(k), b = this.#btn('detector', '', ''), li = el('li'); b.dataset.k = k; b.disabled = !y; b.append(badge(k, y), el('span', '', y ? all[k].name : '?')); if (!y) b.setAttribute('aria-label', 'not found yet'); li.append(b); ul.append(li); }
-    r.append(this.#btn('back', 'back', 'go')); left.append(el('h2', '', 'physics'), ul); right.append(stretch(d.last?.peak, innerWidth < 760), el('p', 'inv', INVENTED), r); e.append(left, right); e.scrollTop = 0;
+    this.#open('physics'); const e = this.e.physics, d = g.meta.d, all = { ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS }, found = (k) => (LESSONS[k] ? COURSE.indexOf(k) < d.lesson : ENCOUNTERS[k] ? d.hits[k] === 2 : !!d.met[k]), left = el('div'), right = el('div'), ul = el('ul'), r = el('p', 'row'); e.innerHTML = '';
+    for (const k in all) { if (all[k].plain) continue; const y = found(k), b = this.#btn('detector', '', ''), li = el('li'); b.dataset.k = k; b.disabled = !y; b.append(badge(k, y), el('span', '', y ? all[k].name : '?')); if (!y) b.setAttribute('aria-label', 'not found yet'); li.append(b); ul.append(li); }
+    r.append(this.#btn('back', 'back', 'go')); left.append(el('h2', '', 'physics'), ul); right.append(heat(d.last, innerWidth < 760), el('p', 'inv', INVENTED), r); e.append(left, right); e.scrollTop = 0;
   }
   /** A detector: what it is for, what it saw of you, what it has found. */
   explain(kind, g, end, won) {
-    const lab = EXPERIMENTS[kind], x = lab ?? LESSONS[kind] ?? ENCOUNTERS[kind] ?? ENDING[kind], life = g.life(), e = this.e.exp, left = el('div'), r = el('p', 'row'); e.classList.toggle('lesson', !lab); const say = (t) => (typeof t === 'function' ? t(life) : t);
+    const lab = EXPERIMENTS[kind], x = lab ?? LESSONS[kind] ?? ENCOUNTERS[kind], life = g.life(), e = this.e.exp, left = el('div'), r = el('p', 'row'); e.classList.toggle('lesson', !lab); const say = (t) => (typeof t === 'function' ? t(life) : t);
     if (end) { this.ending = [kind, g, end, won]; this.#clear(); this.#show('exp'); } else this.#open('exp'); e.innerHTML = ''; e.classList.remove('award', 'awarded');
-    const slot = el('div', 'medal'); left.append(slot); left.append(el('h2', '', x.name), ...(x.where ? [el('p', 'sub', x.where)] : []), ...x.text.map((t) => el('p', '', say(t)))); if (x.paper) { const p = el('p', 'cite'), a = el('a', '', x.paper[0]); a.href = x.paper[1]; a.target = '_blank'; a.rel = 'noopener'; p.append(a); left.append(p); } if (won && !ENDING[kind] && kind !== 'lz') left.append(el('p', 'inv', 'Now that you know about it, you’ll fly straight through next time.'));
-    if (end) r.append(this.#btn('again', 'again', 'go'), this.#btn('run', 'this run', 'ln'), this.#btn('physics', 'physics', 'ln'), this.#btn('home', 'title', 'ln')); else r.append(this.#btn('back', 'back', 'go')); if (end && g.meta.known) left.append(this.#tally(g.tally)); if (end) left.append(...this.#upgrade(g.meta)); left.append(r); const side = el('div', 'side'); side.append(drawing(kind, life)); if (end && kind !== 'flash' && g.meta.d.lives.length) side.append(lifetimes(g.meta.d.lives, g.log.map((q) => q.us), mean(g.meta.d.lives))); e.append(left, side); e.scrollTop = 0;
+    const slot = el('div', 'medal'); if (!x.plain) left.append(slot); left.append(el('h2', '', x.name), ...(x.where ? [el('p', 'sub', x.where)] : []), ...x.text.map((t) => el('p', '', say(t)))); if (x.paper) { const p = el('p', 'cite'), a = el('a', '', x.paper[0]); a.href = x.paper[1]; a.target = '_blank'; a.rel = 'noopener'; p.append(a); left.append(p); } if (won && kind !== 'lz') left.append(el('p', 'inv', 'Now that you know about it, you’ll fly straight through next time.'));
+    if (end) r.append(this.#btn('again', 'again', 'go'), this.#btn('run', 'this run', 'ln'), this.#btn('physics', 'physics', 'ln'), this.#btn('home', 'title', 'ln')); else r.append(this.#btn('back', 'back', 'go')); if (end && g.meta.known) left.append(this.#tally(g.tally)); if (end) left.append(...this.#upgrade(g.meta)); left.append(r); const side = el('div', 'side'); side.append(drawing(kind, life)); if (kind === 'lz') side.append(drawing('wind', life)); if (end && kind !== 'lz' && g.meta.d.lives.length) side.append(lifetimes(g.meta.d.lives, g.log.map((q) => q.us), mean(g.meta.d.lives))); e.append(left, side); e.scrollTop = 0;
     // Whatever you just earned gets its moment before the page does.
-    const won_ = end && g.earned.length ? [...g.earned.filter((k) => k !== kind), kind] : null; if (end) g.earned = []; if (won_) e.classList.add('award');
+    if (x.plain) return; const won_ = end && g.earned.length ? [...g.earned.filter((k) => k !== kind), kind] : null; if (end) g.earned = []; if (won_) e.classList.add('award');
     if (!this.medal.set(slot, kind, won_, (what, k, i) => this.#award(e, g, what, k, i), g.dir.calm)) { slot.replaceWith(badge(kind)); e.classList.remove('award'); }
   }
   #award(e, g, what, k, i) {
-    e.querySelector('.won')?.remove(); if (what === 'show') { const all = { ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS, ...ENDING }, p = el('p', `won${i ? ' next' : ''}`, all[k].name); p.setAttribute('role', 'status'); e.append(p); g.sfx('badge', { i }); }
+    e.querySelector('.won')?.remove(); if (what === 'show') { const all = { ...LESSONS, ...ENCOUNTERS, ...EXPERIMENTS }, p = el('p', `won${i ? ' next' : ''}`, all[k].name); p.setAttribute('role', 'status'); e.append(p); g.sfx('badge', { i }); }
     else if (what === 'fly') { e.classList.replace('award', 'awarded'); } else g.sfx('pinned');
   }
   /** Every page of a race. The code is the only thing on it that shouts. */
   race(r) {
     if (r.phase === 'run') return; const e = this.e.race, end = r.phase === 'result'; if (end && e.hidden) { this.#clear(); this.#show('race'); } else if (e.hidden) this.#open('race');
     const left = el('div'), row = el('p', 'row'), P = (t, c) => left.append(el('p', c || '', t)), H = (t, c) => left.append(el('h2', c || '', t)); e.className = `scr ${r.phase}`; e.innerHTML = '';
-    if (r.phase === 'menu') { H('race'); P('Two phones fall through the same sky, and whoever gets deeper wins.'); const f = el('form', '', '<input id="code" type="text" maxlength="4" placeholder="their code" aria-label="their code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="ln">join</button>'); left.append(f); if (r.note) P(r.note, 'note'); row.append(this.#btn('host', 'host', 'go'), this.#btn('home', 'back', 'ln')); }
+    if (r.phase === 'menu') { H('race'); P('You and a friend fall through the same sky, and whoever gets deeper wins.'); const f = el('form', '', '<input id="code" type="text" maxlength="4" placeholder="their code" aria-label="their code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="ln">join</button>'); left.append(f); if (r.note) P(r.note, 'note'); row.append(this.#btn('host', 'host', 'go'), this.#btn('home', 'back', 'ln')); }
     else if (r.phase === 'host') { P('your code', 'sub'); H(r.code, 'code'); P('waiting for them', 'wait'); P('Send it to them, then come back here and wait.', 'note'); row.append(this.#btn('invite', 'send a link', 'ln'), this.#btn('home', 'back', 'ln')); }
     else if (r.phase === 'joining') { H(r.code, 'code'); P('looking for them', 'wait'); if (r.note) P(r.note, 'note'); row.append(this.#btn('home', 'back', 'ln')); }
     else if (r.phase === 'ready') { H('you’re both here'); P('You’ll have the same sky and the same lifetimes, so whoever gets deeper played it better.'); if (r.me) P('waiting for them', 'wait'); else { if (r.them) P('they’re ready', 'note'); row.append(this.#btn('again', 'fall', 'go')); } row.append(this.#btn('home', 'leave', 'ln')); }
