@@ -62,7 +62,9 @@ export class UI {
   pack(n, reset) { const p = this.e.pack; if (reset) p.innerHTML = ''; const live = [...p.children].filter((c) => !c.classList.contains('x')); for (let i = live.length; i < n; i++) p.append(el('s')); for (let i = n; i < live.length; i++) live[i].classList.add('x'); [...p.children].filter((c) => !c.classList.contains('x')).forEach((c, i) => c.classList.toggle('l', i === 0)); }
   handoff(us, n, deep) { this.#note('say', deep ? `it stopped ${whole(deep)} m down` : `it lived ${us.toFixed(us < 1 ? 2 : 1)} µs`, n > 1 ? `so now you’re the next one, with ${n - 1} more beside you` : 'so now you’re the next one, and the last', '', 2.4); }
   /** The last one. Every number says what it is. */
-  lived(us, deep, more) { this.ev = null; this.wordsL.forEach((w) => w.e.remove()); this.wordsL = []; this.#note('say', deep ? 'stopped' : `you lived ${us.toFixed(1)} µs`, deep ? `the dense ground took all your energy ${whole(Math.max(deep, 1))} m down, ${more.toFixed(1)} µs before you decayed` : unlucky(us) ? 'the average is 2.2 µs, but sometimes you’re just unlucky' : '', '', 2.4); }
+  #quiet() { this.ev = null; this.wordsL.forEach((w) => w.e.remove()); this.wordsL = []; }
+  stopped(deep) { this.#quiet(); this.#note('say', 'stopped', `the dense ground took all your energy ${whole(Math.max(deep, 1))} m down`, '', 2.6); }
+  lived(us, rest) { this.#quiet(); this.#note('say', rest ? 'you decayed' : `you lived ${us.toFixed(1)} µs`, rest ? `after sitting still for ${rest.toFixed(1)} µs` : unlucky(us) ? 'the average is 2.2 µs, but sometimes you’re just unlucky' : '', '', 2.4); }
   detected(q, brief, n, saw) { delete this.t.hint; delete this.t.fact; this.e.hint.innerHTML = this.e.fact.innerHTML = ''; this.#note('say', q.label, `<em>+${papers(n)}</em>${saw ? `<br><em>+${PAPERS.multi} multimessenger</em><br>${['two', 'three', 'four', 'five'][saw - 2]} kinds of detector saw you` : ''}${brief ? '' : `<br>${FACTS[q.kind]}`}`, 'det', brief ? (saw ? 4 : 3) : readTime(FACTS[q.kind])); }
   layer(L, i, tasks, bare) {
     this.#note('card', L.name, '', '', 1.7); const n = this.e.notes, k = i === 0 ? 0 : i; n.innerHTML = ''; if (bare) return;
@@ -91,7 +93,7 @@ export class UI {
   sped(d, why, bad) { const up = !bad, v = this.ev; if (!d && up) return; if (v && v.why === why && v.up === up) { v.d += d; v.t = 1.4; } else if (!v || why !== 'ions') this.ev = { d, why, up, t: 1.4 }; }
   /** v/c, always on screen while you exist, over a trace of the last few seconds. */
   #speed(g, dt) {
-    const st = g.state, on = st === 'fall' || (st === 'birth' && g.beat >= 3) || st === 'decay' || (st === 'discover' && g.t < 5.2) || st === 'counted', e = this.e.speed; if (e.hidden === on) e.hidden = !on; if (!on) return;
+    const st = g.state, on = st === 'fall' || (st === 'birth' && g.beat >= 3) || st === 'decay' || st === 'rest' || (st === 'discover' && g.t < 5.2) || st === 'counted', e = this.e.speed; if (e.hidden === on) e.hidden = !on; if (!on) return;
     const L = (this.last ??= {}), f = g.fall, b = f.beta, D = this.digits, txt = percent(b, D); if (L.b !== txt) { L.b = txt; this.sb.textContent = txt; const n = txt.length > 9 ? 'xl' : txt.length > 7 ? 'l' : ''; if (L.bn !== n) this.sb.className = L.bn = n; }
     const v = this.ev; if (v) { v.t -= dt; if (v.t <= 0) this.ev = null; } const strata = depthM(g.viewS) > 0 ? strataAt(g.viewS) : ''; if (g.playing && L.st !== strata) { L.st = strata; this.rockT = strata ? 2.5 : 0; } this.rockT = (this.rockT || 0) - dt; if (st === 'decay') this.ev = null; const rock = !this.ev && g.playing && this.rockT > 0, cls = this.ev ? (this.ev.up ? 'up' : 'dn') : rock ? 'dn soft' : ''; if (L.sc !== cls) { L.sc = cls; e.className = cls; }
     const note = this.ev ? `${this.ev.why}<em>${this.ev.up ? '+' : '−'}${gev(this.ev.d)}</em>` : rock ? strata : `<small>of light speed, ${gev(f.energy)}</small>`; if (L.sn !== note) { L.sn = note; this.sd.innerHTML = note; }
@@ -139,7 +141,7 @@ export class UI {
   }
   /** If you can afford a better origin, the end of a run says so and takes you there. */
   #upgrade(m) {
-    const i = m.d.owned + 1; if (!m.open || !m.canBuy(i)) return []; const b = this.#btn('shop', `<b>You can upgrade</b><span>${m.view(i).name}, ${papers(TIERS[i].cost)}</span>`, 'up'); return [b];
+    const i = m.d.owned + 1; if (!m.open || !m.canBuy(i)) return []; const b = this.#btn('shop', `<b>You can upgrade</b><span>${m.view(i).name}, ${papers(TIERS[i].cost)}</span>`, 'upgrade'); return [b];
   }
   /** The numbers of a run: at its end, or later on top of another page. */
   receipt(r, later) {

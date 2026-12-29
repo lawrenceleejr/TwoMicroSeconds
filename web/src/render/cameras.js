@@ -91,6 +91,10 @@ export function shotList(d) {
     o.p.set(m.x + Math.sin(a) * r, lerp(m.y + lerp(2.6, -0.5, lift) + 0.5, ch.p.y, b), m.z + Math.cos(a) * r); o.t.set(m.x, m.y + 0.35, m.z + lerp(-3, 0, sat(k * 3))).lerp(ch.t, smooth(0.62, 1, b));
     o.fov = lerp(lerp(62, 50, k), ch.fov, b); o.roll = g.orbitDir * (-0.16 * Math.sin(k * Math.PI) * (1 - b) + 0.16 * Math.sin(b * Math.PI)); o.dof = 0.14 * (1 - b); o.focus = r;
   });
+  // Stopped in the rock: come round to its face and wait with it.
+  d.add('rest', (o, g, t) => {
+    const m = g.graveX, k = ease.outCubic(sat(t / 2.6)); o.p.set(m.x + lerp(0.6, 1.2, k), m.y + lerp(2.2, 1.6, k), lerp(8.6, 5.6, k)); o.t.set(m.x, m.y + 0.2, lerp(-4, 0, k)); o.fov = lerp(56, 44, k); o.roll = 0; o.dof = 0.3 * k; o.focus = lerp(8.8, 5.8, k);
+  });
   // Decay: hold where it happened. Drift, don't cut.
   d.add('decay', (o, g, t) => {
     const m = g.graveX, k = ease.outCubic(sat(t / 3.4));
