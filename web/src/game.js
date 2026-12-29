@@ -312,5 +312,5 @@ export class Game {
   /** Draw one of everything before the curtain, so no shader compiles mid-fall. */
   warm() { this.world.warm(this, () => this.render()); }
   resize(w, h, scale) { this.w = w; this.h = h * scale; this.cssH = h; this.aspect = w / h; U.uPx.value = Math.max(1, (h * scale) / 760); U.uH.value = h * scale; this.post.size(w, h, scale); }
-  render() { this.post.render(this.scene, this.cam); if (this.snap) { this.photos.push(this.ui.polaroid(this.renderer.domElement, this.snap.caption, this)); this.snap = null; if (this.playing) this.lessons.gap = Math.max(this.lessons.gap, 3.3); this.audio.play('snap'); this.flashW = Math.max(this.flashW, 0.3); } }
+  render() { this.post.render(this.scene, this.cam); if (this.cosmos.on) this.snap = null; if (this.snap) { this.photos.push(this.ui.polaroid(this.renderer.domElement, this.snap.caption, this)); this.snap = null; if (this.playing) this.lessons.gap = Math.max(this.lessons.gap, 3.3); this.audio.play('snap'); this.flashW = Math.max(this.flashW, 0.3); } }
 }

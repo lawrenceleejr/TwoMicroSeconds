@@ -11,7 +11,7 @@ import { COURSE, ENCOUNTERS, EXPERIMENTS, LESSONS } from '../core/experiments.js
 import { drawing } from './drawings.js';
 import { badge } from './badges.js';
 import { Medal } from './medal.js';
-import { sat } from '../core/math.js';
+import { clamp, sat } from '../core/math.js';
 import { falls, heat, lifetimes } from './plot.js';
 
 const $ = (q) => document.querySelector(q), NS = 'http://www.w3.org/2000/svg';
@@ -138,7 +138,12 @@ export class UI {
     
   }
   resized() { this.medal.fit(); this.#shape(); this.ruleTop = this.railX = this.speedD = undefined; if (!this.e.hud.hidden) this.#rule(); }
-  polaroid(src, caption, g) { if (g.aspect < 0.85) { delete this.t.fact; this.e.fact.innerHTML = ''; } const c = document.createElement('canvas'), W = 340, H = 300, x = c.getContext('2d'); c.width = W; c.height = H; v3.copy(g.lead.pos).project(g.cam); const k = Math.min(src.width, src.height) * 0.92, sw = Math.min(k * (W / H), src.width), sh = (sw * H) / W, X = Math.min(Math.max((v3.x * 0.5 + 0.5) * src.width - sw / 2, 0), src.width - sw), Y = Math.min(Math.max((0.5 - v3.y * 0.5) * src.height - sh * 0.55, 0), src.height - sh); x.drawImage(src, X, Y, sw, sh, 0, 0, W, H); const f = this.e.photo; f.innerHTML = ''; f.append(c, el('figcaption', '', caption)); f.hidden = true; void f.offsetWidth; f.hidden = false; this.#after('photo', 3.2, () => { f.hidden = true; }); return { c, caption }; }
+  /** You, in the very middle, with a little of where you are. Never the black bars. */
+  #frame(g, w, h, shape) {
+    const bar = g.post.u.bars.value * 0.5 * h, at = (dy) => { v3.copy(g.lead.pos); v3.y += dy; v3.project(g.cam); return [(v3.x * 0.5 + 0.5) * w, (0.5 - v3.y * 0.5) * h]; }, [, top] = at(0.62), [cx, cy] = at(0), x = clamp(cx, w * 0.2, w * 0.8), y = clamp(cy, h * 0.25, h * 0.75);
+    const sw = Math.min(Math.abs(cy - top) * 2 * 3.1, 2 * Math.min(x, w - x), 2 * Math.min(y - bar, h - bar - y) * shape), sh = sw / shape; return { X: x - sw / 2, Y: y - sh / 2, sw, sh };
+  }
+  polaroid(src, caption, g) { if (g.aspect < 0.85) { delete this.t.fact; this.e.fact.innerHTML = ''; } const c = document.createElement('canvas'), W = 340, H = 300, x = c.getContext('2d'); c.width = W; c.height = H; const { X, Y, sw, sh } = this.#frame(g, src.width, src.height, W / H); x.drawImage(src, X, Y, sw, sh, 0, 0, W, H); const f = this.e.photo; f.innerHTML = ''; f.append(c, el('figcaption', '', caption)); f.hidden = true; void f.offsetWidth; f.hidden = false; this.#after('photo', 3.2, () => { f.hidden = true; }); return { c, caption }; }
 
   epilogue(omg, r) {
     const L = [[0.3, 3.7, omg ? 'You were the<br>Oh-My-God particle,' : 'They buried LZ this deep<br>to keep muons out,'], [4.5, 4.4, omg ? 'unless you weren’t<br>a muon after all,' : 'so maybe you weren’t<br>a muon after all,'], [10, 4.2, 'and you came in instead<br>on the dark matter wind,'], [16.8, 3.7, 'which blows through everything<br>at 220 km a second'], [23.2, 2.6, 'and has never been seen.'], [25.9, 3.4, 'A dark matter<br>particle?', 'big'], [32.8, 3.4, 'On 16 June 2023,<br>at 21:22:39,'], [36.9, 2.6, 'something in here<br>bumped into an atom,'], [39.8, 2.3, 'and the electrons it shook loose<br>drifted up'], [42.3, 2.7, 'to make one little flash'], [45.5, 3.4, 'that nobody has<br>been able to explain.']];
