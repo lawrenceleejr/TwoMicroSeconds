@@ -29,6 +29,51 @@ function cms() {
   for (const r of [72, 88, 104, 120]) for (const o of pts) { const p = o.reduce((m, q) => (Math.abs(Math.hypot(q[0] - X, q[1] - Y) - r) < Math.abs(Math.hypot(m[0] - X, m[1] - Y) - r) ? q : m)); h += dot(...p, 3.4, 'lit'); }
   return h + text(tr[0][0] + 9, tr[0][1] + 6, 'you', 'gold') + line(X + 21, Y - 21, 330, 66, 'lead') + text(335, 70, 'tracker') + line(X + 56, Y, 330, Y, 'lead') + text(335, Y + 4, 'magnet') + line(X + 101, Y + 64, 330, 214, 'lead') + text(335, 218, 'muon layers', 'blue');
 }
+/** A track, a kink, and what carries on. */
+const muon = () => line(120, 18, 205, 128, 'you') + text(106, 34, 'you', 'gold', 'end') + dot(205, 128, 4, 'full') + line(205, 128, 330, 176) + text(338, 181, 'electron') + line(205, 128, 178, 244, 'dash') + line(205, 128, 268, 240, 'dash') + text(223, 262, 'two neutrinos', 'dim', 'middle') + text(218, 122, 'decay', 'dim');
+/** One proton in, a shower out. */
+function cosmic() {
+  let h = line(200, 4, 200, 74) + text(210, 20, 'cosmic ray') + dot(200, 74, 4.5, 'full') + text(212, 72, 'hits the air', 'dim'); const A = [[150, 128, [[112, 236]]], [186, 142, [[168, 236]]], [222, 136, [[236, 236]]], [262, 122, [[306, 236]]]];
+  A.forEach(([a, b, m], i) => { h += line(200, 74, a, b, 'dash'); for (const [c, e] of m) h += line(a, b, c, e, i === 2 ? 'you' : 'kin'); }); h += text(272, 118, 'pions', 'dim') + text(300, 186, 'muons') + text(224, 216, 'you', 'gold', 'end');
+  return h + line(60, 246, 350, 246, 'thin') + text(358, 250, 'ground', 'dim');
+}
+/** The same life on two clocks, to one scale. */
+function time({ us, lab }) {
+  const W = 330, k = W / lab, X = 40; const bar = (y, v, name, c, gold) => text(X, y - 14, name, gold ? 'gold' : '') + line(X, y, X + v * k, y, c) + line(X, y - 6, X, y + 6) + line(X + v * k, y - 6, X + v * k, y + 6) + text(X + v * k + 9, y + 5, `${v.toFixed(2)} µs`);
+  return bar(100, us, 'your clock', 'you', 1) + bar(180, lab, 'Earth’s clock', '') + line(X + us * k, 108, X + us * k, 172, 'thin');
+}
+/** One planet, seen from two places. */
+function length({ g }) {
+  const r = 78, b = r / g, Y = 150, e = (x, h) => `<ellipse class="thin" cx="${x}" cy="${Y}" rx="${r + 12}" ry="${f(h * 1.154)}"/><ellipse cx="${x}" cy="${Y}" rx="${r}" ry="${f(h)}"/>`;
+  return e(105, r) + e(325, b) + text(105, 262, 'to Earth', '', 'middle') + text(325, 262, 'to you', 'gold', 'middle') + line(105, 20, 105, 54, 'you') + line(325, 20, 325, Y - b * 1.154 - 6, 'you') + text(325, Y + b * 1.154 + 22, `${g.toFixed(1)}× thinner`, 'blue', 'middle');
+}
+/** Rays through a pyramid to a detector, and what it counts along each. */
+function tomography() {
+  const D = [200, 176], n = 21, V = [232, 104, 27, 9]; let h = path('M58 180H342L200 14Z'), bars = '';
+  for (let i = 0; i < n; i++) {
+    const a = ((i / (n - 1)) * 2 - 1) * 0.95, sx = Math.sin(a), cy = Math.cos(a), out = 162 / (cy + (166 / 142) * Math.abs(sx)); let gap = 0; for (let s = 0; s < out; s++) if (((D[0] + sx * s - V[0]) / V[2]) ** 2 + ((D[1] - cy * s - V[1]) / V[3]) ** 2 < 1) gap++;
+    const N = Math.exp(-(out - gap * 2.4) / 62), X = 90 + i * 11, hot = gap > 4; h += line(D[0] + sx * (out + 24), D[1] - cy * (out + 24), ...D, hot ? 'hot' : 'ray'); bars += `<rect class="${hot ? 'gold' : 'full'}" x="${X - 3.5}" y="${f(258 - N * 150)}" width="7" height="${f(N * 150)}"/>`;
+  }
+  h += `<ellipse class="void" cx="${V[0]}" cy="${V[1]}" rx="${V[2]}" ry="${V[3]}"/>` + path(`M${D[0] - 9} 180a9 9 0 0 1 18 0`, 'full');
+  return h + bars + line(318, 70, 262, 100, 'lead') + text(322, 72, 'hidden space') + text(350, 184, 'detector below', 'dim') + text(322, 240, 'muons counted') + text(322, 256, 'by direction', 'dim');
+}
+/** A page of memory, and the one bit you went through. */
+function satellite() {
+  const X = 104, Y = 60, hit = [4, 3]; let h = ''; for (let j = 0; j < 7; j++) for (let i = 0; i < 8; i++) { const on = i === hit[0] && j === hit[1]; h += text(X + i * 26, Y + j * 26, on ? '1' : (i * 7 + j * 13 + i * j) % 3 === 0 ? '1' : '0', on ? 'blue' : 'dim', 'middle'); }
+  const x = X + hit[0] * 26, y = Y + hit[1] * 26 - 4; return h + line(x - 66, y - 116, x - 8, y - 14, 'you') + line(x + 8, y + 14, x + 70, y + 123, 'you') + text(x - 74, y - 106, 'you', 'gold', 'end') + line(x + 12, y, 322, y, 'lead') + text(327, y + 4, 'was 0,') + text(327, y + 20, 'now 1', 'blue');
+}
+/** One electron knocked loose, then two, then four. */
+function lightning() {
+  let h = path('M96 214C60 214 54 168 92 160C78 112 128 88 156 106C172 58 248 58 262 104C300 88 338 124 318 162C352 172 342 214 308 214Z', 'thin'), at = [[172, 178]]; h += line(120, 14, 240, 262, 'you') + text(112, 26, 'you', 'gold', 'end');
+  at = [[199, 178]]; h += dot(199, 178, 3, 'lit'); for (let n = 1; n <= 4; n++) { const next = []; at.forEach(([x, y], i) => { for (const s of [-1, 1]) { const q = [x + s * (26 / n) + 5, 178 - n * 22]; h += line(x, y, ...q, 'light'); h += dot(...q, 2.4, 'lit'); next.push(q); } }); at = next; }
+  for (let i = 0; i < 7; i++) h += text(112 + i * 32, 206, '−', 'dim', 'middle'); return h + line(206, 180, 356, 196, 'lead') + text(360, 192, 'electron', 'blue') + text(360, 208, 'knocked loose') + text(360, 92, 'avalanche', 'blue') + line(262, 90, 355, 88, 'lead');
+}
+/** The same hour in two places. Each dot is the same dose. */
+function airplane() {
+  let h = ''; for (let j = 0; j < 5; j++) for (let i = 0; i < 20; i++) h += dot(120 + i * 11, 56 + j * 11, 3.2, 'lit'); return h + dot(120, 214, 3.2, 'lit') + text(104, 82, 'in a plane', '', 'end') + text(104, 218, 'on the ground', '', 'end') + line(116, 232, 340, 232, 'thin') + text(120, 254, 'radiation dose in one hour', 'dim');
+}
+/** The Sun moves through dark matter; Earth's orbit adds to that in June and
+ *  takes from it in December. Arrow lengths are the three speeds, to scale. */
 function wind() {
   const X = 178, Y = 132, A = 112, B = 50, k = 0.30, head = (x, y, d, c) => path(`M${f(x - d * 6)} ${f(y - 3.5)}L${f(x)} ${f(y)}L${f(x - d * 6)} ${f(y + 3.5)}`, c); let h = '';
   for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) { const y = 24 + i * 27, x = 382 - j * 132 - ((i * 53) % 90), near = (Y0, a, b) => Math.abs(y - Y0) < 13 && x > a && x - 220 * k < b; if (near(62, 70, 286) || near(202, 58, 298) || near(Y, X - 14, X + 46)) continue; h += line(x, y, x - 220 * k, y, 'light') + head(x - 220 * k, y, -1, 'light'); }
@@ -51,5 +96,5 @@ function rock({ gev: have = 4, met = {} }) {
   row(52, have, 'you', '', 'you'); rows.forEach(([e, d, n], i) => row(104 + i * 46, e, n || '?', d)); h += line(L, 238, R - 9, 238, 'thin'); for (const [e, t] of [[1, '1 GeV'], [10, '10'], [100, '100'], [1000, '1,000']]) h += line(x(e), 238, x(e), 243, 'thin') + text(x(e), 258, t, 'dim', 'middle');
   return h;
 }
-const ALL = { rock: [rock, 'The energy a muon needs to get as deep as each detector, and the energy you had'], lz: [flash, 'A drum of liquid xenon with light sensors above and below. Something bumps an atom near the bottom, electrons drift straight up, and there is one small flash at the top'], wind: [wind, 'Earth goes round the Sun through a steady wind of dark matter. In June it moves into the wind, at 235 km a second; in December with it, at 205'], satellite: [satellite, 'A grid of zeros and ones; the muon’s path crosses one bit, which was 0 and is now 1'], lightning: [lightning, 'A muon crosses a storm cloud and frees an electron, which frees two more, then four, then eight'], airplane: [airplane, 'Radiation dose in an hour: about a hundred dots in a plane, one on the ground'], tomography: [tomography, 'Muons cross a pyramid to a detector beneath it; more arrive along the directions that pass through a hidden space'], muon: [muon, 'A muon’s track ends in a kink where it becomes an electron and two unseen neutrinos'], cosmic: [cosmic, 'A cosmic ray hits the air and makes pions, which become muons that reach the ground'], time: [time, 'One life measured on two clocks: short on yours, longer on Earth’s'], length: [length, 'Earth as a circle seen from Earth, and flattened along your path as seen by you'],  hawc: [hawc, 'A tank of water in cross-section: a muon crosses it and a cone of light reaches four sensors on the floor'], icecube: [icecube, 'Strings of sensors in ice; those near the muon’s path see the most light'], cms: [cms, 'CMS end on: the muon’s path bends one way inside the magnet and the other way outside it'], };
+const ALL = { rock: [rock, 'The energy a muon needs to get as deep as each detector, and the energy you had'], lz: [flash, 'A drum of liquid xenon with light sensors above and below. Something bumps an atom near the bottom, electrons drift straight up, and there is one small flash at the top'], wind: [wind, 'Earth goes round the Sun through a steady wind of dark matter. In June it moves into the wind, at 235 km a second; in December with it, at 205'], satellite: [satellite, 'A grid of zeros and ones; the muon’s path crosses one bit, which was 0 and is now 1'], lightning: [lightning, 'A muon crosses a storm cloud and frees an electron, which frees two more, then four, then eight'], airplane: [airplane, 'Radiation dose in an hour: about a hundred dots in a plane, one on the ground'], tomography: [tomography, 'Muons cross a pyramid to a detector beneath it; more arrive along the directions that pass through a hidden space'], muon: [muon, 'A muon’s track ends in a kink where it becomes an electron and two unseen neutrinos'], cosmic: [cosmic, 'A cosmic ray hits the air and makes pions, which become muons that reach the ground'], time: [time, 'One life measured on two clocks: short on yours, longer on Earth’s'], length: [length, 'Earth as a circle seen from Earth, and flattened along your path as seen by you'],  hawc: [hawc, 'A tank of water in cross-section: a muon crosses it and a cone of light reaches four sensors on the floor'], icecube: [icecube, 'Strings of sensors in ice; those near the muon’s path see the most light'], cms: [cms, 'CMS end on: the muon’s path bends one way inside the magnet and the other way outside it'] };
 export function drawing(kind, life) { const s = document.createElementNS(NS, 'svg'), [f, label] = ALL[kind]; s.setAttribute('viewBox', '0 0 440 272'); s.setAttribute('class', 'draw'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', label); s.innerHTML = f(life); return s; }

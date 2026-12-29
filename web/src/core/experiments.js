@@ -58,6 +58,6 @@ export const EXPERIMENTS = {
     'Its magnet bent your path on the way through, and the less you bend, the more momentum you must have.'] },
   lz: { name: 'LZ', where: 'Sanford Lab, South Dakota, 1,480 m down', text: [
     'LZ is 10 tonnes of liquid xenon, waiting for dark matter to bump into an atom and make a little flash.',
-    'Millions of dark matter particles could be going through your hand every second without touching it.',
-    'On 16 June 2023 LZ saw one flash that nobody can explain. It might be nothing, or it might be the first dark matter anyone has ever seen.'], paper: FLASH },
+    'Millions of its particles could be going through your hand every second without touching it.',
+    'On 16 June 2023 LZ saw one flash that nobody can explain. It might be nothing, or the first dark matter anyone has ever seen.'], paper: FLASH },
 };
