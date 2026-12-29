@@ -36,7 +36,7 @@ export class Land { // HAWC, on its high plain at dusk
     const hm = new THREE.Mesh(house, painted({ far: 2400, fragment: 'emit=vec3(1.4,.8,.3)*step(.75,base.r)*step(.3,base.g)*step(base.b,.12);' })); hm.position.set(52, 0, 30); hm.rotation.y = 0.4; this.root.add(hm);
   }
   update(dt, g) {
-    const z = g.viewS - S.GROUND; this.root.visible = z * U.uSquash.value > -1500 && z < 2; if (this.hit.value >= 0) this.hit.value += dt; if (!this.root.visible) return;
+    const z = g.viewS - S.GROUND; this.root.visible = z > -1500 && z < 2; if (this.hit.value >= 0) this.hit.value += dt; if (!this.root.visible) return;
     this.root.position.z = z; this.root.quaternion.setFromUnitVectors(Y, U.uUp.value);
   }
 }

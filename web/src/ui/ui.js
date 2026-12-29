@@ -96,7 +96,7 @@ export class UI {
   }
   #gain(g, dt) {
     const p = this.pop, e = this.e.gain; this.gainAt = null; if (!p) return; const end = 0.62; p.age += dt; p.kick *= Math.exp(-dt * 13); if (p.age > end || !g.playing) { this.pop = null; e.style.opacity = 0; e.textContent = ''; return; }
-    if (p.d < 0.005) return; this.gainT = (this.gainT ?? 0) - dt; if (!p.txt || this.gainT <= 0) { this.gainT = 0.07; const [n, unit] = gev(p.d).split(' '), t = `+${n}<i>${unit}</i>`; if (t !== p.txt) { p.txt = t; e.innerHTML = t; p.w = e.offsetWidth; p.h = e.offsetHeight; } }
+    if (p.d < 0.1) { p.age = Math.min(p.age, 0.3); if ((p.wait = (p.wait || 0) + dt) > 1) this.pop = null; return; } this.gainT = (this.gainT ?? 0) - dt; if (!p.txt || this.gainT <= 0) { this.gainT = 0.07; const [n, unit] = (p.d < 1 ? `${p.d.toFixed(1)} GeV` : gev(p.d)).split(' '), t = `+${n}<i>${unit}</i>`; if (t !== p.txt) { p.txt = t; e.innerHTML = t; p.w = e.offsetWidth; p.h = e.offsetHeight; } }
     // Between the messages and you, as large as the gap allows.
     const H = g.cssH, left = (this.railX ??= this.e.rule.getBoundingClientRect().left) + this.gutter; let lo = H * 0.2, hi = H * 0.56; for (const b of this.#boxes(g, 0)) if (b.low) hi = Math.min(hi, b.c - 8); else lo = Math.max(lo, b.d + 8); lo = Math.max(lo, this.speedD ??= this.e.speed.getBoundingClientRect().bottom + 8);
     const k = Math.min(1, (g.w - left - 12) / (p.w * 1.06), (hi - lo) / (p.h * 0.8)), out = sat((p.age - (end - 0.2)) / 0.2); if (k < 0.3) { e.style.opacity = 0; return; }

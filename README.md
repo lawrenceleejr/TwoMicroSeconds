@@ -192,7 +192,8 @@ you play, with the γ-stretched lab-frame distribution underneath.
 way to gain any is surfing **auroral electrojets**, triggering **lightning**
 (zap a cloud), or bumping **satellites**. Speed is your clock — and the view
 tells you so, *A Slower Speed of Light*-style:
-the world **length-contracts** along your direction of motion, **Doppler
+the world **length-contracts** along your direction of motion (all of it, by
+one factor, with a crunch when you gain energy and a stretch when you lose it), **Doppler
 shifts** (blue ahead, red behind, with a headlight brightening), and motion
 blur creeps in as γ climbs.
 
