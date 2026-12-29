@@ -52,11 +52,3 @@ export function stretch(g, narrow) {
   if (g > 2.4) { const X = x(Math.log10(g * g * (1 + beta(g)))), Y = y(km(g)), k = km(g); h += `<circle cx="${f(X)}" cy="${f(Y)}" r="4" fill="#ffc06a"/><text x="${f(X + (X > W * 0.5 ? -9 : 0))}" y="${f(Y - 9)}" text-anchor="${X > W * 0.5 ? 'end' : 'start'}" style="fill:#ffc06a;opacity:1">your last run, ${k < 1000 ? Math.round(k) : (Math.round(k / 100) * 100).toLocaleString('en-US')} km</text>`; }
   s.innerHTML = h; return s;
 }
-
-/** Who carried it, and how far: one line down, handed from muon to muon. */
-export function relay(L, narrow) {
-  const NS = 'http://www.w3.org/2000/svg', W = narrow ? 350 : 440, H = 52, s = document.createElementNS(NS, 'svg'), end = Math.max(L[L.length - 1].s, 1), x = (q) => 2 + (Math.min(q, end) / end) * (W - 6); let h = '', at = 0, free = -9;
-  s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'relay'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `The fall, handed on ${L.length - 1} times`);
-  L.forEach((q, i) => { const a = x(at), b = Math.max(x(q.s), a + 3), t = `${q.us.toFixed(1)}${i ? '' : ' µs'}`, w = t.length * 6.8; h += `<path d="M${f(a)} 26H${f(b - 2)}" stroke="${['#ffc06a', '#efe7d6'][i % 2]}"/>`; const m = Math.min(Math.max((a + b) / 2 - w / 2, 0), W - w); if (m > free) { h += `<text x="${f(m)}" y="16">${t}</text>`; free = m + w + 6; } at = q.s; });
-  s.innerHTML = h + `<text x="2" y="45" class="q">100 km up</text>`; return s;
-}

@@ -45,7 +45,7 @@ export class Game {
 
   // ------------------------------------------------------------- states ----
   #blank() {
-    this.world.clear(this); this.surfing = 0; this.chain = new Chain(); this.vx = 0; this.x = 0; this.lasso = null; this.zapCd = 0; this.back = 0; this.glitch = 0; this.danger = 0; this.white = 0; this.tally = []; this.log = []; this.shown = -1; this.dragIn = 0; this.trip = null; this.photos = []; this.marks = new Set(); this.slow = null; this.rideN = 0; this.missT = 0; this.deepest = null; this.ended = null; this.met = null; this.youT = 0; this.phasedOn = false; this.rideT = 0; this.rise = 0; this.after = 0; this.relay = []; this.parked = []; this.halt = null; this.stop = 0;
+    this.world.clear(this); this.surfing = 0; this.chain = new Chain(); this.vx = 0; this.x = 0; this.lasso = null; this.zapCd = 0; this.back = 0; this.glitch = 0; this.danger = 0; this.white = 0; this.tally = []; this.log = []; this.shown = -1; this.run = { us: 0, lab: 0 }; this.dragIn = 0; this.trip = null; this.photos = []; this.marks = new Set(); this.slow = null; this.rideN = 0; this.missT = 0; this.deepest = null; this.ended = null; this.met = null; this.youT = 0; this.phasedOn = false; this.rideT = 0; this.rise = 0; this.after = 0; this.relay = []; this.parked = []; this.halt = null; this.stop = 0;
     this.shape.end(); this.cosmos.end(); this.sky.mesh.visible = true; this.fx.behind = 12; this.world.root.visible = true; this.pool.forEach((p) => { p.m.group.scale.setScalar(1); p.m.group.visible = p.t.mesh.visible = false; p.t.clear(); p.live = false; p.you = 0; p.m.mood = 'calm'; p.m.worry = 0; p.dx.snap(0); p.dy.snap(0); p.z.snap(0); }); this.dir.reset?.();
     this.#wish([]);
   }
@@ -186,7 +186,7 @@ export class Game {
     if (s0 < S.GROUND && f.s >= S.GROUND) { if (!this.bumps) this.tasks.complete('clean'); if (this.pack.length > 2) this.tasks.complete('together'); }
     if (this.halt && (this.halt.t -= raw) <= 0 && this.state === 'fall') { const { name } = this.halt; this.halt = null; this.meta.d.hits[name] = 2; this.earned.push(name); return this.#counted({ kind: name, label: name }), d; }
     // Clocks. All of them, every frame, no exceptions.
-    for (const p of [...this.pack]) { const e = f.energyOf(p.share); p.clock.step(lab, gammaOf(e)); if (this.state !== 'fall') break; if (!p.clock.alive) this.#decay(p); else if (e <= 0) this.#decay(p, true); }
+    for (const p of [...this.pack]) { const e = f.energyOf(p.share), c = p.clock, a = c.age, b = c.lab; c.step(lab, gammaOf(e)); if (p.m === L) { this.run.us += c.age - a; this.run.lab += c.lab - b; } if (this.state !== 'fall') break; if (!p.clock.alive) this.#decay(p); else if (e <= 0) this.#decay(p, true); }
     if (this.state === 'fall' && f.s >= S.LZ + 20) this.#discover(); return d;
   }
   #detect(q) {
@@ -242,7 +242,7 @@ export class Game {
     this.after = this.fall.rate; this.chain.break(); this.#gone(p);
   }
   #gone(p, rested) {
-    if (rested) { this.after = 0; this.audio.play('decay'); this.dir.shake(0.3); this.flashW = 0.3; } this.state = 'decay'; this.t = 0; this.ui.lived(p.clock.life, rested ? p.clock.life - p.clock.age : 0); this.ended = 'decay'; this.lead = p.m; this.dir.to('decay', 0.9, ease.outCubic); this.ui.hush();
+    if (rested) { const w = p.clock.life - p.clock.age; this.run.us += w; this.run.lab += w; this.after = 0; this.audio.play('decay'); this.dir.shake(0.3); this.flashW = 0.3; } this.state = 'decay'; this.t = 0; this.ui.lived(p.clock.life, rested ? p.clock.life - p.clock.age : 0); this.ended = 'decay'; this.lead = p.m; this.dir.to('decay', 0.9, ease.outCubic); this.ui.hush();
   }
   #decayed(dt) { this.t += dt; this.after = damp(this.after, 0, 5.5, dt); this.viewS += this.after * dt; this.graveX.z = 0; if (this.t > 1.9 && this.state === 'decay') { this.state = 'receipt'; const sum = this.summary(); if (this.duel) return this.onDuel?.(); const k = this.#lesson(); this.meta.d.seenIntro = true; this.meta.save(); if (k) this.ui.explain(k, this, true); else this.ui.receipt(sum); } }
   /** The life worth talking about: your longest, on both clocks. */
@@ -266,7 +266,7 @@ export class Game {
     const f = this.fall, best = this.log.reduce((a, b) => (b.us > a.us ? b : a), { us: 0, lab: 0 }), prev = this.prevBest, record = f.s > prev;
     if (record) { this.meta.d.best = Math.max(this.meta.d.best, f.s); this.meta.save(); }
     const t = this.tasks, trip = this.trip ?? best; this.album = this.photos;
-    this.meta.d.last = { log: this.log.map((q) => ({ ...q })), peak: f.peak, s: f.s, deepest: this.deepest?.label ?? null, done: t.count, of: t.total, relay: this.relay.map((q) => ({ ...q })), stop: this.stop, tally: this.tally.map((q) => ({ ...q })), trip: { ...trip }, lz: this.ended === 'lz', met: this.met ? EXPERIMENTS[this.met.kind]?.name ?? this.met.label : null, best: record && prev > 0 }; this.meta.save(); return this.recall();
+    this.meta.d.last = { log: this.log.map((q) => ({ ...q })), peak: f.peak, s: f.s, deepest: this.deepest?.label ?? null, done: t.count, of: t.total, relay: this.relay.map((q) => ({ ...q })), stop: this.stop, tally: this.tally.map((q) => ({ ...q })), trip: { ...trip }, run: { ...this.run }, lz: this.ended === 'lz', met: this.met ? EXPERIMENTS[this.met.kind]?.name ?? this.met.label : null, best: record && prev > 0 }; this.meta.save(); return this.recall();
   }
   /** Your last run, whenever you ask, even after closing the page. */
   recall() { const r = this.meta.d.last; return r && { ...r, photos: this.album ?? [], shop: this.meta.open, known: this.meta.known, lives: this.meta.d.lives };
