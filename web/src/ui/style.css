@@ -52,6 +52,7 @@ b{font-weight:700}
 #sp-d{height:22px;margin-top:4px;font-size:15px;display:flex;justify-content:center;align-items:baseline;font-weight:700;white-space:nowrap}#sp-d em{font-style:normal;margin-left:.7em;font-variant-numeric:tabular-nums}
 #sp-d small{font-size:12px;font-weight:400;opacity:.8}#speed.up>b,#speed.up #sp-d{color:var(--teal);transition:none}#speed.dn>b,#speed.dn #sp-d{color:var(--red);transition:none}#speed.dn.soft>b{color:inherit;transition:color .5s}
 #ui:has(:is(#physics,#receipt,#exp,#settings,#race):not([hidden])) #speed{visibility:hidden}
+#ui:has(:is(#physics,#exp,#settings,#shop):not([hidden])) :is(#say,#fact,#hint,#card){visibility:hidden}
 #sp-t{display:block;width:150px;height:20px;margin:4px auto 0;overflow:visible}#sp-t path{fill:none;stroke:var(--cream);stroke-width:1.4;stroke-linejoin:round}#sp-t line{stroke:var(--cream);stroke-width:.8;opacity:.42}#sp-t circle{fill:var(--you)}#speed.up #sp-t circle{fill:var(--teal)}#speed.dn #sp-t circle{fill:var(--red)}
 
 #ui.held :is(#hud,#you,#tags,#foe,#foeat,#card,#say,#hint,#fact,#notes,#words,#photo){visibility:hidden}
