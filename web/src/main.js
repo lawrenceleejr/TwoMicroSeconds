@@ -55,7 +55,7 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTime
 const vr = new VR({ renderer, game, ui, audio, input, on: {
   tick: (dt) => { if (game.paused) { ui.vr.hudFrame(game, dt); audio.update({ quiet: 1 }); } else game.update(dt); },
   press: () => { audio.resume(); if (!game.paused && (game.state === 'title' || game.over)) act.start(); else if (game.paused) setPause(false); else game.skip(); },
-  pause: (v) => { if (v && !(game.playing || game.state === 'birth')) return; setPause(v ?? !game.paused); }, end: () => { game.dir.calm = meta.d.calm; resize(); setPause(true); last = 0; },
+  pause: (v) => { if (v && !(game.playing || game.state === 'birth')) return; setPause(v ?? !game.paused); }, end: () => { game.dir.calm = meta.d.calm; resize(); game.paused = false; game.update(1e-4); setPause(true); last = 0; },
 } });
 { const b = document.getElementById('b-vr'), look = () => VR.possible().then((v) => { b.hidden = !v; }); look(); navigator.xr?.addEventListener?.('devicechange', look); b.addEventListener('click', () => { audio.start(); vr.enter().catch(() => { b.textContent = 'VR didn’t start'; }); }); }
 
