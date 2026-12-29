@@ -20,8 +20,8 @@ import { clamp, damp, ease, inv, lerp, rng, sat, smooth, Spring } from './core/m
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // You are gold. Teal and red are spoken for: they mean faster and slower.
-const RIMS = ['#ffc06a', '#7fb8ff', '#e6d3ff', '#8d7dff', '#ffdcb8', '#6fc9ff'];
-const SLOTS = [[-3.3, 0.5, -2.2], [3.3, 0.3, -2.8], [-5.6, 1.2, -5.2], [5.6, 1.0, -5.8], [0.2, 2.3, -7.5]];
+const RIMS = ['#ffc06a', '#7fb8ff', '#e6d3ff', '#8d7dff', '#ffdcb8', '#6fc9ff', '#c9b2ff', '#9fd0ff', '#f3e2ff'];
+const SLOTS = [[-3.3, 0.5, -2.2], [3.3, 0.3, -2.8], [-5.6, 1.2, -5.2], [5.6, 1.0, -5.8], [0.2, 2.3, -7.5], [-7.9, 2.0, -8.6], [7.9, 1.8, -9.2], [-2.6, 3.4, -10.8]];
 const HIT = 0.77; // how hard collisions hit, for what each thing says it weighs
 const MOTE = [lin('#cfd6ff'), lin('#ffd9b8'), lin('#9fe4ff'), lin('#ffb47a')];
 
@@ -58,7 +58,7 @@ export class Game {
   /** Restart is instant: same hands, new dice. */
   begin(duel = null) {
     this.#walk(); this.audio.start();
-    this.duel = duel; this.#blank(); const tier = duel ? 0 : this.meta.d.tier; this.lives = duel && rng(duel.seed ^ 0x5bd1e995); this.prevBest = this.meta.d.best; this.seed = duel?.seed ?? this.seedFn(); this.state = 'birth'; this.t = 0; this.scale.snap(1); const easy = duel ? null : LEARNING[this.meta.d.lesson]; this.shower = easy?.shower ?? siblings(this.seed); this.fall = new Fall({ tier, bonus: TIERS[tier].gamma, energy: TIERS[tier].muon, immortal: true, push: easy?.push ?? 1, start: easy?.start ?? 0 }); this.pace = clamp(Math.sqrt(this.fall.rate / 61), 1, 1.9); this.world.load(this.seed, this.pace, this, easy?.scene); if (easy) this.world.list = this.world.list.filter((e) => e.k !== 'sibling' && e.k !== 'balloon'); if (!duel && !easy && this.meta.known) this.#wish(wishes(this.seed, tier, this.world.list)); this.fall.s = 0; const deal = rng(this.seed ^ 0x51a7c3d); this.shares = () => shareOf(deal);
+    this.duel = duel; this.#blank(); const tier = duel ? 0 : this.meta.d.tier; this.lives = duel && rng(duel.seed ^ 0x5bd1e995); this.prevBest = this.meta.d.best; this.seed = duel?.seed ?? this.seedFn(); this.state = 'birth'; this.t = 0; this.scale.snap(1); const easy = duel ? null : LEARNING[this.meta.d.lesson]; this.shower = easy?.shower ?? siblings(this.seed, tier); this.fall = new Fall({ tier, bonus: TIERS[tier].gamma, energy: TIERS[tier].muon, immortal: true, push: easy?.push ?? 1, start: easy?.start ?? 0 }); this.pace = clamp(Math.sqrt(this.fall.rate / 61), 1, 1.9); this.world.load(this.seed, this.pace, this, easy?.scene); if (easy) this.world.list = this.world.list.filter((e) => e.k !== 'sibling' && e.k !== 'balloon'); if (!duel && !easy && this.meta.known) this.#wish(wishes(this.seed, tier, this.world.list)); this.fall.s = 0; const deal = rng(this.seed ^ 0x51a7c3d); this.shares = () => shareOf(deal);
     this.pack = []; this.lead = this.pool[0].m; this.lead.pos.set(0, 0, 0); this.beat = 0; this.drift = 0; this.viewS = this.birthS = -(BIRTH.END - BIRTH.TURN) * (this.fall.rate + BIRTH.DRIFT) / 2; this.fx.behind = 200; this.dice = Array.from({ length: this.shower + 1 }, () => this.#clock()); { const wide = this.aspect < 0.85 ? 0.62 : 1; this.shape.begin(this.shower + 1, this.seed, SLOTS.map(([x, y, z]) => [x * wide, y, z]), this.fall.rate); } this.dir.to('birth', 0.6, ease.sine); this.ui.birth(this.meta.view(tier)); this.audio.mode('fall'); this.lift = 0; this.bumps = 0; this.pulse = 0; this.audio.rewind(); this.audio.play('streak', { after: BIRTH.HIT - 1.15 }); this.first = !this.meta.d.seenIntro; this.meta.d.runs++; this.lessons = new Lessons(this.meta.d.facts, this.meta.d.runs, this.first ? 9.5 : 2.5); if (TIERS[tier].muon > 50 && !duel) this.lessons.cue('calm');
   }
   /** In a race the dice are shared: the nth muon lives as long on both phones. */

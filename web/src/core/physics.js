@@ -84,10 +84,11 @@ export class Fall {
 /** A cosmic-ray shower makes many muons, never one. You steer the lead; each
  *  sibling carries its own independently drawn clock. When the lead decays you
  *  are the next one. Nothing about any single lifetime is bent. */
-export const SHOWER_MAX = 6;
-/** How many come with you: usually three, sometimes two or four. Drawn from the
- *  run's seed, so two phones in a race start with the same company. */
-export const siblings = (seed) => { const u = rng(seed ^ 0x2f6e2b1)(); return u < 0.25 ? 2 : u < 0.75 ? 3 : 4; };
+export const SHOWER_MAX = 9;
+/** How many come with you: usually three, sometimes two or four, and half of one
+ *  more on average for every better origin, because a harder hit makes a bigger
+ *  shower. Drawn from the run's seed, so two phones in a race start level. */
+export const siblings = (seed, tier = 0) => { const r = rng(seed ^ 0x2f6e2b1), u = r(); return (u < 0.25 ? 2 : u < 0.75 ? 3 : 4) + Math.floor(tier / 2 + r()); };
 /** Muons from one shower don't all get the same energy. Yours is 1. */
 export const shareOf = (r) => 0.55 + 0.9 * r();
 /** The first runs each end in a lesson, and should end before the first

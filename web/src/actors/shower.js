@@ -13,11 +13,11 @@ import { ease, lerp, rng, sat, smooth } from '../core/math.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** Seconds: contact, the first muon, the turn into the chase, and play. DRIFT is
  *  how fast everything goes, from the proton to the muons. */
-export const BIRTH = { HIT: 1.95, FIRST: 2.95, EACH: 0.12, TURN: 3.9, END: 5.4, DRIFT: 36 };
+export const BIRTH = { HIT: 1.95, FIRST: 2.9, EACH: 0.09, TURN: 3.9, END: 5.4, DRIFT: 36 };
 const HIT = V(0, 15, 0), FROM = V(-21, 50, 8), R = 3.3, MAX = 720;
 const PION = lin('#c3b0ff'), LIGHT = lin('#7f9dff'), GHOST = lin('#8f86b8'), PROTON = lin('#fff0cf'), GOLD = lin('#ffc06a'), KIN = lin('#aaa6d8');
 // How far behind you each muon starts, in the order of their seats.
-const BACK = [0, 6, 10, 15, 3, 18];
+const BACK = [0, 6, 10, 15, 3, 18, 12, 8, 21];
 
 const ball = () => new THREE.ShaderMaterial({ uniforms: U,
   vertexShader: `${COMMON} varying vec3 n,w,c; void main(){ c=instanceColor; n=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal); vec4 W=modelMatrix*instanceMatrix*vec4(position,1.); w=W.xyz; gl_Position=projectionMatrix*viewMatrix*W; }`,

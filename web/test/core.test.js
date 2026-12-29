@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Spring, damp, rng } from '../src/core/math.js';
-import { Chain, Clock, Fall, MUON_GEV, TAU_US, beta, betaDigits, drawLifetime, energyFor, energyLeft, gammaOf, percent, reach, siblings, survival, KM_PER_US, LEARNING } from '../src/core/physics.js';
+import { Chain, Clock, Fall, MUON_GEV, TAU_US, beta, betaDigits, drawLifetime, energyFor, energyLeft, gammaOf, percent, reach, siblings, SHOWER_MAX, survival, KM_PER_US, LEARNING } from '../src/core/physics.js';
 import { compose } from '../src/world/score.js';
 import { SONG, degree } from '../src/audio/song.js';
 import { ABOUT, CORE, FACTS, Lessons, tell } from '../src/core/facts.js';
@@ -222,7 +222,8 @@ test('quality survives a hitch, comes back, and is not spent on a frame cap', ()
   const d = new Pace(); let n = 0; for (let i = 0; i < 60 * 300; i++) n += d.step(d.quality > 0.9 ? 25 : 16.7); assert.ok(n < 14, `kept flapping: ${n}`);
 });
 
-test('you start with two to four siblings, three on average, the same for a given seed', () => {
+test('you start with two to four siblings, three on average and more from a better origin, the same for a given seed', () => {
+  for (let t = 0; t < TIERS.length; t++) { let sum = 0, max = 0; const n = 20000; for (let i = 0; i < n; i++) { const k = siblings((i * 49999) | 0, t); sum += k; max = Math.max(max, k); assert.equal(k, siblings((i * 49999) | 0, t)); } assert.ok(Math.abs(sum / n - 3 - t / 2) < 0.03, `${t}: ${sum / n}`); assert.ok(max + 1 < SHOWER_MAX, 'room for a stray'); }
   const n = 20000, c = {}; let sum = 0; for (let i = 0; i < n; i++) { const k = siblings((i * 49999) | 0); c[k] = (c[k] || 0) + 1; sum += k; assert.equal(k, siblings((i * 49999) | 0)); }
   assert.deepEqual(Object.keys(c), ['2', '3', '4']); assert.ok(Math.abs(sum / n - 3) < 0.03); assert.ok(c[3] > c[2] && c[3] > c[4]);
 });
