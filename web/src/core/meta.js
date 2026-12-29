@@ -25,7 +25,7 @@ export const TIERS = [
   { name: 'active galactic nucleus', energy: '10 EeV', muon: 1250, gamma: 9, at: 1500 },
   { name: 'the Oh-My-God particle', energy: '320 EeV', muon: 1800, gamma: 14, at: 2250 },
 ];
-const blank = () => ({ papers: 0, ever: 1, tier: 0, owned: 0, discovered: false, seenIntro: false, lives: [], labs: [], best: 0, muted: false, calm: false, facts: {}, runs: 0, last: null, met: {}, hits: {}, lesson: 0, music: 0.8, sound: 0.8 });
+const blank = () => ({ papers: 0, ever: 1, tier: 0, owned: 0, discovered: false, seenIntro: false, lives: [], labs: [], best: 0, muted: false, calm: false, room: true, facts: {}, runs: 0, last: null, met: {}, hits: {}, lesson: 0, music: 0.8, sound: 0.8 });
 
 export class Meta {
   constructor(store) { this.store = store; const was = this.#read(); this.d = { ...blank(), ...was, papers: was.papers, ever: was.ever }; this.#sanitize(); }
@@ -72,7 +72,7 @@ export class Meta {
     this.save();
   }
   /** From scratch. How you like it to look and sound is not progress. */
-  reset() { const { muted, calm, music, sound } = this.d; this.d = { ...blank(), muted, calm, music, sound }; this.save(); }
+  reset() { const { muted, calm, room, music, sound } = this.d; this.d = { ...blank(), muted, calm, room, music, sound }; this.save(); }
 }
 export const mean = (a) => (a.length ? a.reduce((p, c) => p + c, 0) / a.length : 0);
 

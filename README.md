@@ -27,10 +27,11 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 | start, skip | space or enter | tap | A |
 | again | R | button | B |
 
-**In a headset** (built for a Quest 3): open the page in the headset's browser and press *enter VR*, or *enter AR* to hang
-the game in the room you're in. Lean or tip
-your head to steer, or use a thumbstick; the trigger or a pinch starts and skips; A, B, X or Y (or a pinch held down) brings up the menu. The seat never
-shakes, rolls or zooms, and the camera moves of the flat game become blinks. The race stays on the flat page.
+**In a headset** (built for a Quest 3): open the page in the headset's browser and press *enter AR*. The game hangs in the
+room you're in, and the room comes back as a run ends. To play with no room around you, turn *passthrough* off in settings
+or in the headset's menu. Lean or tip your head to steer, or use a thumbstick; the trigger or a pinch starts and skips;
+A, B, X or Y (or a pinch held down) brings up the menu. The seat never shakes, rolls or zooms, and the camera moves of the
+flat game become blinks. The race stays on the flat page.
 
 - **You are the gold one with the ring.** Every cosmic ray makes many muons, and a better origin makes a few more. You
   fall with two to four others at first, each on its own clock. When you transform (physicists say *decay*), you are the next one along.

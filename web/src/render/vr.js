@@ -34,11 +34,11 @@ const words = (e) => (e?.innerHTML ? [...e.childNodes].flatMap((n) => (n.innerHT
 const out = (e) => !!e?.querySelector?.('.out') || !!e?.classList?.contains('out');
 
 export class VR {
-  static async possible(mode = 'vr') { try { return !!(await navigator.xr?.isSessionSupported?.(`immersive-${mode}`)); } catch { return false; } }
+  static async possible(mode = 'ar') { try { return !!(await navigator.xr?.isSessionSupported?.(`immersive-${mode}`)); } catch { return false; } }
   constructor({ renderer, game, ui, audio, input, on }) { Object.assign(this, { renderer, game, ui, audio, input, on }); this.live = false; }
 
   /** 'vr' puts you inside it; 'ar' hangs it in the room you're in. */
-  async enter(mode = 'vr') {
+  async enter(mode = 'ar') {
     if (this.live || this.asking) return false; this.asking = true; this.kind = mode.toUpperCase(); let s = null;
     try {
       s = await navigator.xr.requestSession(`immersive-${mode}`, { optionalFeatures: ['local-floor', 'hand-tracking'] }); const gl = this.renderer.getContext(); if (!gl.getContextAttributes()?.xrCompatible) await gl.makeXRCompatible?.();
@@ -52,10 +52,12 @@ export class VR {
   }
   /** Never a black screen: go back to the page and say what went wrong. */
   #fail(why) { console.warn(this.kind, why); this.why = why; this.leave(); this.#close(); this.on.fail(why); }
+  /** Whether the game fills everything, or leaves your room around it. */
+  #solid() { return this.kind !== 'AR' || this.ui.meta?.d.room === false ? 1 : 0; }
   leave() { this.s?.end?.()?.catch?.(() => {}); }
 
   #open() {
-    const g = this.game, r = this.renderer, L = this.layer; this.live = true; this.last = 0; this.drawn = 0; this.why = null; this.fault = ''; this.trace = true; this.zero = null; this.rate = new Pace(); this.dark = 1; this.mode = null; this.seatX = 0; this.pressed = {}; this.held = null; this.slid = this.swallow = false; this.dim = 0; this.leak = 0; this.menu = new Menu((page) => this.#choices(page), () => this.#buzz(0.12, 12)); this.t = 0; this.idleT = 0;
+    const g = this.game, r = this.renderer, L = this.layer; this.live = true; this.last = 0; this.drawn = 0; this.why = null; this.fault = ''; this.trace = true; this.zero = null; this.rate = new Pace(); this.dark = 1; this.mode = null; this.seatX = 0; this.pressed = {}; this.held = null; this.slid = this.swallow = false; this.dim = 0; this.leak = 0; this.solid = this.#solid(); this.menu = new Menu((page) => this.#choices(page), () => this.#buzz(0.12, 12)); this.t = 0; this.idleT = 0;
     this.rt = new THREE.WebGLRenderTarget(L.framebufferWidth || r.domElement.width, L.framebufferHeight || r.domElement.height, { depthBuffer: false }); r.setRenderTargetFramebuffer(this.rt, L.framebuffer ?? null); this.rt.scissorTest = true;
     this.post = new Post(r, { samples: 2, depth: false, room: this.kind === 'AR' }); this.eye = new THREE.PerspectiveCamera(); this.eye.matrixAutoUpdate = this.eye.matrixWorldAutoUpdate = false; this.rig = new THREE.Matrix4(); this.head = new THREE.Matrix4();
     // The sky is the dearest thing here and the softest, so it is drawn smaller.
@@ -77,7 +79,7 @@ export class VR {
     if (page === 'origins') return { title: 'origins', sub: `${papers(d.papers)} so far`, rows: [...TIERS.map((_, i) => { const t = M.view(i), has = M.has(i); return { t: plain(t.name), v: has ? t.energy : `at ${papers(t.at)}`, off: !has, lit: i === d.tier, go: () => this.on.origin(i) }; }), { t: 'back', go: () => { this.audio.play('ui'); this.menu.open(); } }] };
     if (page === 'read') { const e = this.ui.e.exp; return { title: e.querySelector('h2')?.textContent ?? '', text: this.#prose(e), rows: [{ t: 'back', go: () => { this.audio.play('ui'); this.menu.open(); } }] }; }
     const vol = (k) => ({ t: k === 'music' ? 'music' : 'sounds', slide: d.muted ? 0 : d[k] ?? 0.8, set: (v) => { this.on.volume(k, v); this.slid = true; } });
-    return { title: g.paused ? 'paused' : 'menu', foot: this.audio.report() + (this.fault ? `; picture: ${this.fault}` : ''), rows: [up ? { t: g.over ? 'go again' : 'go', go: go(this.on.again) } : { t: 'carry on', go: () => { this.audio.play('ui'); this.#shut(); } }, ...(up ? [] : [{ t: 'start over', go: go(this.on.again) }]), ...(g.over && !this.ui.e.exp.hidden ? [{ t: `read about ${this.ui.e.exp.querySelector('h2')?.textContent ?? 'it'}`, go: () => { this.audio.play('ui'); this.menu.open('read'); } }] : []), ...(M?.open ? [{ t: 'origins', v: plain(M.view(d.tier).name), go: () => { this.audio.play('ui'); this.menu.open('origins'); } }] : []), vol('music'), vol('sound'), ...(g.state === 'title' ? [] : [{ t: 'title page', go: go(this.on.home) }]), { t: `leave ${this.kind}`, go: () => { this.menu.close(); this.leave(); } }] };
+    return { title: g.paused ? 'paused' : 'menu', foot: this.audio.report() + (this.fault ? `; picture: ${this.fault}` : ''), rows: [up ? { t: g.over ? 'go again' : 'go', go: go(this.on.again) } : { t: 'carry on', go: () => { this.audio.play('ui'); this.#shut(); } }, ...(up ? [] : [{ t: 'start over', go: go(this.on.again) }]), ...(g.over && !this.ui.e.exp.hidden ? [{ t: `read about ${this.ui.e.exp.querySelector('h2')?.textContent ?? 'it'}`, go: () => { this.audio.play('ui'); this.menu.open('read'); } }] : []), ...(M?.open ? [{ t: 'origins', v: plain(M.view(d.tier).name), go: () => { this.audio.play('ui'); this.menu.open('origins'); } }] : []), vol('music'), vol('sound'), ...(this.kind === 'AR' ? [{ t: 'passthrough', v: d.room ? 'on' : 'off', go: () => { this.audio.play('ui'); this.on.room(); } }] : []), ...(g.state === 'title' ? [] : [{ t: 'title page', go: go(this.on.home) }]), { t: 'leave', go: () => { this.menu.close(); this.leave(); } }] };
   }
   #prose(e) { return [...e.querySelectorAll('p:not(.row), li')].filter((p) => !p.closest('figure, svg')).map((p) => p.textContent.trim()).filter(Boolean); }
   #buzz(v, ms) { const i = this.point.src; i?.gamepad?.hapticActuators?.[0]?.pulse?.(v, ms)?.catch?.(() => {}); }
@@ -124,7 +126,7 @@ export class VR {
     const g = this.game, c = g.cam, B = BIRTH, t = g.t; this.t += dt; const mode = g.state === 'birth' && t < B.TURN + 0.5 ? 'side' : g.cosmos.on ? 'space' : 'fall';
     if (mode !== this.mode) { this.mode = mode; this.dark = 1; this.seatX = g.lead.pos.x * FOLLOW; } // a blink
     const soon = mode === 'side' ? smooth(B.TURN + 0.1, B.TURN + 0.45, t) : g.state === 'discover' && !g.cosmos.on ? smooth(COSMOS.FROM - 0.6, COSMOS.FROM - 0.1, t) : 0; this.dark = Math.max(soon, damp(this.dark, 0, 5, dt)); if (this.dark < 0.01) this.dark = 0;
-    { const out = g.over || g.state === 'counted' ? 1 : g.state === 'decay' ? 0.7 : 0; this.leak = damp(this.leak, out, out ? 1.1 : 2.2, dt); } // the run is over: let the room back in
+    { this.solid = damp(this.solid, this.#solid(), 4, dt); if (Math.abs(this.solid - this.#solid()) < 0.004) this.solid = this.#solid(); const out = g.over || g.state === 'counted' ? 1 : g.state === 'decay' ? 0.7 : 0; this.leak = damp(this.leak, out, out ? 1.1 : 2.2, dt); } // the run is over: let the room back in
     if (mode === 'fall') this.seatX = damp(this.seatX, (g.state === 'decay' || g.state === 'rest' || g.over && g.ended === 'decay' ? g.graveX.x : g.lead.pos.x) * FOLLOW, 3.6, dt); else this.seatX = 0;
     if (mode === 'side') { const k = sat((t - B.HIT - 0.1) / 1), go = B.DRIFT * (k ** 3 - k ** 4 / 2 + Math.max(0, Math.min(t, B.TURN) - B.HIT - 1.1)); c.position.set(0, -50, g.shape.z0 + 8 - go); c.up.set(0, 0, 1); c.lookAt(0, 0, c.position.z); }
     else { c.position.set(this.seatX, 2.6, 9.6); c.up.set(0, 1, 0); c.quaternion.identity(); }
@@ -134,7 +136,7 @@ export class VR {
   // ---------------------------------------------------------- both eyes ----
   #draw(pose) {
     const g = this.game, r = this.renderer, E = this.eye, u = this.post.u, w = g.post.u, m = new THREE.Matrix4(), q = this.fixed ?? this.rate.quality; g.snap = null;
-    for (const k of ['time', 'bloom', 'doppler', 'sat_', 'expo']) u[k].value = w[k].value; u.white.value = w.white.value * 0.35; const ar = this.kind === 'AR'; u.there.value = 1 - this.dark; u.leak.value = this.leak; u.fade.value = Math.max(Math.min(w.fade.value, 0.72) * (ar ? 1 - 0.7 * this.leak : 1), ar ? 0 : this.dark, this.dim * 0.62); /* a blink is to black, or to the room */ u.paper.value = 0; for (const k of ['fringe', 'speed', 'glitch', 'dof', 'vig', 'bars', 'danger']) u[k].value = 0;
+    for (const k of ['time', 'bloom', 'doppler', 'sat_', 'expo']) u[k].value = w[k].value; u.white.value = w.white.value * 0.35; const ar = this.kind === 'AR', open = 1 - this.solid; u.there.value = 1 - this.dark; u.leak.value = this.leak; u.solid.value = this.solid; u.fade.value = Math.max(Math.min(w.fade.value, 0.72) * (1 - 0.7 * this.leak * open), this.dark * this.solid, this.dim * 0.62); /* a blink is to black, or to the room */ u.paper.value = 0; for (const k of ['fringe', 'speed', 'glitch', 'dof', 'vig', 'bars', 'danger']) u[k].value = 0;
     this.head.makeRotationY(-this.zero.yaw).premultiply(this.rig); this.hud.matrix.copy(this.rig); this.hud.matrixWorldNeedsUpdate = true; this.back.visible = g.sky.mesh.visible; const z = this.zero.p;
     for (const v of pose.views) {
       const p = this.layer.getViewport(v); if (!p || !p.width) continue; const t = v.transform; E.projectionMatrix.fromArray(v.projectionMatrix); E.projectionMatrixInverse.copy(E.projectionMatrix).invert(); const P = E.projectionMatrix.elements; E.near = 0.2; E.far = 6000;

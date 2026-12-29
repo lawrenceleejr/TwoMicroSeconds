@@ -47,6 +47,7 @@ const on = (id, f) => document.getElementById(id).addEventListener('click', f); 
 const toggle = () => setPause(document.getElementById('pause').hidden);
 const mute = () => { meta.d.muted = !meta.d.muted; meta.save(); audio.mute(meta.d.muted); ui.opts(meta.d); }; on('b-mute', mute); on('b-calm', () => { meta.d.calm = !meta.d.calm; game.dir.calm = meta.d.calm; meta.save(); ui.opts(meta.d); });
 const full = () => { try { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch { /* not allowed here */ } }; on('b-full', full); if (!document.fullscreenEnabled) document.getElementById('b-full').hidden = true;
+const room = () => { meta.d.room = !meta.d.room; meta.save(); ui.opts(meta.d); };
 const idle = () => !ui.stack.length && (game.state === 'title' || game.state === 'receipt');
 Object.assign(input.on, { tap: () => { if (ui.medal.hurry() || idle() || game.paused) return; game.skip(); }, go: () => { if (ui.medal.hurry()) return; if (idle()) act.start(); else if (game.paused || !document.getElementById('pause').hidden) setPause(false); else game.skip(); }, list: () => toggle(), pause: () => { if (race.on && !race.running) act.home(); else if (ui.stack.length) act.back(); else if (!document.getElementById('shop').hidden) act.home(); else toggle(); }, again: () => { if (game.state !== 'title') act.start(); }, shop: () => { if (meta.open && !race.on) act.shop(); }, mute, full });
 canvas.addEventListener('pointerdown', () => audio.resume()); addEventListener('keydown', () => audio.resume());
@@ -57,14 +58,15 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTime
 vr = new VR({ renderer, game, ui, audio, input, on: {
   tick: (dt) => { if (game.paused) { ui.vr.hudFrame(game, dt); audio.update({ quiet: 1 }); } else game.update(dt); },
   press: () => { audio.resume(); if (!game.paused && (game.state === 'title' || game.over)) act.start(); else if (game.paused) setPause(false); else game.skip(); },
-  pause: (v) => { if (v && !(game.playing || game.state === 'birth')) return; setPause(v ?? !game.paused); }, again: act.start, home: act.home, save: () => meta.save(),
+  pause: (v) => { if (v && !(game.playing || game.state === 'birth')) return; setPause(v ?? !game.paused); }, again: act.start, home: act.home, room, save: () => meta.save(),
   volume: (k, v) => { if (meta.d.muted) mute(); meta.d[k] = v; audio.volume(meta.d.music, meta.d.sound); ui.opts(meta.d); }, origin: (i) => { const r = meta.choose(i); audio.play(r === 'new' ? 'buy' : r === 'deny' ? 'deny' : 'ui'); }, end: () => { game.dir.calm = meta.d.calm; resize(); game.paused = false; game.update(1e-4); setPause(true); last = 0; },
   fail: (why) => { act.home(); const p = document.getElementById('vr-why'); p.textContent = `${vr.kind} stopped: ${why}`; p.hidden = false; },
 } });
-for (const m of ['vr', 'ar']) {
-  const b = document.getElementById(`b-${m}`), look = () => VR.possible(m).then((v) => { b.hidden = !v || (m === 'ar' && !headsetLike && /Android/.test(navigator.userAgent)); }); look(); // a phone's idea of AR is a camera held up, and this isn't that
-  navigator.xr?.addEventListener?.('devicechange', look);
-  b.addEventListener('click', () => { audio.start(); const p = document.getElementById('vr-why'); p.hidden = true; vr.enter(m).catch((e) => { p.textContent = `${m.toUpperCase()} didn’t start: ${e.message}`; p.hidden = false; }); });
+{ // One way in: with your room around it. A headset that can't show you the room gets the game without.
+  const b = document.getElementById('b-ar'), set = document.getElementById('b-room'); let how = 'ar';
+  const look = async () => { const phone = !headsetLike && /Android/.test(navigator.userAgent), ar = !phone && await VR.possible('ar'), any = ar || (!phone && await VR.possible('vr')); how = ar ? 'ar' : 'vr'; b.textContent = `enter ${how.toUpperCase()}`; b.hidden = !any; set.hidden = !ar; }; look(); // a phone's idea of AR is a camera held up, and this isn't that
+  navigator.xr?.addEventListener?.('devicechange', look); set.addEventListener('click', room);
+  b.addEventListener('click', () => { audio.start(); const p = document.getElementById('vr-why'); p.hidden = true; vr.enter(how).catch((e) => { p.textContent = `${how.toUpperCase()} didn’t start: ${e.message}`; p.hidden = false; }); });
 }
 
 // ---- the loop

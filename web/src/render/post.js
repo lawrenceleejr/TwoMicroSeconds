@@ -27,12 +27,12 @@ export class Post {
       t: { value: null }, d: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, asp: { value: 1 }, res: { value: new THREE.Vector2() },
       near: { value: 0.3 }, far: { value: 1000 }, time: { value: 0 }, bloom: { value: 0.5 },
       vp: { value: new THREE.Vector2(0.5, 0.5) }, speed: { value: 0 }, doppler: { value: 0 }, fringe: { value: 0.3 }, glitch: { value: 0 },
-      focus: { value: 10 }, dof: { value: 0 }, white: { value: 0 }, fade: { value: 0 }, sat_: { value: 1 }, vig: { value: 1 }, danger: { value: 0 }, bars: { value: 0 }, expo: { value: 1 }, paper: { value: 1 }, lens: { value: new THREE.Matrix4() }, eye: { value: new THREE.Vector3() }, there: { value: 1 }, leak: { value: 0 },
+      focus: { value: 10 }, dof: { value: 0 }, white: { value: 0 }, fade: { value: 0 }, sat_: { value: 1 }, vig: { value: 1 }, danger: { value: 0 }, bars: { value: 0 }, expo: { value: 1 }, paper: { value: 1 }, lens: { value: new THREE.Matrix4() }, eye: { value: new THREE.Vector3() }, there: { value: 1 }, leak: { value: 0 }, solid: { value: 0 },
     };
     this.comp = pass(/* glsl */`
       varying vec2 vUv; uniform sampler2D t,d,b0,b1,b2;
       #ifdef ROOM
-      varying vec3 vRay; uniform vec3 eye; uniform float there,leak;
+      varying vec3 vRay; uniform vec3 eye; uniform float there,leak,solid;
       // The game fills a shell around where you started, 150 degrees across and
       // rather less up and down, and thins into the room at its edge. The shell
       // has a size, so its edge stays put in the room when you move.
@@ -87,7 +87,7 @@ export class Post {
         #ifdef ROOM
         // When a run is over the room comes back: the edge draws in, and the dark
         // goes first, so what still glows is left hanging in the air.
-        float e=shell(), s=clamp(e+gr*.012,0.,1.)*mix(1.,mix(.14,.52,e*e)+.48*smoothstep(.12,.7,max(c.r,max(c.g,c.b))),leak); gl_FragColor=vec4(c*s,s);
+        float e=shell(), s=clamp(e+gr*.012,0.,1.)*mix(1.,mix(.14,.52,e*e)+.48*smoothstep(.12,.7,max(c.r,max(c.g,c.b))),leak); s=mix(s,1.,solid); gl_FragColor=vec4(c*s,s);
         #else
         gl_FragColor=vec4(c,1.);
         #endif
