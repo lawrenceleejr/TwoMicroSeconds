@@ -34,7 +34,7 @@ export class Menu {
 /** A thin line from your hand to what it's pointing at. */
 export class Pointer {
   constructor(parent) {
-    const mat = (o) => new THREE.MeshBasicMaterial({ color: AMBER, transparent: true, opacity: o, depthTest: false, depthWrite: false, toneMapped: false }); this.src = null; this.ray = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.012, 1, 6, 1, true).translate(0, 0.5, 0).rotateX(-Math.PI / 2), mat(0.45)); this.dot = new THREE.Mesh(new THREE.CircleGeometry(0.075, 24), mat(1));
+    const mat = (o) => new THREE.MeshBasicMaterial({ color: new THREE.Color().setStyle(AMBER, THREE.LinearSRGBColorSpace), transparent: true, opacity: o, depthTest: false, depthWrite: false, toneMapped: false }); this.src = null; this.ray = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1, 6, 1, true).translate(0, 0.5, 0).rotateX(-Math.PI / 2), mat(0.5)); this.dot = new THREE.Mesh(new THREE.CircleGeometry(0.06, 24), mat(1));
     for (const m of [this.ray, this.dot]) { m.renderOrder = 20; m.frustumCulled = false; m.visible = false; parent.add(m); } this.p = new THREE.Vector3(); this.d = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.a = new THREE.Vector3(); this.b = new THREE.Vector3(); this.inv = new THREE.Matrix4();
   }
   use(src) { this.src = src; }

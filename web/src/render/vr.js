@@ -153,7 +153,7 @@ export class VR {
       const n = ui.e.papers.hidden ? '' : ui.e.papers.textContent; this.count.draw(n, (x, w) => put(x, n, w - 4, 62, SERIF(54), AMBER, 'right'));
       this.#rail(g);
     }
-    if (g.paused && !this.menu.page) this.menu.open(); const held = g.paused || !!this.menu.page; this.dim = damp(this.dim, this.menu.page ? 1 : 0, 10, dt); const o = shown ? lit * (held ? 0.15 : 1) : 0; this.speed.show(o); this.clocks.show(on ? o : 0); this.count.show(on ? o : 0); this.rail.show(on ? o * 0.9 : 0); this.here.show(on ? o : 0); this.reach.show(on && this.deep ? o : 0);
+    if (g.paused && !this.menu.page) this.menu.open(); const held = g.paused || !!this.menu.page; this.dim = damp(this.dim, this.menu.page ? 1 : 0, 10, dt); const o = shown ? lit * (held ? 0 : 1) : 0; this.speed.show(o); this.clocks.show(on ? o : 0); this.count.show(on ? o : 0); this.rail.show(on ? o * 0.9 : 0); this.here.show(on ? o : 0); this.reach.show(on && this.deep ? o : 0);
     this.#messages(g, dt, up || held, lit); this.#names(g, dt, lit); this.#panel(g, up, dt);
   }
   /** How far down you are, and how far you'd get. */
@@ -185,7 +185,7 @@ export class VR {
     const ui = this.ui, r = up && g.over ? g.recall() : null, page = r && !ui.e.exp.hidden ? ui.e.exp.querySelector('h2')?.textContent ?? '' : '', hands = [...this.s.inputSources].some((i) => i.hand), more = hands ? 'Hold a pinch for the menu.' : 'Press A or B for the menu.', key = r ? `r${r.run?.us}${r.s}${page}${hands}` : up ? `t${hands}` : ''; if (!key) { this.panel.show(damp(this.panel.o, 0, 12, dt)); return; }
     this.panel.draw(key, (x, w) => {
       const mid = w / 2, say = (t, y, px = 34, c = LILAC) => put(x, t, mid, y, SANS(px), c, 'center');
-      if (!r) { put(x, 'gone in', mid, 190, SERIF(140, 360), CREAM, 'center'); put(x, 'two µs', mid, 310, SERIF(140, 360), CREAM, 'center'); say('Lean left or right to steer,', 420, 34, CREAM); say('or use a thumbstick.', 466, 34, CREAM); say('Pull the trigger or pinch to go.', 560, 34, YOU); return say(more, 622, 30); }
+      if (!r) { put(x, 'gone in', mid, 190, SERIF(140, 360), CREAM, 'center'); put(x, 'two µs', mid, 310, SERIF(140, 360), CREAM, 'center'); say('Lean left or right to steer,', 396, 34, CREAM); say('or use a thumbstick.', 442, 34, CREAM); say('Pull the trigger or pinch to go.', 520, 34, YOU); return say(more, 572, 30); }
       put(x, r.lz ? 'LZ' : r.met ?? (r.stop ? 'stopped' : 'gone'), mid, 160, SERIF(140, 360), CREAM, 'center'); const T = r.run ?? r.trip, sum = r.tally.reduce((a, q) => a + q.n, 0), num = (v) => (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.round(v).toLocaleString('en'));
       [['your clock', num(T.us), 'µs', YOU], ['Earth’s clock', num(T.lab), 'µs', CREAM], ...(r.known ? [['papers', `${sum}`, '', AMBER]] : [])].forEach(([l, v, un, c], i, A) => { const X = mid + (i - (A.length - 1) / 2) * 310; put(x, l, X, 270, SANS(30), LILAC, 'center'); x.font = SERIF(100); const a = x.measureText(v).width; put(x, v, X - (un ? 26 : 0), 370, SERIF(100), c, 'center'); if (un) put(x, un, X - 26 + a / 2 + 10, 370, SANS(28), c); });
       say(r.s < S.GROUND ? `${altitudeKm(r.s).toFixed(1)} km up` : `${Math.round(depthM(r.s)).toLocaleString('en')} m down`, 450); say('Pull the trigger to go again.', 580, 34, YOU); say(page ? `${more.slice(0, -1)}, and to read about ${page}.` : more, 642, 30, page ? CREAM : LILAC);
