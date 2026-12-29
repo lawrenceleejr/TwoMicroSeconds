@@ -88,20 +88,20 @@ export class UI {
       w.e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%) scale(${p.toFixed(3)})`; w.e.style.opacity = fits ? sat((1 - k) * 3) * sat(w.t * 20) : 0;
     }
   }
-  /** What you just gained, large, for an instant. There is only ever one: the
+  /** What you just gained, beside you, for an instant. There is only ever one: the
    *  next wipes it, and a string of ions or a ride counts up in place. */
   #gained(d, why) {
     const p = this.pop; if (!d) { if (p) p.age = 9; return; } if (p && p.why !== why && why === 'ions' && p.age < 0.5) return;
     if (p && p.why === why && p.age < 0.4) { p.d += d; if (p.age > 0.04) p.kick = 0.35; p.age = Math.min(p.age, 0.08); } else this.pop = { d, why, age: 0, kick: 1, txt: '' };
   }
   #gain(g, dt) {
-    const p = this.pop, e = this.e.gain; this.gainAt = null; if (!p) return; const end = 0.62; p.age += dt; p.kick *= Math.exp(-dt * 13); if (p.age > end || !g.playing) { this.pop = null; e.style.opacity = 0; e.textContent = ''; return; }
+    const p = this.pop, e = this.e.gain; this.gainAt = null; if (!p) return; const end = 0.7; p.age += dt; p.kick *= Math.exp(-dt * 13); if (p.age > end || !g.playing) { this.pop = null; e.style.opacity = 0; e.textContent = ''; return; }
     if (p.d < 0.1) { if (e.textContent) { e.style.opacity = 0; e.textContent = ''; } p.age = Math.min(p.age, 0.3); if ((p.wait = (p.wait || 0) + dt) > 1) this.pop = null; return; } this.gainT = (this.gainT ?? 0) - dt; if (!p.txt || this.gainT <= 0) { this.gainT = 0.07; const [n, unit] = (p.d < 1 ? `${p.d.toFixed(1)} GeV` : gev(p.d)).split(' '), t = `+${n}<i>${unit}</i>`; if (t !== p.txt) { p.txt = t; e.innerHTML = t; p.w = e.offsetWidth; p.h = e.offsetHeight; } }
-    // Between the messages and you, as large as the gap allows.
+    // Up and to the right of you, clear of the messages, and faint enough to look past.
     const H = g.cssH, left = (this.railX ??= this.e.rule.getBoundingClientRect().left) + this.gutter; let lo = H * 0.2, hi = H * 0.56; for (const b of this.#boxes(g, 0)) if (b.low) hi = Math.min(hi, b.c - 8); else lo = Math.max(lo, b.d + 8); lo = Math.max(lo, this.speedD ??= this.e.speed.getBoundingClientRect().bottom + 8);
     const k = Math.min(1, (g.w - left - 12) / (p.w * 1.06), (hi - lo) / (p.h * 0.8)), out = sat((p.age - (end - 0.2)) / 0.2); if (k < 0.3) { e.style.opacity = 0; return; }
-    const z = k * Math.min(Math.max(1, Math.min((g.w - left - 8) / (p.w * k), (hi - lo) / (p.h * k * 0.86))), 1 + p.kick * 0.9 * (this.calm ??= matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1)), h = (p.w * z) / 2 + 4, X = Math.max(Math.min(g.w / 2, g.w - h - 10), left + h), Y = hi - p.h * z * 0.43, tilt = -4 * p.kick * this.calm * sat((z / k - 1) * 5);
-    e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%) rotate(${tilt.toFixed(2)}deg) scale(${z.toFixed(3)})`; e.style.opacity = 1 - out * out; this.gainAt = { a: X - h - 6, b: X + h + 6, c: Y - p.h * z * 0.5 - h * 0.07 * p.kick - 8, d: Y + p.h * z * 0.5 }; if (this.youAt && this.youAt.c < this.gainAt.d && this.youAt.d > this.gainAt.c) { this.e.you.style.opacity = 0; this.youK = -1; }
+    const z = k * Math.min(Math.max(1, Math.min((g.w - left - 8) / (p.w * k), (hi - lo) / (p.h * k * 0.86))), 1 + p.kick * 0.35 * (this.calm ??= matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1)), h = (p.w * z) / 2 + 4, X = Math.max(Math.min(g.w * 0.5 + Math.min(g.w * 0.17, 250) + (this.tall ? 14 : 0), g.w - h - 10), left + h), Y = hi - p.h * z * 0.43, tilt = -4 * p.kick * this.calm * sat((z / k - 1) * 5);
+    e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%) rotate(${tilt.toFixed(2)}deg) scale(${z.toFixed(3)})`; e.style.opacity = 0.6 * (1 - out * out); this.gainAt = { a: X - h - 6, b: X + h + 6, c: Y - p.h * z * 0.5 - h * 0.07 * p.kick - 8, d: Y + p.h * z * 0.5 }; if (this.youAt && this.youAt.c < this.gainAt.d && this.youAt.d > this.gainAt.c) { this.e.you.style.opacity = 0; this.youK = -1; }
   }
   /** A change of energy and what caused it. One cause at a time: its changes add
    *  up, and stray ions never get credited to something bigger. */
