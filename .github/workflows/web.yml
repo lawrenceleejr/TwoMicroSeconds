@@ -64,6 +64,10 @@ jobs:
           git init -b gh-pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The site's own address (a CNAME file) is set in the repository's
+          # Pages settings and lives only on this branch, so carry it over.
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" gh-pages
+          git show FETCH_HEAD:CNAME > CNAME 2>/dev/null || rm -f CNAME
           git add -A
           git commit -m "Deploy web build ${GITHUB_SHA}"
           git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

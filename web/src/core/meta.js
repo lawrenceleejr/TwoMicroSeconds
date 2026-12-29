@@ -2,7 +2,7 @@
 import { S } from './atmos.js';
 import { reach } from './physics.js';
 import { rng } from './math.js';
-const KEY = 'two-microseconds-v2';
+const KEY = 'two-microseconds-v2'; // the game's first name: changing it would lose everyone's papers
 
 /** Get measured and somebody publishes. The deeper the instrument, the harder it
  *  was to reach, and the more it gets out of you. */
