@@ -155,15 +155,15 @@ test('a score is reproducible, ordered, reachable, and holds everything the list
   }
 });
 
-/** On an eighth, or part of a whole triplet that lands on a beat. */
-const inTime = (at, seed) => { for (let i = 0; i < at.length; i++) { if (i) assert.ok(at[i] > at[i - 1], `seed ${seed}: ${at}`); if (at[i] % 2 === 0) { const third = (at[i + 1] - at[i]) % 2 ? at[i + 1] - at[i] : 0; if (third) { assert.ok(Math.abs(at[i] % 4) === 0 && Math.abs(at[i + 2] - at[i] - 2 * third) < 1e-9, `seed ${seed}: half a triplet in ${at}`); const end = at[i] + 3 * third; assert.ok(Math.abs(end) < 1e-9, `seed ${seed}: ${at} doesn't end on the downbeat`); i += 2; } } else assert.fail(`seed ${seed}: ${at[i]} is on no beat`); } };
+/** On a sixteenth, or part of a whole triplet that lands on a beat. */
+const inTime = (at, seed) => { for (let i = 0; i < at.length; i++) { if (i) assert.ok(at[i] > at[i - 1], `seed ${seed}: ${at}`); if (Number.isInteger(at[i])) { const third = (at[i + 1] - at[i]) % 1 ? at[i + 1] - at[i] : 0; if (third) { assert.ok(Math.abs(at[i] % 4) === 0 && Math.abs(at[i + 2] - at[i] - 2 * third) < 1e-9, `seed ${seed}: half a triplet in ${at}`); const end = at[i] + 3 * third; assert.ok(Math.abs(end) < 1e-9, `seed ${seed}: ${at} doesn't end on the downbeat`); i += 2; } } else assert.fail(`seed ${seed}: ${at[i]} is on no beat`); } };
 
-test('every thud has a tune in dots leading up to it, in quarters, eighths and whole triplets', () => {
-  let trip = 0, all = 0; for (let seed = 1; seed < 40; seed++) {
+test('every thud has a tune in dots leading up to it, in quarters, eighths, sixteenths and whole triplets', () => {
+  let trip = 0, quick = 0, all = 0; for (let seed = 1; seed < 40; seed++) {
     const a = compose(seed), cues = a.filter((e) => e.cue); assert.ok(cues.length > 14, `seed ${seed}: ${cues.length}`); for (const e of a) if (e.k === 'ions') inTime(e.at, seed);
-    for (const c of cues) { const d = a.find((e) => e.k === 'ions' && e.ph === c.ph); assert.ok(d?.tune, c.k); assert.equal(d.tune.length, d.n); assert.ok(d.at.every((k) => k < 0)); assert.ok(Math.abs(d.x + d.dx - c.x) < 0.01, 'the dots lead to it'); all++; if (d.at.some((k) => k % 2)) trip++; }
+    for (const c of cues) { const d = a.find((e) => e.k === 'ions' && e.ph === c.ph); assert.ok(d?.tune, c.k); assert.equal(d.tune.length, d.n); assert.ok(d.at.every((k) => k < 0)); assert.ok(Math.abs(d.x + d.dx - c.x) < 0.01, 'the dots lead to it'); all++; if (d.at.some((k) => k % 1)) trip++; if (d.at.some((k) => Math.abs(k % 2) === 1)) quick++; }
   }
-  assert.ok(trip / all > 0.1 && trip / all < 0.5, `${trip} of ${all} have a triplet`);
+  assert.ok(trip / all > 0.1 && trip / all < 0.5, `${trip} of ${all} have a triplet`); assert.ok(quick / all > 0.2 && quick / all < 0.6, `${quick} of ${all} have sixteenths`);
 });
 
 test('whatever your speed, everything arrives on its beat and the big hits on the 1', () => {
