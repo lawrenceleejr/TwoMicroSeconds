@@ -40,7 +40,7 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
   hail, dense ore, oil, lead walls (find the gap), and rock itself.
 - **Two halves.** In the sky you race your clock, and energy helps by shrinking
   the sky. In rock your clock hardly moves and you run on energy instead. The
-  gold mark on the depth scale, *energy runs out*, shows where you'd stop.
+  gold mark on the depth scale, *you'd stop here*, shows where the rock takes the last of your energy.
 - **Zap is a lasso.** It catches the nearest thing ahead and pulls you to it.
 - **Keep touching the sky.** Each catch plays the next note and multiplies the
   push. Keep it up long enough and debris can't touch you.
@@ -88,8 +88,8 @@ end before the first detector. Origins open
 once they're done. Pausing shows your gamma factor.
 
 The first time you hit a satellite, a storm or an airplane, the run stops there
-and tells you what cosmic rays have to do with it. The first time you run out of
-energy in rock gets a page too.
+and tells you what cosmic rays have to do with it. The first time the ground
+stops you gets a page too.
 
 The numbers agree with each other. Earth's clock is distance over speed (334 µs
 for the 100 km), yours is that over gamma, gamma is your energy over your mass,

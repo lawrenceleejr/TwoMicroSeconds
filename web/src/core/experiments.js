@@ -48,8 +48,8 @@ export const ENCOUNTERS = {
   airplane: { name: 'flying', text: [
     'There’s less air above a plane to stop cosmic rays, so an hour up there gives you about as much of them as 100 hours at sea level.',
     'That’s why pilots and flight attendants count as radiation workers, and why airlines in Europe have to keep track of their dose.'] },
-  rock: { name: 'out of energy', text: [
-    ({ stop }) => `You still had time on your clock, but you ran out of energy ${stop ? `${Math.max(1, Math.round(depthM(stop)))} m down` : 'in the rock'}. Every metre takes about half a GeV, and more than that if you have a lot.`,
+  rock: { name: 'stopped', text: [
+    ({ stop }) => `The ground is so dense that it took the last of your energy${stop ? ` ${Math.max(1, Math.round(depthM(stop)))} m down` : ''}, and you came to rest there before you had time to decay. Every metre takes about half a GeV, and more than that if you have a lot.`,
     'To get deeper you need a more violent beginning, which is what a better origin gives you.'] },
 };
 

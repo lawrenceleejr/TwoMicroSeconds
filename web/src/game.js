@@ -102,7 +102,7 @@ export class Game {
   #pan(x) { return clamp((x - this.lead.pos.x) / 12, -0.8, 0.8); }
   /** Somebody measured you and wrote it up. Nobody publishes a race. */
   publish(k, label = k, n = PAPERS[k]) { if (this.duel) return 0; const q = this.tally.find((t) => t.k === k); if (q) { q.n += n; q.of++; } else this.tally.push({ k, label, n, of: 1 }); this.meta.earn(n); this.ui.papers(this.meta.d.papers, n); this.saw = !q && k !== 'multi' && k !== 'fusion' && k !== 'todo' && ways(this.tally) > 1 ? ways(this.tally) : 0; if (this.saw) { const w = this.saw; this.publish('multi', 'multimessenger'); this.saw = w; } return n; }
-  #chain(n) { const was = this.chain.phased; this.chain.add(n); if (!was && this.chain.phased) { this.ui.say('phased', 'debris can’t touch you', 'teal'); this.audio.play('launch'); this.dir.punch(30, 2); this.lead.pop(1); } }
+  #chain(n) { const was = this.chain.phased; this.chain.add(n); if (!was && this.chain.phased) { this.ui.say('debris can’t touch you', '', 'teal'); this.audio.play('launch'); this.dir.punch(30, 2); this.lead.pop(1); } }
   /** Every change of speed goes through these two, so the display never
    *  misses one. They return the change in energy. */
   #gain(px, why) { const a = this.fall.energy; this.fall.boost(px); const d = this.fall.energy - a; this.ui.sped(d, why); return d; }
