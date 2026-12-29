@@ -1,3 +1,4 @@
+import * as SEEN from '../src/world/lz230616.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Spring, damp, rng } from '../src/core/math.js';
@@ -112,6 +113,12 @@ test('every page has a drawing’s worth of words and no more, and never a strin
 test('where muons end up adds to all of them, and more energy never means less far', () => {
   let was = 0; for (const e of [1, 4, 20, 160, 700, 1800, 5000]) { const p = ends(e, 120), sum = p.reduce((a, b) => a + b, 0), mid = p.reduce((a, b, i) => a + b * i, 0); assert.ok(Math.abs(sum - 1) < 1e-9 && p.every((q) => q >= 0), `${e}: ${sum}`); assert.ok(mid >= was, `${e} GeV`); was = mid; }
   const p = ends(160, 240), at = p.indexOf(Math.max(...p)); assert.ok(Math.abs(at - railFrac(reach(160)) * 240) < 2, 'the ridge is the stopping point');
+});
+test('the flash is LZ’s own: every sensor, about as much light as they counted, where the paper puts it', () => {
+  const T = [], B = []; for (const [a, o] of [[SEEN.TOP, T], [SEEN.BOTTOM, B]]) for (let i = 0; i < a.length; i += 4) o.push(a.slice(i, i + 4));
+  assert.deepEqual([T.length, B.length], [253, 241]); assert.deepEqual([T, B].map((o) => o.filter((q) => q[2] < 0).length), [12, 7]);
+  const s1 = [...T, ...B].reduce((n, q) => n + Math.max(0, q[2] - 0.5), 0), s2 = [...T, ...B].reduce((n, q) => n + q[3], 0); assert.ok(Math.abs(s1 / 540 - 1) < 0.15 && Math.abs(s2 / 9268 - 1) < 0.15, `${s1} ${s2}`);
+  assert.ok(Math.abs(Math.hypot(...SEEN.AT) - 63) < 2); const hot = T.reduce((a, b) => (b[3] > a[3] ? b : a)); assert.ok(Math.hypot(hot[0] - SEEN.AT[0], hot[1] - SEEN.AT[1]) < 8);
 });
 test('starting from scratch erases progress and keeps preferences', () => {
   const box = {}, store = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }, m = new Meta(store); Object.assign(m.d, { papers: 9, owned: 3, met: { hawc: 1 }, facts: { born: 1 }, lives: [1], muted: true, music: 0.3 }); m.reset();

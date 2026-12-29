@@ -59,7 +59,8 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
   until something has measured you.
 - **LZ** was buried to keep muons out. Reaching it is the end of the game, which
   goes a very long way out and comes back to a question: the single flash of
-  16 June 2023 that nobody has explained
+  16 June 2023 that nobody has explained, with every light sensor as bright as LZ
+  recorded it (`web/src/world/lz230616.js`, read off LZ's own event display)
   ([LZ's paper](https://arxiv.org/abs/2609.02823)).
 - **R** starts again at once.
 
