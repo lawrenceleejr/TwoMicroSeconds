@@ -87,7 +87,7 @@ export class Post {
         #ifdef ROOM
         // When a run is over the room comes back: the edge draws in, and the dark
         // goes first, so what still glows is left hanging in the air.
-        float e=shell(), s=clamp(e+gr*.012,0.,1.)*mix(1.,mix(.14,.52,e*e)+.48*smoothstep(.12,.7,max(c.r,max(c.g,c.b))),leak); s=mix(s,1.,solid); gl_FragColor=vec4(c*s,s);
+        float e=shell(), s=clamp(e+gr*.012*step(.004,e),0.,1.)*mix(1.,mix(.14,.52,e*e)+.48*smoothstep(.12,.7,max(c.r,max(c.g,c.b))),leak); s=mix(s,1.,solid); gl_FragColor=vec4(c*s,s);
         #else
         gl_FragColor=vec4(c,1.);
         #endif
