@@ -40,6 +40,8 @@ export const times = (g) => `${g < 9.95 ? g.toFixed(1) : Math.round(g).toLocaleS
 export const micro = (us) => (us < 0.1 ? us.toFixed(3) : us < 10 ? us.toFixed(2) : Math.round(us).toString());
 /** One proper lifetime, drawn from Exp(mean 2.2 µs). */
 export const drawLifetime = (u) => clamp(-TAU_US * Math.log(1 - u), 0.02, 40);
+/** Gone in under half the average time. */
+export const unlucky = (us) => us < TAU_US / 2;
 export const survival = (us) => Math.exp(-us / TAU_US);
 
 export class Fall {
