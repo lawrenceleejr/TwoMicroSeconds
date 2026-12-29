@@ -25,6 +25,11 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 | start, skip | space or enter | tap | A |
 | again | R | button | B |
 
+**In a headset** (built for a Quest 3): open the page in the headset's browser and press *enter VR*. Lean or tip
+your head to steer, or use a thumbstick; the trigger or a pinch starts and skips; B or Y pauses. The seat never
+shakes, rolls or zooms, and the camera moves of the flat game become blinks. Explainers and the race stay on the
+flat page.
+
 - **You are the gold one with the ring.** Every cosmic ray makes many muons, and a better origin makes a few more. You
   fall with two to four others at first, each on its own clock. When you decay, you are the next one along.
   Pick up strays on the way down.

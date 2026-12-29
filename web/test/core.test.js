@@ -1,3 +1,4 @@
+import { lean, wrap } from '../src/render/vr.js';
 import * as SEEN from '../src/world/lz230616.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -245,4 +246,10 @@ test('packets survive being cut up and glued together', () => {
   const a = packet(0x30, new Array(300).fill(7)), b = packet(0xd0, []), all = new Uint8Array([...a, ...b, ...a]); let rest = new Uint8Array(0), out = [];
   for (let i = 0; i < all.length; i += 37) { const [p, r] = unpack(new Uint8Array([...rest, ...all.slice(i, i + 37)])); out.push(...p); rest = r; }
   assert.deepEqual(out.map(([h, p]) => [h, p.length]), [[0x30, 300], [0xd0, 0], [0x30, 300]]); assert.equal(rest.length, 0);
+});
+
+test('in a headset, holding still is holding straight, and a thumbstick beats a lean', () => {
+  assert.equal(lean(0.01, 0), 0); assert.ok(lean(0.1, 0) > 0.4 && lean(-0.1, 0) < -0.4 && lean(0, 0.3) > 0.4); assert.equal(lean(1, 1), 1);
+  assert.equal(lean(-1, 0, 1), 1); assert.ok(lean(0, 0, 0.1) === 0);
+  assert.deepEqual(wrap((t) => t.length, 'one two three four', 9), ['one two', 'three', 'four']);
 });

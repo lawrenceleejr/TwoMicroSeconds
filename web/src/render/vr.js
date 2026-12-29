@@ -14,6 +14,7 @@ import { clamp, damp, sat, smooth, DEG } from '../core/math.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0);
 const SCALE = 3; // units to a real metre: you are the size of a big melon, three metres off
+const FOLLOW = 0.86; // how much of your sideways move the seat makes with you
 const FAR = 10; // how far away the words are, in units
 const CREAM = '#efe7d6', LILAC = '#b3acd9', AMBER = '#ffb03a', YOU = '#ffc06a', TEAL = '#45dcbd', RED = '#ff6a5c', INK = '#171226';
 const SERIF = (px, w = 440) => `italic ${w} ${px}px Fraun, Georgia, serif`, MONO = (px) => `400 ${px}px Mono, monospace`;
@@ -34,7 +35,7 @@ class Card {
   }
   /** Hang it `az` degrees right and `el` up, facing the seat. */
   at(az, el, far = FAR) { const a = az * DEG, e = el * DEG; this.m.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).multiplyScalar(far); this.m.quaternion.setFromEuler(new THREE.Euler(e, -a, 0, 'YXZ')); this.m.scale.setScalar(2 * far * Math.tan(this.deg * DEG / 2)); return this; }
-  draw(key, f) { if (this.key === key) return this; this.key = key; const { x, c } = this; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.textBaseline = 'alphabetic'; x.shadowColor = 'rgba(18,10,34,.75)'; x.shadowBlur = 9; if (key) f(x, c.width, c.height); this.tex.needsUpdate = true; return this; }
+  draw(key, f) { if (this.key === key) return this; this.key = key; const { x, c } = this; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.textBaseline = 'alphabetic'; x.shadowColor = 'rgba(18,10,34,1)'; x.shadowBlur = 12; if (key) f(x, c.width, c.height); this.tex.needsUpdate = true; return this; }
   show(o) { this.o = o; this.m.material.opacity = o; this.m.visible = o > 0.01 && !!this.key; return this; }
   free() { this.m.removeFromParent(); this.m.geometry.dispose(); this.m.material.dispose(); this.tex.dispose(); }
 }
@@ -96,9 +97,9 @@ export class VR {
   /** Where you sit. Called by the game each frame, after its own camera. */
   seat(dt) {
     const g = this.game, c = g.cam, B = BIRTH, t = g.t; this.t += dt; const mode = g.state === 'birth' && t < B.TURN + 0.5 ? 'side' : g.cosmos.on ? 'space' : 'fall';
-    if (mode !== this.mode) { this.mode = mode; this.dark = 1; this.seatX = g.lead.pos.x * 0.75; } // a blink
+    if (mode !== this.mode) { this.mode = mode; this.dark = 1; this.seatX = g.lead.pos.x * FOLLOW; } // a blink
     const soon = mode === 'side' ? smooth(B.TURN + 0.1, B.TURN + 0.45, t) : g.state === 'discover' && !g.cosmos.on ? smooth(COSMOS.FROM - 0.6, COSMOS.FROM - 0.1, t) : 0; this.dark = Math.max(soon, damp(this.dark, 0, 5, dt)); if (this.dark < 0.01) this.dark = 0;
-    if (mode === 'fall') this.seatX = damp(this.seatX, (g.state === 'decay' || g.state === 'rest' || g.over && g.ended === 'decay' ? g.graveX.x : g.lead.pos.x) * 0.75, 3.2, dt); else this.seatX = 0;
+    if (mode === 'fall') this.seatX = damp(this.seatX, (g.state === 'decay' || g.state === 'rest' || g.over && g.ended === 'decay' ? g.graveX.x : g.lead.pos.x) * FOLLOW, 3.6, dt); else this.seatX = 0;
     if (mode === 'side') { const k = sat((t - B.HIT - 0.1) / 1), go = B.DRIFT * (k ** 3 - k ** 4 / 2 + Math.max(0, Math.min(t, B.TURN) - B.HIT - 1.1)); c.position.set(0, -50, g.shape.z0 + 8 - go); c.up.set(0, 0, 1); c.lookAt(0, 0, c.position.z); }
     else { c.position.set(this.seatX, 2.6, 9.6); c.up.set(0, 1, 0); c.quaternion.identity(); }
     if (c.fov !== 60 || c.aspect !== 1.4) { c.fov = 60; c.aspect = 1.4; c.updateProjectionMatrix(); } c.updateMatrixWorld(); this.rig.copy(c.matrixWorld);
@@ -128,7 +129,7 @@ export class VR {
     for (const f of [SERIF(40), MONO(40)]) document.fonts?.load?.(f)?.catch?.(() => {});
   }
   /** Something with a place in the world, always the same size to look at. */
-  #pin(c, p, text, color, o, dy = 0) { c.draw(`${text}|${color}`, (x, w) => put(x, text, w / 2, 50, MONO(38), color, 'center')); c.m.position.copy(p); const d = c.m.position.distanceTo(this.game.cam.position), s = Math.max(d, 1) * 2 * Math.tan(c.deg * DEG / 2); c.m.position.addScaledVector(this.game.cam.up, dy * s); c.m.quaternion.copy(this.game.cam.quaternion); c.m.scale.setScalar(s); c.show(o); }
+  #pin(c, p, text, color, o, dy = 0, side = false) { c.draw(`${text}|${color}|${side}`, (x, w) => put(x, text, w / 2 + (side ? 10 : 0), 50, MONO(38), color, side ? 'left' : 'center')); c.m.position.copy(p); const d = c.m.position.distanceTo(this.game.cam.position), s = Math.max(d, 1) * 2 * Math.tan(c.deg * DEG / 2); c.m.position.addScaledVector(this.game.cam.up, dy * s); c.m.quaternion.copy(this.game.cam.quaternion); c.m.scale.setScalar(s); c.show(o); }
 
   /** Everything the page would have said, a dozen times a second. */
   hudFrame(g, dt) {
@@ -142,12 +143,12 @@ export class VR {
       const n = ui.e.papers.hidden ? '' : ui.e.papers.textContent; this.count.draw(n, (x, w) => put(x, n, w - 4, 62, SERIF(54), AMBER, 'right'));
       this.#rail(g);
     }
-    const o = shown ? lit : 0; this.speed.show(o); this.clocks.show(on ? o : 0); this.count.show(on ? o : 0); this.rail.show(on ? o * 0.9 : 0); this.here.show(on ? o : 0); this.reach.show(on && this.deep ? o : 0);
-    this.#messages(g, dt, up, lit); this.#names(g, dt, lit); this.#panel(g, up, dt);
+    const held = g.paused, o = shown ? lit * (held ? 0.35 : 1) : 0; this.speed.show(o); this.clocks.show(on ? o : 0); this.count.show(on ? o : 0); this.rail.show(on ? o * 0.9 : 0); this.here.show(on ? o : 0); this.reach.show(on && this.deep ? o : 0);
+    this.#messages(g, dt, up || held, lit); this.#names(g, dt, lit); this.#panel(g, up, dt);
   }
   /** How far down you are, and how far you'd get. */
   #rail(g) {
-    const met = ui => ui.meta?.d.met ?? {}, M = met(this.ui), TOP = 40, LEN = 940, un = DETECTORS.map((d) => (M[d.kind] ? 1 : 0)).join(''), y = (s) => TOP + clamp(railFrac(s), 0, 1) * LEN; this.rail.draw(`r${un}`, (x) => { x.shadowBlur = 5; x.strokeStyle = LILAC; x.lineWidth = 2; x.beginPath(); x.moveTo(20, TOP); x.lineTo(20, TOP + LEN); x.stroke(); for (const [s, n] of MARKS) { const q = DETECTORS.find((d) => d.s === s && s > S.GROUND), t = q ? (M[q.kind] ? q.label : '?') : n; x.beginPath(); x.moveTo(20, y(s)); x.lineTo(34, y(s)); x.stroke(); put(x, t, 46, y(s) + 10, MONO(30), LILAC); } });
+    const met = ui => ui.meta?.d.met ?? {}, M = met(this.ui), TOP = 40, LEN = 940, un = DETECTORS.map((d) => (M[d.kind] ? 1 : 0)).join(''), y = (s) => TOP + clamp(railFrac(s), 0, 1) * LEN; this.rail.draw(`r${un}`, (x) => { x.strokeStyle = LILAC; x.lineWidth = 2; x.beginPath(); x.moveTo(20, TOP); x.lineTo(20, TOP + LEN); x.stroke(); for (const [s, n] of MARKS) { const q = DETECTORS.find((d) => d.s === s && s > S.GROUND), t = q ? (M[q.kind] ? q.label : '?') : n; x.beginPath(); x.moveTo(20, y(s)); x.lineTo(34, y(s)); x.stroke(); put(x, t, 46, y(s) + 10, MONO(30), LILAC); } });
     const s = g.viewS, far = g.fall.reach, h = s < S.GROUND ? `${altitudeKm(s) < 12 ? altitudeKm(s).toFixed(1) : Math.round(altitudeKm(s))} km` : `−${Math.round(depthM(s)).toLocaleString('en')} m`, half = 2 * Math.tan(this.rail.deg * DEG / 2) * FAR * 2, el = (q) => -14 + Math.atan2((0.5 - y(q) / 1024) * half, FAR) / DEG;
     this.here.draw(h, (x, w) => { x.beginPath(); x.moveTo(w - 4, 32); x.lineTo(w - 24, 22); x.lineTo(w - 24, 42); x.fillStyle = AMBER; x.fill(); put(x, h, w - 34, 44, MONO(34), AMBER, 'right'); }).at(-35.2, el(s));
     this.deep = far < S.LZ && railFrac(far) - railFrac(s) > 0.06; const t = `stopping point at ${gev(g.fall.energy)}`; if (this.deep) this.reach.draw(t, (x, w) => { put(x, t, w - 8, 42, MONO(28), YOU, 'right'); x.fillStyle = YOU; x.fillRect(w - 4, 24, 4, 20); }).at(-36.4, el(far));
@@ -158,14 +159,14 @@ export class VR {
     const s = L.length && !out(pick) && !up; this.say.show(damp(this.say.o, s ? (serif ? 1 : lit) : 0, s ? 12 : 8, dt)); const low = serif ? 2 : cls.includes('org') ? 1 : 0; if (pick && low !== this.low) { this.low = low; this.say.at(low === 2 ? -14 : 0, low ? -22 : 4); }
     const h = E.hint.textContent && g.playing ? 'lean to steer, or use a thumbstick' : '', f = h || E.fact.textContent; if (f) this.fact.draw(f, (x, w) => { x.font = MONO(34); wrap((s) => x.measureText(s).width, f, w - 60).forEach((l, i) => put(x, l, w / 2, 50 + i * 48, MONO(34), CREAM, 'center')); }); this.fact.show(damp(this.fact.o, f && !up && !out(E.fact) && (h || !s || !L[1]) ? lit : 0, 9, dt));
     const p = this.ui.pop; if (p) { p.age += dt; p.kick *= Math.exp(-dt * 13); if (p.age > 0.7 || !g.playing) this.ui.pop = null; else if (p.d >= 0.1) { const t = `+${p.d < 1 ? `${p.d.toFixed(1)} GeV` : gev(p.d)}`, [n, unit] = t.split(' '); this.pop.draw(t, (x, w) => { x.font = SERIF(150, 500); const a = x.measureText(n).width; x.font = SERIF(70, 440); const b = x.measureText(unit).width, l = (w - a - b - 14) / 2; put(x, n, l, 150, SERIF(150, 500), TEAL); put(x, unit, l + a + 14, 150, SERIF(70, 440), TEAL); }); this.pop.at(0, 7); this.pop.m.scale.multiplyScalar(1 + p.kick * 0.25); } }
-    const q = this.ui.pop; this.pop.show(q && q.d >= 0.1 && !s ? 0.62 * (1 - sat((q.age - 0.5) / 0.2) ** 2) * lit : 0);
+    const q = this.ui.pop; this.pop.show(q && q.d >= 0.1 && !s && !up ? 0.62 * (1 - sat((q.age - 0.5) / 0.2) ** 2) * lit : 0);
   }
   /** Names beside things, and words where something just happened. */
   #names(g, dt, lit) {
     const P = this.pins, ui = this.ui; let n = 0; const p = V(); ui.wordsL = ui.wordsL.filter((w) => { w.t += dt; if (w.t > 1.15) w.e.remove(); return w.t <= 1.15; });
     if (g.playing && g.youT > 0) this.#pin(P[n++], p.copy(g.lead.pos), 'you', YOU, sat(g.youT * 2.5) * lit, 0.11);
     for (const w of ui.wordsL.slice(-4)) { const k = w.t / 1.15; w.s = Math.max(w.s, g.viewS + 13); this.#pin(P[n++], p.set(w.x, w.y + k * 1.6, (g.viewS - w.s) * g.thin.x), w.e.textContent, w.e.className.includes('gold') ? AMBER : CREAM, sat((1 - k) * 3) * lit, 0.05); }
-    const T = g.state === 'birth' ? g.shape.tags : g.cosmos.on ? g.cosmos.tags : []; for (const t of T) { if (!t.on || n >= P.length) continue; p.copy(t.p); if (!t.cls && !t.w) p.applyMatrix4(g.shape.group.matrixWorld); this.#pin(P[n++], p, t.text, t.cls ? YOU : CREAM, lit); }
+    const T = g.state === 'birth' ? g.shape.tags : g.cosmos.on ? g.cosmos.tags : []; for (const t of T) { if (!t.on || n >= P.length) continue; p.copy(t.p); if (!t.cls && !t.w) p.applyMatrix4(g.shape.group.matrixWorld); this.#pin(P[n++], p, t.text, t.cls ? YOU : CREAM, lit, 0, true); }
     for (; n < P.length; n++) P[n].show(0);
   }
   /** Before and after: what to do, and how it went. */
