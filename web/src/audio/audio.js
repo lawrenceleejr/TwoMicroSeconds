@@ -78,6 +78,8 @@ export class Audio {
     this.lift = lift; this.sec = (this.sec + 1) % SONG.length; this.ch = SONG[this.sec][1][0]; this.i = 0; const c = this.ctx; if (!c) return; const now = c.currentTime + 0.004; if (this.next < now + 0.06) this.next = Math.max(this.next, now - 0.03);
     this.#tune(); const top = (this.mel = this.#land(this.mel)); this.key('piano', top, now, { v: 0.6, bus: this.wet }); this.key('glass', top + 12, now + 0.02, { v: 0.26, bus: this.wet }); const ch = this.ch, k = 0.3 + 0.03 * Math.min(lift, 8); this.key('piano', ch[0], now, { v: k + 0.12, bus: this.b.keys }); ch.slice(1).forEach((m, j) => this.key('piano', m, now + 0.006 * j, { v: k, bus: this.b.keys, pan: (j - 1.5) * 0.25 })); this.tape?.cut(now); this.schedule(c.currentTime + 0.02);
   }
+  /** A thud that isn't on the 1: the same weight on the chord we're in. */
+  stab() { const c = this.ctx; if (!c) return; const now = c.currentTime + 0.004, p = this.phase(), ch = p === null ? this.ch : SONG[this.sec][1][Math.floor(p / 16) & 3] ?? this.ch; this.key('piano', ch[0], now, { v: 0.4, bus: this.b.keys }); ch.slice(1).forEach((m, j) => this.key('piano', m, now + 0.006 * j, { v: 0.32, bus: this.b.keys, pan: (j - 1.5) * 0.25 })); this.key('glass', ch[4] + 12, now, { v: 0.2, bus: this.wet }); }
   resume() { this.asleep = false; const c = this.ctx ?? this.early; if (c && c.state !== 'running') c.resume?.()?.catch?.(() => {}); }
   suspend() { this.asleep = true; (this.ctx ?? this.early)?.suspend?.()?.catch?.(() => {}); }
   /** Turn a knob only if it has somewhere new to go: a moving knob makes its

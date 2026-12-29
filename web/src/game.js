@@ -10,6 +10,7 @@ import { Bolts } from './actors/bolt.js';
 import { BIRTH, Shower } from './actors/shower.js';
 import { COSMOS, Cosmos } from './world/cosmos.js';
 import { World } from './world/world.js';
+import { BAR } from './world/plan.js';
 import { Chain, Clock, Fall, gammaOf, LEARNING, shareOf, siblings, SHOWER_MAX, unlucky } from './core/physics.js';
 import { DETECTORS, LAYERS, S, X_LIMIT, depthM, layerAt, underground, altitudeKm, AMBER, CORAL, CREAM, TEAL } from './core/atmos.js';
 import { PAPERS, papers, TIERS, Tasks, ways, wishes } from './core/meta.js';
@@ -110,7 +111,7 @@ export class Game {
   #lose(px, why) { const a = this.fall.energy; this.fall.slow(px); const d = this.fall.energy - a; if (px > 12) this.thin.kick(Math.min(px, 90) * 0.06 * (this.dir.calm ? 0.35 : 1)); this.ui.sped(d, why, true); return d; }
   reward(px, name, t, { glitch = 0, hit = 0, chain = 1 } = {}) {
     this.#touched(name);
-    const d = this.#gain(px * this.chain.mult, name); this.lessons.cue(ABOUT[name] ?? 'gain'); this.#chain(chain); this.#rush(t.x, t.y, t.s); if (!hit) this.audio.play('note', { pan: this.#pan(t.x) }); else { this.audio.play('thump'); this.lift++; this.audio.advance(this.lift); } this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(-14 - px * 0.3, 3 + hit * 8, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
+    const d = this.#gain(px * this.chain.mult, name); this.lessons.cue(ABOUT[name] ?? 'gain'); this.#chain(chain); this.#rush(t.x, t.y, t.s); if (!hit) this.audio.play('note', { pan: this.#pan(t.x) }); else { this.audio.play('thump'); this.lift++; const q = ((this.pulse % BAR) + BAR) % BAR; if (q < 3 || q > BAR - 2.5) { this.owe = false; this.audio.advance(this.lift); } else { this.owe = true; this.audio.stab(); } } /* off the 1, the piece moves on at the next one */ this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(-14 - px * 0.3, 3 + hit * 8, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
     this.lead.pop(0.5 + hit); this.lead.mood = 'joy'; this.joy = 0.7; this.glitch = Math.max(this.glitch, glitch); if (glitch) this.audio.play('glitch'); this.ui.word(name, t.x, t.y + 2.2, t.s, 'teal', d); this.heat = 1;
   }
   /** What the numbers are right now, for sentences that quote them. */
@@ -167,7 +168,7 @@ export class Game {
 
   // ------------------------------------------------------------ the fall ----
   #fall(dt, raw) {
-    const f = this.fall, L = this.lead, s0 = f.s, steer = this.input.read(), lab = f.step(dt); this.dragIn -= dt; this.viewS = f.s; const d = f.s - s0;
+    const f = this.fall, L = this.lead, s0 = f.s, steer = this.input.read(); f.flow = damp(f.flow, this.world.plan?.flow(this) ?? 1, 6, dt); const lab = f.step(dt); this.dragIn -= dt; this.viewS = f.s; const d = f.s - s0;
     // Lateral: quick to answer, a little heavy to stop.
     const top = 25 + 7 * this.speedF; this.vx = damp(this.vx, steer * top, Math.abs(steer) > 0.05 ? 9 : 6.5, dt); this.x += this.vx * dt;
     if (this.pull) { this.x = damp(this.x, this.pull.x, this.pull.k * (1 - 0.6 * Math.abs(steer)), dt); this.pull = null; }
@@ -270,8 +271,9 @@ export class Game {
   // ------------------------------------------------------------ one frame ----
   /** Advance by `raw` seconds. No wall clock in here, so tests can drive it. */
   update(raw) {
-    this.time += raw; const st = this.state; this.pulse = (this.pulse || 0) + raw / STEP; const ph = this.audio.phase(); // one beat, kept by the game and pulled gently onto the band
-    if (ph !== null) { const e = ((((ph - this.pulse + 2) % 4) + 4) % 4) - 2; this.pulse += clamp(e * 0.12, -0.02, 0.02); } this.speedF = clamp(inv(48, 340, this.fall.rate), 0, 1) * (st === 'title' ? 0 : 1); let k = 1; if (this.slow) { this.slow.t -= raw; k = this.slow.k; if (this.slow.t <= 0) { const q = this.slow; this.slow = null; q.then?.(); k = this.slow ? this.slow.k : 1; } }
+    this.time += raw; const st = this.state; const was = this.pulse || 0; this.pulse = was + raw / STEP; const ph = this.audio.phase(); // one beat, kept by the game and pulled gently onto the band
+    if (ph !== null) { const e = ((((ph - this.pulse + BAR / 2) % BAR) + BAR) % BAR) - BAR / 2; if (Math.abs(e) > 1.5) { this.pulse += e; this.world.plan?.reset(); } else this.pulse += clamp(e * 0.12, -0.02, 0.02); }
+    if (this.owe && Math.floor(this.pulse / BAR) > Math.floor(was / BAR) && !this.world.due(this)) { this.owe = false; if (st === 'fall') this.audio.advance(this.lift); } this.speedF = clamp(inv(48, 340, this.fall.rate), 0, 1) * (st === 'title' ? 0 : 1); let k = 1; if (this.slow) { this.slow.t -= raw; k = this.slow.k; if (this.slow.t <= 0) { const q = this.slow; this.slow = null; q.then?.(); k = this.slow ? this.slow.k : 1; } }
     if (st === 'decay') k = lerp(0.3, 0.75, sat(this.t / 2)); this.hitstop -= raw; const ts = this.scale.step(raw, k) * (this.hitstop > 0 ? 0.05 : 1), dt = raw * clamp(ts, 0.01, 1); this.dt = dt; U.uTime.value = this.time;
     if (st === 'title') { this.viewS += this.fall.rate * dt * 0.25; if (this.viewS > 60) this.viewS = -60; } else if (st === 'birth') this.#birth(raw); else if (st === 'fall') this.#fall(dt, raw); else if (st === 'rest') { this.t += raw; this.after = damp(this.after, 0, 5, raw); this.viewS += this.after * raw; this.graveX.z = 0; } else if (st === 'decay' || (st === 'receipt' && this.ended === 'decay')) this.#decayed(dt); else if (this.met) this.#counting(dt, raw); else if (st === 'discover') this.#epilogue(raw);
     FACE_UP.copy(this.dir.out.up); this.#actors(dt, raw); this.#parking(raw); if (this.state !== 'discover' || this.t < 5.2) this.world.update(dt, this); else { this.world.live.forEach((t) => t.root.position.setZ(t.z(this))); this.world.land.update(raw, this); this.world.rocks.update(this.viewS); this.world.dets.forEach((d) => d.update(raw, this)); }

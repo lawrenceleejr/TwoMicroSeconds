@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { Spring, damp, rng } from '../src/core/math.js';
 import { Chain, Clock, Fall, MUON_GEV, TAU_US, beta, betaDigits, drawLifetime, energyFor, energyLeft, ends, gammaOf, percent, reach, siblings, SHOWER_MAX, survival, KM_PER_US, LEARNING } from '../src/core/physics.js';
 import { compose } from '../src/world/score.js';
-import { SONG, degree } from '../src/audio/song.js';
+import { Plan, WALLS } from '../src/world/plan.js';
+import { SONG, STEP, degree } from '../src/audio/song.js';
 import { ABOUT, CORE, FACTS, Lessons, tell } from '../src/core/facts.js';
 import { Meta, TIERS, Tasks, TASKS, ways, wishes } from '../src/core/meta.js';
 import { packet, unpack } from '../src/net.js';
@@ -154,11 +155,30 @@ test('a score is reproducible, ordered, reachable, and holds everything the list
   }
 });
 
-test('every thud has a tune in dots leading up to it, on the beat', () => {
-  for (let seed = 1; seed < 40; seed++) {
-    const a = compose(seed), cues = a.filter((e) => e.cue); assert.ok(cues.length > 16);
-    for (const c of cues) { const d = a.find((e) => e.k === 'ions' && e.ph === c.ph); assert.ok(d?.tune, c.k); assert.equal(d.tune.length, d.n); assert.ok(d.at.every((k, i) => Number.isInteger(k) && k < 0 && (!i || k > d.at[i - 1])), 'sixteenths before the downbeat'); assert.ok(Math.abs(d.x + d.dx - c.x) < 0.01, 'the dots lead to it'); }
+/** On an eighth, or part of a whole triplet that lands on a beat. */
+const inTime = (at, seed) => { for (let i = 0; i < at.length; i++) { if (i) assert.ok(at[i] > at[i - 1], `seed ${seed}: ${at}`); if (at[i] % 2 === 0) { const third = (at[i + 1] - at[i]) % 2 ? at[i + 1] - at[i] : 0; if (third) { assert.ok(Math.abs(at[i] % 4) === 0 && Math.abs(at[i + 2] - at[i] - 2 * third) < 1e-9, `seed ${seed}: half a triplet in ${at}`); const end = at[i] + 3 * third; assert.ok(Math.abs(end) < 1e-9, `seed ${seed}: ${at} doesn't end on the downbeat`); i += 2; } } else assert.fail(`seed ${seed}: ${at[i]} is on no beat`); } };
+
+test('every thud has a tune in dots leading up to it, in quarters, eighths and whole triplets', () => {
+  let trip = 0, all = 0; for (let seed = 1; seed < 40; seed++) {
+    const a = compose(seed), cues = a.filter((e) => e.cue); assert.ok(cues.length > 14, `seed ${seed}: ${cues.length}`); for (const e of a) if (e.k === 'ions') inTime(e.at, seed);
+    for (const c of cues) { const d = a.find((e) => e.k === 'ions' && e.ph === c.ph); assert.ok(d?.tune, c.k); assert.equal(d.tune.length, d.n); assert.ok(d.at.every((k) => k < 0)); assert.ok(Math.abs(d.x + d.dx - c.x) < 0.01, 'the dots lead to it'); all++; if (d.at.some((k) => k % 2)) trip++; }
   }
+  assert.ok(trip / all > 0.1 && trip / all < 0.5, `${trip} of ${all} have a triplet`);
+});
+
+test('whatever your speed, everything arrives on its beat and the big hits on the 1', () => {
+  let pairs = 0, big = 0, fell = 0, all = 0; const walls = [];
+  for (const tier of [0, 3, 6]) for (let seed = 1; seed < 13; seed++) {
+    const f = mk(tier), g = { fall: f, s: 0, pulse: 0.3, playing: true, slow: null }, list = compose(seed, Math.min(Math.max(Math.sqrt(f.rate / 61), 1), 1.9)), plan = new Plan(list), seen = new Set(), hits = [], r = rng(seed), dt = 1 / 60; let stop = 0; f.immortal = true; f.energy0 = 1e5;
+    while (f.s < S.LZ) {
+      const d = (stop -= dt) > 0 ? dt * 0.05 : dt, was = f.s; f.flow += (plan.flow(g) - f.flow) * (1 - Math.exp(-6 * d)); f.step(d); g.s = f.s; g.pulse += dt / STEP; plan.update(d, g);
+      for (const [w, by] of WALLS) if (was < w - by && f.s >= w - by) walls.push(Math.abs(((g.pulse + 8) % 16) - 8));
+      for (const e of list) if (e.ph && e.ph.beat !== null && plan.at(e) - 700 < g.s) e.ph.up = true;
+      for (const p of plan.all) if (p.past && !p.fix && !seen.has(p)) { seen.add(p); assert.ok(Math.abs(g.pulse - p.beat) < 0.5, `tier ${tier} seed ${seed}: ${p.k} is ${(g.pulse - p.beat).toFixed(2)} sixteenths out`); assert.equal(p.beat % (p.k === 'sibling' ? 2 : 4), 0); if (p.big) { hits.push(p.beat); if (r() < 0.8) { f.boost(75); stop = 0.05; } else f.slow(50); } }
+    }
+    hits.forEach((b, i) => { big++; if (b % 16) { assert.equal(b % 16, 12); assert.equal(hits[i + 1], b + 4, 'a hit on the 4 goes straight into the 1'); pairs++; } }); all += plan.all.length; fell += plan.dropped;
+  }
+  assert.ok(pairs > 5 && pairs < big / 3, `${pairs} pairs in ${big}`); assert.ok(fell / all < 0.25, `${fell} of ${all} left out`); assert.ok(walls.filter((w) => w < 0.6).length / walls.length > 0.9, `the ground and the detectors: ${walls.map((w) => w.toFixed(1))}`);
 });
 
 test('the piece hangs together: chords, scales and tunes agree', () => {
@@ -187,7 +207,7 @@ test('hazards come in every layer, and the ions always show a safe way past', ()
   for (let seed = 1; seed < 80; seed++) {
     const a = compose(seed, 1 + (seed % 10) / 11), haz = a.filter((e) => bad[e.k] || e.k === 'meteor' || e.k === 'lead');
     for (const [lo, hi] of [[0, S.MESO], [S.MESO, S.STRATO], [S.STRATO, S.TROPO], [S.TROPO, S.GROUND], [S.DEEP, S.LZ]]) assert.ok(haz.some((e) => e.s >= lo && e.s < hi), `seed ${seed}: nothing in the way at ${lo}`);
-    for (const e of a.filter((q) => q.k === 'ions')) for (let i = 0; i < e.n; i++) { const t = i / Math.max(1, e.n - 1), s = e.s + (e.at[i] - e.at[0]) * e.gap, x = e.x + e.dx * t + Math.sin(t * Math.PI) * (e.curve || 0); for (const h of haz) if (bad[h.k] && s > h.s - 1 && s < h.s + (h.len || 1)) assert.ok(Math.abs(x - h.x) > bad[h.k] + 0.55, `seed ${seed}: ions lead into ${h.k}`); }
+    for (const e of a.filter((q) => q.k === 'ions')) for (let i = 0; i < e.n; i++) { const t = (e.at[i] - e.at[0]) / Math.max(1, e.at.at(-1) - e.at[0]), s = e.s + (e.at[i] - e.at[0]) * e.gap, x = e.x + e.dx * t + Math.sin(t * Math.PI) * (e.curve || 0); for (const h of haz) if (bad[h.k] && s > h.s - 1 && s < h.s + (h.len || 1)) assert.ok(Math.abs(x - h.x) > bad[h.k] + 0.55, `seed ${seed}: ions lead into ${h.k}`); }
   }
 });
 

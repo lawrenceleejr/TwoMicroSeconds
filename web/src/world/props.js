@@ -7,6 +7,7 @@ import { U, ink, light, lin } from '../render/glsl.js';
 import { SHAPE } from '../actors/particles.js';
 import { Muon } from '../actors/muon.js';
 import { Spring, TAU, clamp, damp, lerp, sat, smooth } from '../core/math.js';
+import { STEP } from '../audio/song.js';
 import { AMBER, CORAL, CREAM, INK, LILAC, PAPER, RAIN, S, TEAL, VIOLET } from '../core/atmos.js';
 
 const CONFETTI = [CREAM, TEAL, AMBER, VIOLET, CREAM];
@@ -78,12 +79,13 @@ class Machine extends Thing {
 export class Ions extends Thing {
   make() {
     const { n = 8, dx = 0, gap = 13, curve = 0 } = this.spec; this.n = n; const at = (this.at = this.spec.at ?? Array.from({ length: n }, (_, i) => i)); this.len = (at[n - 1] - at[0]) * gap; this.live = n; this.pts = []; this.next = 0;
-    for (let i = 0; i < n; i++) { const t = i / Math.max(1, n - 1); this.pts.push({ s: (at[i] - at[0]) * gap, x: dx * t + Math.sin(t * Math.PI) * curve, got: 0 }); }
+    for (let i = 0; i < n; i++) { const t = (at[i] - at[0]) / Math.max(1, at[n - 1] - at[0]); this.pts.push({ s: (at[i] - at[0]) * gap, x: dx * t + Math.sin(t * Math.PI) * curve, got: 0 }); }
     this.m = once('ionM', () => light({ uniforms: { c: { value: lin(TEAL) } }, fdecl: 'uniform vec3 c;', fragment: 'float r=length(vUv-.5)*2.; float q=exp(-r*r*16.); a=q*2.2+pow(max(0.,1.-r),3.)*.9+smoothstep(.07,.0,abs(r-.52))*.5; col=mix(c,vec3(1.,.98,.9),q);' }));
     this.im = many(once('ionG', () => new THREE.PlaneGeometry(2.1, 2.1)), this.m, this.pts.map((p) => ({ p: [p.x, 0, -p.s] }))); this.root.add(this.im); this.o = new THREE.Object3D();
   }
   follow(ph) {
-    if (ph.done) return; const o = this.at[0], g = ph.gap; this.s = ph.s + ph.off + o * g; this.live = this.n; this.pts.forEach((p, i) => { p.s = (this.at[i] - o) * g; if (i >= this.next) p.cut = this.at[i] * g + ph.s < ph.lo - 14; if (p.cut) this.live--; }); this.len = this.pts[this.n - 1].s;
+    if (ph.done) return; const o = this.at[0], g = ph.gap; this.s = ph.s + ph.off + o * g; this.live = this.n; let on = false; // the run-up starts clear of whatever came before, and never halfway through a triplet
+    this.pts.forEach((p, i) => { const a = this.at[i]; on ||= ph.beat + a > ph.from + 1.9 && a % 2 === 0; p.s = (a - o) * g; if (i >= this.next) p.cut = !on; if (p.cut) this.live--; }); this.len = this.pts[this.n - 1].s;
   }
   idle(dt, g) {
     for (let i = this.next; i < this.n; i++) {
@@ -253,9 +255,10 @@ export class Jet extends Thing { // real: a gigantic jet, blue lightning that cl
 }
 
 export class ShootingStar extends Thing {
-  make(g) { this.r = 0; this.dir = this.spec.side; this.tx = this.spec.x; this.u = 0; this.done = false; this.flat = false; this.x0 = this.tx - this.dir * 78; g.sfx('star'); }
+  make(g) { this.r = 0; this.dir = this.spec.side; this.tx = this.spec.x; this.u = 0; this.done = false; this.flat = false; this.x0 = this.tx - this.dir * 78; const b = this.spec.ph?.beat; this.dur = b == null ? 1.5 : ((b - g.pulse) * STEP) / 0.52; g.sfx('star'); }
+  follow() {}
   update(dt, g) {
-    this.t += dt; this.u += dt / 1.5; const k = this.u; const px = this.x, py = this.y;
+    this.t += dt; this.u += dt / this.dur; const k = this.u; const px = this.x, py = this.y;
     this.x = lerp(this.x0, this.tx + this.dir * 70, k); this.y = lerp(34, -26, k); const z = lerp(-120, 30, k); this.s = g.s - z; this.end = k > 1.15;
     for (let i = 0; i < 5; i++) { const f = Math.random() * dt; g.fx.emit({ x: this.x - ((this.x - px) / dt) * f, y: this.y - ((this.y - py) / dt) * f, s: this.s, vx: (this.x - px) / dt * 0.12, vy: (this.y - py) / dt * 0.12, vs: g.fall.rate * 0.97, color: i % 2 ? '#fff4d6' : '#9fe8ff', size: i ? 0.5 : 1.7, life: i ? 0.55 : 0.08, glow: i ? 1.4 : 5, drag: 1.2 }); }
     if (!this.done && g.playing && k > 0.52) { this.done = true; if (Math.abs(this.x - g.lead.pos.x) < 9) { g.photo('shooting star'); g.reward(40, 'shooting star', this, {}); } }
@@ -264,13 +267,14 @@ export class ShootingStar extends Thing {
 
 export class Meteor extends Thing {
   static push = -1;
+  follow() {}
   make(g) {
-    this.r = 1.7; this.u = 0; this.flat = false; this.tx = this.spec.x; this.side = this.spec.side; this.dur = 1.75;
+    this.r = 1.7; this.u = 0; this.flat = false; this.tx = this.spec.x; this.side = this.spec.side; this.dur = 1.75; this.beat = this.spec.ph?.beat ?? null;
     this.b = new THREE.Mesh(once('metG', () => lump(1.35, 2, 0.35, 4, true)), once('metM', () => ink({ color: '#4a3040', flat: true, fragment: 'emit=mix(vec3(1.6,.32,.08),vec3(2.4,1.2,.4),sat(dot(n,normalize(vec3(.2,-.6,.7)))))*(.25+pow(1.-sat(dot(n,v)),2.));' }))); this.root.add(this.b);
     this.mark = new THREE.Mesh(once('markG', () => new THREE.PlaneGeometry(1, 1)), this.mat(light({ uniforms: { k: { value: 0 } }, fdecl: 'uniform float k;', fragment: 'float r=length(vUv-.5)*2.; col=vec3(1.,.22,.12); a=(smoothstep(.06,.0,abs(r-.9))+smoothstep(.05,.0,abs(r-(1.-k)*.9))*.8)*smoothstep(0.,.2,k)*1.3;' }))); this.mark.scale.setScalar(4.4); g.world.root.add(this.mark); this.graze = false;
   }
   update(dt, g) {
-    this.t += dt; const p = this.u; this.u += dt / this.dur; const k = this.u, z = lerp(-210, 0, k);
+    this.t += dt; const p = this.u, left = this.beat === null ? 0 : (this.beat - g.pulse) * STEP; this.u += left > 0.03 && !g.slow ? (dt * (1 - p)) / left : dt / this.dur; if (p < 1 && left > dt) this.u = Math.min(this.u, 0.999); const k = this.u, z = lerp(-210, 0, k);
     this.x = this.tx + this.side * (1 - k) * 46; this.y = (1 - k) * 40; this.s = g.s - z; this.root.position.set(this.x, this.y, z); this.b.rotation.x += dt * 5; this.b.rotation.y += dt * 3;
     this.mark.position.set(this.tx, 0, -1.5); this.mark.material.uniforms.k.value = sat(k); this.mark.visible = k < 1; this.sign(g, this.x, this.y, z);
     g.fx.emit({ x: this.x + (Math.random() - 0.5), y: this.y + (Math.random() - 0.5), s: this.s, vs: g.fall.rate * 0.92 - 20, vy: 5, vx: this.side * 6, color: Math.random() < 0.5 ? CORAL : AMBER, size: 1.3, grow: -1.6, life: 0.6, glow: 1.6 });

@@ -56,7 +56,8 @@ export const survival = (us) => Math.exp(-us / TAU_US);
 
 export class Fall {
   constructor({ tier = 0, bonus = 0, energy = 4, push = 1, start = 0, u = Math.random(), immortal = false } = {}) {
-    this.bonus = bonus; this.push = push; this.energy0 = energy; this.share = 1;
+    this.bonus = bonus; this.push = push; this.flow = 1; // how the film is nudged to stay with the music. Energy never sees it
+     this.energy0 = energy; this.share = 1;
     this.base = fallRate(birthSpeed(tier), bonus);
     this.speed = this.birth = birthSpeed(tier) + start;
     this.life = drawLifetime(u);
@@ -79,7 +80,7 @@ export class Fall {
   step(dt) {
     if (!this.alive) return 0;
     const r = fallRate(this.speed, this.bonus), deep = this.s > S.GROUND, was = pathKm(this.s), g = this.gamma;
-    this.rate = lerp(r, Math.min(r, 130 + 0.3 * r), sat((this.s - S.GROUND) / 400)) * (deep ? clamp((this.reach - this.s) / 60, 0.16, 1) : 1);
+    this.rate = lerp(r, Math.min(r, 130 + 0.3 * r), sat((this.s - S.GROUND) / 400)) * (deep ? clamp((this.reach - this.s) / 60, 0.16, 1) : 1) * this.flow;
     this.s += this.rate * dt; this.time += dt; this.peak = Math.max(this.peak, g);
     const lab = (pathKm(this.s) - was) / KM_PER_US / Math.max(beta(g), 0.3);
     this.lab += lab; this.age += lab / g;
