@@ -42,7 +42,7 @@ export class VR {
     if (this.live || this.asking) return false; this.asking = true; this.kind = mode.toUpperCase(); let s = null;
     try {
       s = await navigator.xr.requestSession(`immersive-${mode}`, { optionalFeatures: ['local-floor', 'hand-tracking'] }); const gl = this.renderer.getContext(); if (!gl.getContextAttributes()?.xrCompatible) await gl.makeXRCompatible?.();
-      const layer = this.layer = new XRWebGLLayer(s, gl, { antialias: false, depth: false, stencil: false }); if ('fixedFoveation' in layer) layer.fixedFoveation = 0.5; // the plain settings, which are known to have drawn on a Quest 3
+      const layer = this.layer = this.#layer(s, gl, true);
       s.updateRenderState({ baseLayer: layer, depthNear: 0.2, depthFar: 6000 }); this.ref = await s.requestReferenceSpace('local'); this.s = s; this.#open(); this.ref.addEventListener?.('reset', () => { this.zero = null; });
       s.addEventListener('end', () => this.#close()); s.addEventListener('selectstart', (e) => { this.point.use(e.inputSource); this.held = this.last; this.swallow = false; }); s.addEventListener('selectend', () => { this.held = null; if (this.slid) { this.slid = false; this.on.save(); } }); s.addEventListener('select', () => this.#press()); s.addEventListener('visibilitychange', () => { if (s.visibilityState === 'hidden' || s.visibilityState === 'visible-blurred') this.on.pause(true); });
       // Ask for frames first. The headset only confirms a new rate once they
@@ -58,8 +58,8 @@ export class VR {
 
   #open() {
     const g = this.game, r = this.renderer, L = this.layer; this.live = true; this.last = 0; this.drawn = 0; this.why = null; this.fault = ''; this.trace = true; this.zero = null; this.rate = new Pace(); this.dark = 1; this.mode = null; this.seatX = 0; this.pressed = {}; this.held = null; this.slid = this.swallow = false; this.dim = 0; this.leak = 0; this.solid = this.#solid(); this.menu = new Menu((page) => this.#choices(page), () => this.#buzz(0.12, 12)); this.t = 0; this.idleT = 0;
-    this.rt = new THREE.WebGLRenderTarget(L.framebufferWidth || r.domElement.width, L.framebufferHeight || r.domElement.height, { depthBuffer: false }); r.setRenderTargetFramebuffer(this.rt, L.framebuffer ?? null); this.rt.scissorTest = true;
-    this.post = new Post(r, { samples: 2, depth: false, room: this.kind === 'AR' }); this.eye = new THREE.PerspectiveCamera(); this.eye.matrixAutoUpdate = this.eye.matrixWorldAutoUpdate = false; this.rig = new THREE.Matrix4(); this.head = new THREE.Matrix4();
+    this.#aim(L); this.tries = 0; this.next = null; this.footT = -1e9; this.ms = 14;
+    this.post = new Post(r, { samples: 4, depth: false, room: this.kind === 'AR' }); this.eye = new THREE.PerspectiveCamera(); this.eye.matrixAutoUpdate = this.eye.matrixWorldAutoUpdate = false; this.rig = new THREE.Matrix4(); this.head = new THREE.Matrix4();
     // The sky is the dearest thing here and the softest, so it is drawn smaller.
     this.skyRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); this.skyScene = new THREE.Scene(); this.skyScene.add(g.sky.mesh);
     this.back = new THREE.Mesh(TRI, new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: this.skyRT.texture } }, vertexShader: 'varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,1.,1.); }', fragmentShader: 'varying vec2 v; uniform sampler2D t; void main(){ gl_FragColor=vec4(texture2D(t,v).rgb,1.); }' })); this.back.frustumCulled = false; this.back.renderOrder = -100; g.scene.add(this.back);
@@ -79,8 +79,9 @@ export class VR {
     if (page === 'origins') return { title: 'origins', sub: `${papers(d.papers)} so far`, rows: [...TIERS.map((_, i) => { const t = M.view(i), has = M.has(i); return { t: plain(t.name), v: has ? t.energy : `at ${papers(t.at)}`, off: !has, lit: i === d.tier, go: () => this.on.origin(i) }; }), { t: 'back', go: () => { this.audio.play('ui'); this.menu.open(); } }] };
     if (page === 'read') { const e = this.ui.e.exp; return { title: e.querySelector('h2')?.textContent ?? '', text: this.#prose(e), rows: [{ t: 'back', go: () => { this.audio.play('ui'); this.menu.open(); } }] }; }
     const vol = (k) => ({ t: k === 'music' ? 'music' : 'sounds', slide: d.muted ? 0 : d[k] ?? 0.8, set: (v) => { this.on.volume(k, v); this.slid = true; } });
-    return { title: g.paused ? 'paused' : 'menu', foot: this.audio.report() + (this.fault ? `; picture: ${this.fault}` : ''), rows: [up ? { t: g.over ? 'go again' : 'go', go: go(this.on.again) } : { t: 'carry on', go: () => { this.audio.play('ui'); this.#shut(); } }, ...(up ? [] : [{ t: 'start over', go: go(this.on.again) }]), ...(g.over && !this.ui.e.exp.hidden ? [{ t: `read about ${this.ui.e.exp.querySelector('h2')?.textContent ?? 'it'}`, go: () => { this.audio.play('ui'); this.menu.open('read'); } }] : []), ...(M?.open ? [{ t: 'origins', v: plain(M.view(d.tier).name), go: () => { this.audio.play('ui'); this.menu.open('origins'); } }] : []), vol('music'), vol('sound'), ...(this.kind === 'AR' ? [{ t: 'passthrough', v: d.room ? 'on' : 'off', go: () => { this.audio.play('ui'); this.on.room(); } }] : []), ...(g.state === 'title' ? [] : [{ t: 'title page', go: go(this.on.home) }]), { t: 'leave', go: () => { this.menu.close(); this.leave(); } }] };
+    return { title: g.paused ? 'paused' : 'menu', foot: this.#foot(), rows: [up ? { t: g.over ? 'go again' : 'go', go: go(this.on.again) } : { t: 'carry on', go: () => { this.audio.play('ui'); this.#shut(); } }, ...(up ? [] : [{ t: 'start over', go: go(this.on.again) }]), ...(g.over && !this.ui.e.exp.hidden ? [{ t: `read about ${this.ui.e.exp.querySelector('h2')?.textContent ?? 'it'}`, go: () => { this.audio.play('ui'); this.menu.open('read'); } }] : []), ...(M?.open ? [{ t: 'origins', v: plain(M.view(d.tier).name), go: () => { this.audio.play('ui'); this.menu.open('origins'); } }] : []), vol('music'), vol('sound'), ...(this.kind === 'AR' ? [{ t: 'passthrough', v: d.room ? 'on' : 'off', go: () => { this.audio.play('ui'); this.on.room(); } }] : []), ...(g.state === 'title' ? [] : [{ t: 'title page', go: go(this.on.home) }]), { t: 'leave', go: () => { this.menu.close(); this.leave(); } }] };
   }
+  #foot() { const t = performance.now(); if (!(t - this.footT < 1000)) { this.footT = t; this.foot = [this.audio.report(), this.report()]; } return this.foot; } // not every frame: the card is redrawn when it changes
   #prose(e) { return [...e.querySelectorAll('p:not(.row), li')].filter((p) => !p.closest('figure, svg')).map((p) => p.textContent.trim()).filter(Boolean); }
   #buzz(v, ms) { const i = this.point.src; i?.gamepad?.hapticActuators?.[0]?.pulse?.(v, ms)?.catch?.(() => {}); }
 
@@ -103,6 +104,7 @@ export class VR {
   };
   #step(now, frame) {
     const ms = this.last ? now - this.last : 14; this.last = now; if (!this.fixed && ms < 400) this.rate.step(ms * 60 / (this.s.frameRate || 72));
+    if (ms < 100) this.ms += (ms - this.ms) * 0.03; const L = this.s.renderState?.baseLayer; if (L && L !== this.layer) this.#aim(L); // a new layer starts with a new frame
     const pose = frame.getViewerPose(this.ref); if (pose) this.#hands(pose, frame); if (ms < 400) this.on.tick(clamp(ms / 1000, 0.001, 1 / 20)); if (pose && this.live) { this.#look(() => this.#draw(pose)); this.drawn++; }
   }
 
@@ -111,14 +113,28 @@ export class VR {
    *  one call and nothing you'd notice. So find the call, note it for the menu,
    *  and carry on. Only a lost context stops the show. */
   #look(draw) {
-    const gl = this.renderer.getContext(), n = this.drawn; if (n > 4 && !this.trace) return draw(); if (gl.isContextLost()) throw new Error('the graphics were lost');
+    const gl = this.renderer.getContext(), n = this.drawn; if ((n > 4 && !this.trace) || this.next) return draw(); if (gl.isContextLost()) throw new Error('the graphics were lost');
     { const e = gl.getError(); if (e) { this.fault ||= `${e} between frames`; while (gl.getError() && !gl.isContextLost()); } } // not this frame's doing
     if (!this.trace) { draw(); const e = gl.getError(); if (e) { this.fault ||= `error ${e}`; this.trace = true; while (gl.getError() && !gl.isContextLost()); } return; }
-    this.trace = false; const undo = [], ext = gl.getExtension('WEBGL_multisampled_render_to_texture'); let found = '';
+    const undo = [], ext = gl.getExtension('WEBGL_multisampled_render_to_texture'); let found = '';
     for (const o of [gl, ext]) if (o) for (const k in o) { const f = o[k]; if (typeof f !== 'function' || k === 'getError' || k === 'isContextLost') continue; o[k] = (...a) => { const r = f.apply(o, a); if (!found) { const e = gl.getError(); if (e) found = `${e} from ${k}(${a.map((v) => (typeof v === 'number' ? v : v === null ? 'null' : typeof v)).join(' ').slice(0, 60)})`; } return r; }; undo.push(() => delete o[k]); }
-    try { draw(); } finally { undo.forEach((f) => f()); } if (!found) return; this.fault = found; console.warn('graphics:', found);
-    if (/multisample|blitFramebuffer|^\d+ from (draw(Arrays|Elements)|clear\()/i.test(found) && this.post.rt.samples) { this.post.dispose(); this.post = new Post(this.renderer, { samples: 0, depth: false, room: this.kind === 'AR' }); } // it won't smooth edges this way: do without
+    try { draw(); } finally { undo.forEach((f) => f()); } if (!found) { if (this.tries > 1) this.fault += `, not with ${this.tries === 2 ? 'a plain layer' : 'rough edges'}`; this.trace = false; return; }
+    this.fault = found; console.warn('graphics:', found); const smooth = (samples) => { this.post.dispose(); this.post = new Post(this.renderer, { samples, depth: false, room: this.kind === 'AR' }); };
+    // Look again, in case it was only the once. Then try without the sharp
+    // layer, then without the smooth edges, and keep whichever cures it. If
+    // neither does it was something else, so have both back and carry on.
+    if (++this.tries === 2) this.#swap(false); else if (this.tries === 3) { this.#swap(true); smooth(0); } else if (this.tries > 3) { smooth(4); this.trace = false; this.drawn = 99; }
   }
+  /** What the headset shows us through. Its own default is well short of the
+   *  panel, so ask for the panel and a little over, because the lenses stretch
+   *  the middle; and for no coarsening towards the edge. */
+  #layer(s, gl, sharp) {
+    const full = XRWebGLLayer.getNativeFramebufferScaleFactor?.(s) || 1.25, L = new XRWebGLLayer(s, gl, { antialias: false, depth: false, stencil: false, ...(sharp && { framebufferScaleFactor: clamp(full * 1.1, 1.2, 1.5) }) }); if ('fixedFoveation' in L) L.fixedFoveation = sharp ? 0 : 0.5; L.sharp = sharp; return L;
+  }
+  #swap(sharp) { this.next = this.#layer(this.s, this.renderer.getContext(), sharp); this.s.updateRenderState({ baseLayer: this.next }); }
+  #aim(L) { this.layer = L; if (this.next === L) this.next = null; const c = this.renderer.domElement; this.rt = new THREE.WebGLRenderTarget(L.framebufferWidth || c.width, L.framebufferHeight || c.height, { depthBuffer: false }); this.renderer.setRenderTargetFramebuffer(this.rt, L.framebuffer ?? null); this.rt.scissorTest = true; }
+  /** How the picture is doing, for whoever is asked to read it out. */
+  report() { const p = this.post; return `picture: ${this.vw} × ${this.vh}, drawn at ${Math.round(100 * p.W / (this.vw || 1))}%, ${Math.round(1000 / this.ms)} a second${this.fault ? `; ${this.fault}` : ''}`; }
 
   // ------------------------------------------------------------ the seat ----
   /** Where you sit. Called by the game each frame, after its own camera. */
@@ -135,14 +151,14 @@ export class VR {
 
   // ---------------------------------------------------------- both eyes ----
   #draw(pose) {
-    const g = this.game, r = this.renderer, E = this.eye, u = this.post.u, w = g.post.u, m = new THREE.Matrix4(), q = this.fixed ?? this.rate.quality; g.snap = null;
+    const g = this.game, r = this.renderer, E = this.eye, u = this.post.u, w = g.post.u, m = new THREE.Matrix4(), q = this.fixed ?? 0.92 * this.rate.quality; g.snap = null;
     for (const k of ['time', 'bloom', 'doppler', 'sat_', 'expo']) u[k].value = w[k].value; u.white.value = w.white.value * 0.35; const ar = this.kind === 'AR', open = 1 - this.solid; u.there.value = 1 - this.dark; u.leak.value = this.leak; u.solid.value = this.solid; u.fade.value = Math.max(Math.min(w.fade.value, 0.72) * (1 - 0.7 * this.leak * open), this.dark * this.solid, this.dim * 0.62); /* a blink is to black, or to the room */ u.paper.value = 0; for (const k of ['fringe', 'speed', 'glitch', 'dof', 'vig', 'bars', 'danger']) u[k].value = 0;
     this.head.makeRotationY(-this.zero.yaw).premultiply(this.rig); this.hud.matrix.copy(this.rig); this.hud.matrixWorldNeedsUpdate = true; this.back.visible = g.sky.mesh.visible; const z = this.zero.p;
     for (const v of pose.views) {
       const p = this.layer.getViewport(v); if (!p || !p.width) continue; const t = v.transform; E.projectionMatrix.fromArray(v.projectionMatrix); E.projectionMatrixInverse.copy(E.projectionMatrix).invert(); const P = E.projectionMatrix.elements; E.near = 0.2; E.far = 6000;
       m.fromArray(t.matrix).setPosition((t.position.x - z.x) * SCALE, (t.position.y - z.y) * SCALE, (t.position.z - z.z) * SCALE); E.matrixWorld.multiplyMatrices(this.head, m); E.matrixWorldInverse.copy(E.matrixWorld).invert(); E.position.setFromMatrixPosition(E.matrixWorld); E.quaternion.setFromRotationMatrix(E.matrixWorld);
       if (ar) { const L = u.lens.value; L.fromArray(t.matrix).setPosition(0, 0, 0).premultiply(TURN.makeRotationY(-this.zero.yaw)).multiply(LENS.set(1 / P[0], 0, P[8] / P[0], 0, 0, 1 / P[5], P[9] / P[5], 0, 0, 0, -1, 0, 0, 0, 0, 1)); u.eye.value.set(t.position.x - z.x, t.position.y - z.y, t.position.z - z.z).applyAxisAngle(Y, -this.zero.yaw).divideScalar(SHELL).clampLength(0, 0.9); }
-      this.post.size(p.width, p.height, q); const H = this.post.H; U.uH.value = P[5] * H * 0.55; g.sky.starU.uH.value = H * 0.6; for (const q of [g.cosmos.stars, g.cosmos.disc, g.cosmos.halo, g.cosmos.tpc.cloud]) q.material.uniforms.px.value = P[5] * H * 0.5;
+      this.vw = p.width; this.vh = p.height; this.post.size(p.width, p.height, q); const H = this.post.H; U.uH.value = P[5] * H * 0.55; g.sky.starU.uH.value = H * 0.6; for (const q of [g.cosmos.stars, g.cosmos.disc, g.cosmos.halo, g.cosmos.tpc.cloud]) q.material.uniforms.px.value = P[5] * H * 0.5;
       if (this.back.visible) { const W = Math.round(this.post.W * 0.66), h = Math.round(H * 0.66); if (this.skyRT.width !== W || this.skyRT.height !== h) this.skyRT.setSize(W, h); g.sky.u.uCam.value.copy(E.position); g.sky.u.uInv.value.multiplyMatrices(E.matrixWorld, E.projectionMatrixInverse); r.autoClear = false; r.setRenderTarget(this.skyRT); r.render(this.skyScene, E); }
       const a = V(0, 0, -900).add(E.position).project(E); u.vp.value.set(a.x * 0.5 + 0.5, a.y * 0.5 + 0.5);
       this.rt.viewport.set(p.x, p.y, p.width, p.height); this.rt.scissor.copy(this.rt.viewport); this.post.render(g.scene, E, this.rt); r.render(this.hudScene, E);

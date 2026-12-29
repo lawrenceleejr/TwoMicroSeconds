@@ -53,6 +53,9 @@ export class Post {
         float l=max(x.r,max(x.g,x.b)), m=l*(2.51*l+.03)/(l*(2.43*l+.59)+.14); return clamp(mix(a,x/max(l,1e-4)*m,.45),0.,1.);
       }
       void main(){
+        #ifdef ROOM
+        float e=shell(); if(e<.004&&solid<.004){ gl_FragColor=vec4(0.); return; } // only your room this way: nothing to work out
+        #endif
         vec2 uv=vUv;
         if(glitch>.003){ // tape tears, not confetti squares
           float row=floor(uv.y*38.), tk=floor(time*24.); float g=h(vec2(row,tk)); float g2=h(vec2(floor(uv.y*7.),tk+3.));
@@ -87,7 +90,7 @@ export class Post {
         #ifdef ROOM
         // When a run is over the room comes back: the edge draws in, and the dark
         // goes first, so what still glows is left hanging in the air.
-        float e=shell(), s=clamp(e+gr*.012*step(.004,e),0.,1.)*mix(1.,mix(.14,.52,e*e)+.48*smoothstep(.12,.7,max(c.r,max(c.g,c.b))),leak); s=mix(s,1.,solid); gl_FragColor=vec4(c*s,s);
+        float s=clamp(e+gr*.012,0.,1.)*mix(1.,mix(.14,.52,e*e)+.48*smoothstep(.12,.7,max(c.r,max(c.g,c.b))),leak); s=mix(s,1.,solid); gl_FragColor=vec4(c*s,s);
         #else
         gl_FragColor=vec4(c,1.);
         #endif
