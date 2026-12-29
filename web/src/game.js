@@ -45,7 +45,7 @@ export class Game {
 
   // ------------------------------------------------------------- states ----
   #blank() {
-    this.world.clear(this); this.surfing = 0; this.chain = new Chain(); this.vx = 0; this.x = 0; this.lasso = null; this.zapCd = 0; this.back = 0; this.glitch = 0; this.danger = 0; this.white = 0; this.tally = []; this.log = []; this.shown = -1; this.run = { us: 0, lab: 0 }; this.dragIn = 0; this.trip = null; this.photos = []; this.marks = new Set(); this.slow = null; this.rideN = 0; this.missT = 0; this.deepest = null; this.ended = null; this.met = null; this.youT = 0; this.phasedOn = false; this.rideT = 0; this.rise = 0; this.after = 0; this.relay = []; this.parked = []; this.halt = null; this.stop = 0;
+    this.world.clear(this); this.surfing = 0; this.chain = new Chain(); this.vx = 0; this.x = 0; this.back = 0; this.glitch = 0; this.danger = 0; this.white = 0; this.tally = []; this.log = []; this.shown = -1; this.run = { us: 0, lab: 0 }; this.dragIn = 0; this.trip = null; this.photos = []; this.marks = new Set(); this.slow = null; this.rideN = 0; this.missT = 0; this.deepest = null; this.ended = null; this.met = null; this.youT = 0; this.phasedOn = false; this.rideT = 0; this.rise = 0; this.after = 0; this.relay = []; this.parked = []; this.halt = null; this.stop = 0;
     this.shape.end(); this.cosmos.end(); this.sky.mesh.visible = true; this.fx.behind = 12; this.world.root.visible = true; this.pool.forEach((p) => { p.m.group.scale.setScalar(1); p.m.group.visible = p.t.mesh.visible = false; p.t.clear(); p.live = false; p.you = 0; p.m.mood = 'calm'; p.m.worry = 0; p.dx.snap(0); p.dy.snap(0); p.z.snap(0); }); this.dir.reset?.();
     this.#wish([]);
   }
@@ -163,11 +163,6 @@ export class Game {
     const p = this.pool.find((q) => !q.live && !this.parked.some((o) => o.p === q)); if (!p || this.pack.length >= SHOWER_MAX) { this.reward(40, 'muon', { x, y, s: this.viewS }); return false; }
     this.#join(p, this.#clock(), x, y, 0); this.pack.push(p); p.m.startle(1); p.m.mood = 'joy'; this.audio.play('sibling', { pan: this.#pan(x) }); this.lessons.cue('shower'); this.#chain(2); this.ui.word('+1 muon', x, y + 2, this.viewS); this.ui.pack(this.pack.length); this.dir.punch(22, 2); this.fx.burst(20, x, y, this.viewS, { speed: 12, colors: [TEAL, CREAM], size: 0.26, life: 0.8, fwd: this.fall.rate * 0.95 }); return true;
   }
-  zap() {
-    if (this.state === 'birth' || this.state === 'discover' || this.state === 'counted') return this.skip(); if (!this.playing || this.zapCd > 0) return; const t = this.world.target(this), m = this.lead; this.zapCd = 0.24; m.pop(0.45);
-    if (!t) { this.audio.play('miss'); const o = V((Math.random() - 0.5) * 5, 1.5 + Math.random() * 2, -7); this.bolts.strike(() => m.pos, () => m.pos.clone().add(o), { life: 0.1, width: 0.16, color: '#7f74c9' }); return; }
-    this.audio.play('zap', { pan: this.#pan(t.x) }); this.bolts.strike(() => m.pos, () => V(t.x, t.y, (this.viewS - t.s) * this.thin.x), { life: 0.26, width: 0.42 }); m.lookAt((t.x - m.pos.x) / 8, 0.3, 0.5); m.startle(0.4); this.dir.punch(-26, -1.5); this.lasso = { x: clamp(t.x, -X_LIMIT, X_LIMIT), t: 0.55, of: t }; this.fx.burst(12, t.x, t.y, t.s, { speed: 14, colors: ['#cabfff', '#ffffff'], shape: SHAPE.STREAK, size: 0.14, life: 0.35, fwd: this.fall.rate * 0.9, glow: 2.4 }); t.zapped(this);
-  }
 
   // ------------------------------------------------------------ the fall ----
   #fall(dt, raw) {
@@ -175,9 +170,8 @@ export class Game {
     // Lateral: quick to answer, a little heavy to stop.
     const top = 25 + 7 * this.speedF; this.vx = damp(this.vx, steer * top, Math.abs(steer) > 0.05 ? 9 : 6.5, dt); this.x += this.vx * dt;
     if (this.pull) { this.x = damp(this.x, this.pull.x, this.pull.k * (1 - 0.6 * Math.abs(steer)), dt); this.pull = null; }
-    if (this.lasso) { const o = this.lasso; o.t -= dt; o.x = clamp(o.of.x, -X_LIMIT, X_LIMIT); this.x = damp(this.x, o.x, 11, dt); if (o.t <= 0 || o.of.used && o.of.s < this.viewS) this.lasso = null; }
     if (Math.abs(this.x) > X_LIMIT) { this.x = clamp(this.x, -X_LIMIT, X_LIMIT); this.vx *= 0.5; }
-    this.zapCd -= raw; if (this.back > 0) { this.back -= raw; if (this.back <= 0) this.dir.to('chase', 0.3); } this.chain.step(this.riding > 0 ? 0 : dt); if (f.pot > 2 * f.energy0) this.tasks.complete('fast'); this.riding = Math.max(0, (this.riding || 0) - dt);
+    if (this.back > 0) { this.back -= raw; if (this.back <= 0) this.dir.to('chase', 0.3); } this.chain.step(this.riding > 0 ? 0 : dt); if (f.pot > 2 * f.energy0) this.tasks.complete('fast'); this.riding = Math.max(0, (this.riding || 0) - dt);
     // Layers and instruments.
     const k = layerAt(f.s); if (k !== this.shown) { this.shown = k; if (k !== 4 && k !== 5) this.ui.layer(LAYERS[k], k, this.tasks, this.duel); if (k > 0 && k < 5) { this.dir.punch(24, 2); } if (k === 5) { this.audio.play('splash'); this.dir.shake(0.7); this.ui.layer(LAYERS[k], k, this.tasks, this.duel); this.lessons.cue('rock'); } }
     if (!this.slow?.then && !this.duel) { const say = this.lessons.step(raw, this.frameOfMind); if (say) this.ui.fact(say.text, say.sec); }
@@ -237,7 +231,7 @@ export class Game {
     }
     this.audio.play('decay'); this.dir.shake(0.4); this.graveX.copy(p.m.pos); this.flashW = 0.35;
     if (this.pack.length) { // you are the next one
-      const n = this.pack.reduce((a, b) => (b.share > a.share ? b : a)); this.fall.share = n.share; this.lead = n.m; this.x = n.m.pos.x; this.vx = 0; this.lasso = null; n.dx.snap(0); n.m.pop(0.8); n.m.startle(1.2); this.slow = { t: 1.5, k: 0.12 }; this.youT = 2.9; { const a = p.m.pos.clone(); this.bolts.strike(() => a, () => n.m.pos, { life: 0.6, width: 0.5, color: RIMS[0] }); this.fx.burst(26, n.m.pos.x, n.m.pos.y, this.viewS - n.m.pos.z, { speed: 12, colors: [RIMS[0], '#fff1c8'], size: 0.26, life: 0.7, fwd: this.fall.rate }); } this.audio.play('handoff'); this.ui.handoff(p.clock.life, this.pack.length, stopped && depthM(this.fall.s)); this.ui.follow = 0.9; this.dir.punch(-20, 2); return;
+      const n = this.pack.reduce((a, b) => (b.share > a.share ? b : a)); this.fall.share = n.share; this.lead = n.m; this.x = n.m.pos.x; this.vx = 0; n.dx.snap(0); n.m.pop(0.8); n.m.startle(1.2); this.slow = { t: 1.5, k: 0.12 }; this.youT = 2.9; { const a = p.m.pos.clone(); this.bolts.strike(() => a, () => n.m.pos, { life: 0.6, width: 0.5, color: RIMS[0] }); this.fx.burst(26, n.m.pos.x, n.m.pos.y, this.viewS - n.m.pos.z, { speed: 12, colors: [RIMS[0], '#fff1c8'], size: 0.26, life: 0.7, fwd: this.fall.rate }); } this.audio.play('handoff'); this.ui.handoff(p.clock.life, this.pack.length, stopped && depthM(this.fall.s)); this.ui.follow = 0.9; this.dir.punch(-20, 2); return;
     }
     this.after = this.fall.rate; this.chain.break(); this.#gone(p);
   }

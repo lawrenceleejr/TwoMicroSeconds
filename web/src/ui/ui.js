@@ -46,7 +46,7 @@ export class UI {
   #clear() { this.t = {}; for (const k of ['card', 'say', 'hint', 'notes', 'epi', 'fact']) { this.e[k].innerHTML = ''; } this.e.card.className = ''; this.e.say.className = ''; this.e.photo.hidden = true; this.wordsL.forEach((w) => w.e.remove()); this.wordsL = []; }
 
   title(meta) { this.meta = meta; this.#clear(); this.#show('title'); const t = meta.view(meta.d.tier); $('#b-origin').innerHTML = t.name; $('#b-origin').hidden = !meta.open; $('#b-last').hidden = !meta.d.last; this.how(); this.papers(meta.d.papers); this.e.papers.hidden = !meta.known; }
-  how(touch = matchMedia('(pointer:coarse)').matches) { $('#how').textContent = touch ? 'hold ← → · tap to zap' : '← → · space to zap'; this.isTouch = touch; }
+  how(touch = matchMedia('(pointer:coarse)').matches) { $('#how').textContent = touch ? 'hold ← → to steer' : '← → to steer'; this.isTouch = touch; }
   birth(t) { this.#clear(); this.#show('hud'); this.e.hud.style.visibility = 'hidden'; this.#note('say', t.name, t.energy, 'org', 2.1); }
   /** What the collision made. It stays up into the first moments of play. */
   born(n) { this.#note('say', `${n} muons`, 'came out of it, and you’re one of them', '', 2.6); }
@@ -55,7 +55,7 @@ export class UI {
   #note(k, h, p, cls, sec) { this.boxT = 0; this.e.gain.style.opacity = 0; /* until it has found room again */ const e = this.e[k]; if (k === 'say' && !/det|org/.test(cls)) this.e.card.innerHTML = ''; e.className = cls || ''; e.innerHTML = ''; if (h) e.append(el(k === 'card' ? 'h2' : 'b', '', h)); if (p) e.append(el('p', '', p)); this.#after(k, sec, () => { e.classList.add('out'); this.#after(k, 0.6, () => { e.innerHTML = ''; e.className = ''; }); }); }
   say(h, p, cls) { this.#note('say', h, p, cls, 2.1); }
   play(g) { this.bare = !!g.duel; this.e.hud.style.visibility = ''; this.#rule(); this.pack(g.pack.length, true); this.last = {}; this.digits = betaDigits(g.fall.gamma); this.usD = (g.fall.gamma > 3000 && !this.tall ? 4 : g.fall.gamma > 300 ? 3 : 2) + (this.roomy && (g.fall.gamma <= 3000 || g.fall.gamma > 8000) ? 1 : 0); this.labD = this.roomy ? 2 : 1; this.e.papers.hidden = !g.meta.known; this.trace = []; this.traceT = 0; this.ev = this.pop = null; this.speedD = undefined; this.e.gain.style.opacity = 0; }
-  intro() { const T = this.isTouch, L = [[0.6, T ? 'hold ← →' : '← →'], [5.2, T ? 'tap to zap' : 'space to zap']]; L.forEach(([s, t], i) => this.#after('in' + i, s, () => this.hint(t, 4))); }
+  intro() { this.#after('in0', 0.6, () => this.hint(this.isTouch ? 'hold ← →' : '← →', 4)); }
   hint(t, sec = 3) { const h = this.e.hint; h.innerHTML = ''; const p = el('p', '', t); h.append(p); this.#after('hint', sec, () => { p.classList.add('out'); this.#after('hint', 0.5, () => p.remove()); }); }
   fact(t, sec) { this.boxT = 0; const f = this.e.fact; f.innerHTML = ''; const p = el('p', '', t); f.append(p); this.#after('fact', sec, () => { p.classList.add('out'); this.#after('fact', 0.5, () => p.remove()); }); }
   hush() { $('#ui').classList.remove('held'); for (const k in this.t) if (k.startsWith('in')) delete this.t[k]; this.e.hud.hidden = true; for (const k of ['card', 'hint', 'notes', 'fact']) this.e[k].innerHTML = ''; }
@@ -73,7 +73,7 @@ export class UI {
   }
   task(t) { if (this.bare) return; const n = this.e.notes; let li = [...n.children].find((c) => c.dataset.id === t.id && !c.classList.contains('out')); if (!li) { li = el('li', '', t.text); n.append(li); } li.style.animationDelay = '0s'; this.word(`+${papers(t.pays)}`, this.leadX ?? 0, 3.4, this.at + 14, 'gold'); requestAnimationFrame(() => li.classList.add('done')); this.#after('task' + t.id, 2.6, () => { li.classList.add('out'); this.#after('task' + t.id, 0.5, () => li.remove()); }); }
   papers(n, up) { const e = this.e.papers; if (up) e.hidden = false; e.textContent = papers(n); if (up) { e.classList.remove('up'); void e.offsetWidth; e.classList.add('up'); } }
-  scramble(hard) { if (!hard) return; const e = $('#ui'); e.classList.remove('zapped'); void e.offsetWidth; e.classList.add('zapped'); this.#after('zapped', 0.7, () => e.classList.remove('zapped')); }
+  scramble(hard) { if (!hard) return; const e = $('#ui'); e.classList.remove('torn'); void e.offsetWidth; e.classList.add('torn'); this.#after('torn', 0.7, () => e.classList.remove('torn')); }
   /** A word pinned to a place in the world. */
   word(text, x, y, s, cls = '', d = null) { const e = el('span', cls, text); this.words.append(e); this.wordsL.push({ e, x, y, s, t: 0 }); if (this.wordsL.length > 5) this.wordsL.shift().e.remove(); }
   /** Where the messages are, so names in the world can keep off them. */

@@ -137,9 +137,9 @@ b{font-weight:700}
   #reach{left:calc(var(--l) + 26px);font-size:15px}#reach::before{left:-20px;width:16px;height:2.5px;margin-top:-1.25px}#foeat{left:calc(var(--l) + 26px);font-size:16px}#foeat::before{left:-26px;width:12px;height:12px;margin-top:-6px;border-radius:12px}
   #say.det{left:max(12vw,calc(var(--l) + 230px))}
 }
-#ui.zapped :is(#speed,#clock,#rule,#alt,#tr){animation:tear .62s steps(1) both}#ui.zapped #clock{animation-delay:.03s}#ui.zapped #tr{animation-delay:.06s}
+#ui.torn :is(#speed,#clock,#rule,#alt,#tr){animation:tear .62s steps(1) both}#ui.torn #clock{animation-delay:.03s}#ui.torn #tr{animation-delay:.06s}
 @keyframes tear{0%{transform:translate(9px,-3px) skewX(-24deg);text-shadow:-7px 0 #ff3b30,7px 0 #35d8ff}14%{transform:translate(-13px,2px) skewX(12deg);text-shadow:9px 0 #ff3b30,-5px 0 #35d8ff}28%{transform:translate(5px,0) scaleY(1.5);clip-path:inset(20% 0 38% 0)}40%{transform:translate(-6px,3px);clip-path:none;text-shadow:-4px 0 #ff3b30,4px 0 #35d8ff}56%{transform:translate(11px,-1px) skewX(-9deg)}70%{transform:none}82%{transform:translate(-3px,0);text-shadow:3px 0 #ff3b30,-3px 0 #35d8ff}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){#ui.zapped *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#ui.torn *{animation:none!important}}
 #b-pause{line-height:0;padding:14px;margin:-14px}#b-pause svg{width:16px;height:18px;fill:var(--cream);filter:drop-shadow(0 1px 6px rgba(15,9,30,.6))}
 
 #fact,#notes,#card{transition:opacity .25s}#ui.saying #fact{opacity:0}

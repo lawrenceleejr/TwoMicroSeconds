@@ -50,13 +50,5 @@ export class World {
     this.live = this.live.filter((t) => { const gone = t.end || t.s + t.len < g.s - 45 || t.s > g.s + 1500; if (gone) this.#drop(t, g); return !gone; });
     this.land.update(dt, g); this.rocks.update(g.s); this.dets.forEach((d) => d.update(dt, g));
   }
-  /** What the lasso would catch right now. */
-  target(g) {
-    let best = null, bd = 1e9; const reach = 24 + g.fall.rate * 0.95;
-    for (const t of this.live) {
-      if (!t.constructor.zappable || t.used) continue; const z = t.s - g.s, dx = Math.abs(t.x - g.lead.pos.x);
-      if (z < -2 || z > reach || dx > 15) continue; const d = z + dx * 3; if (d < bd) { bd = d; best = t; }
-    } return best;
-  }
   meet(s, g) { if (s === S.GROUND) { this.land.hit.value = 0; this.land.hx.value = g.lead.pos.x; } else this.dets.find((d) => d.s === s)?.fire(g); }
 }
