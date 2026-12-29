@@ -1,4 +1,4 @@
-# gone in two us
+# gone in two µs
 
 *the (brief) life of a muon*
 

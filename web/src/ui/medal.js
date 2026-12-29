@@ -31,7 +31,7 @@ function relief(draw) {
 /** The back is the same on all of them. */
 function reverse(g) {
   g.translate(N / 2, N / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f00'; g.font = 'italic 480 250px Fraun,Georgia,serif'; g.fillText('µ', 0, -14);
-  g.fillStyle = '#00f'; g.font = '700 31px Mono,monospace'; const s = 'gone in two us · gone in two us · '; [...s].forEach((ch, i) => { g.save(); g.rotate((i / s.length) * TAU); g.fillText(ch, 0, -N * 0.425); g.restore(); });
+  g.fillStyle = '#00f'; g.font = '700 31px Mono,monospace'; const s = 'gone in two µs · gone in two µs · '; [...s].forEach((ch, i) => { g.save(); g.rotate((i / s.length) * TAU); g.fillText(ch, 0, -N * 0.425); g.restore(); });
 }
 
 export class Medal {
