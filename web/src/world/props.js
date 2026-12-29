@@ -214,13 +214,17 @@ export class Junk extends Machine {
 // ---------------------------------------------------------- mesosphere ----
 export class Radio extends Rail {
   make() {
-    super.make(); this.name = 'radio wave'; this.kind = 'radio'; this.len = 210; this.w = 2.9; this.gain = 44; this.pull = 2.2; this.n = 22; this.ph = this.spec.seed * TAU; this.r = 0;
+    super.make(); this.name = 'radio wave'; this.kind = 'radio'; this.len = 210; this.w = 2.9; this.gain = 44; this.pull = 2.2; this.n = 22; this.ph = this.spec.seed * TAU; this.r = 0; this.k = -1;
     const L = []; for (let i = 0; i < this.n; i++) { const u = (i / (this.n - 1)) * this.len; L.push({ p: [this.px(u), 0, -u] }); }
-    this.m = this.mat(light({ uniforms: { at: { value: -99 }, c: { value: lin('#b3a8ff') }, h: { value: lin(AMBER) } }, vdecl: 'varying float vI;', vertex: 'vI=0.;\n#ifdef USE_INSTANCING\nvI=-instanceMatrix[3].z;\n#endif\n p*=1.+.12*sin(uTime*6.-vI*.08);', fdecl: 'varying float vI; uniform float at; uniform vec3 c,h;', fragment: 'float q=exp(-pow((at-vI)/14.,2.)); col=mix(c,h*2.4,q); a=.30+.45*pow(.5+.5*sin(uTime*7.-vI*.09),4.)+q*1.6; a*=.35+.65*pow(1.-abs(dot(normalize(vN),v)),1.);' }));
+    this.m = this.mat(light({ uniforms: { at: { value: -99 }, c: { value: lin('#b3a8ff') }, h: { value: lin(TEAL) }, got: { value: this.got = new Float32Array(this.n) } }, vdecl: `uniform float got[${this.n}]; varying float vI,vG;`, vertex: `vI=0.;vG=0.;\n#ifdef USE_INSTANCING\nvI=-instanceMatrix[3].z; vG=got[int(vI/${(this.len / (this.n - 1)).toFixed(3)}+.5)];\n#endif\n p*=1.+.10*vG; p*=1.+.12*sin(uTime*6.-vI*.08);', fdecl: 'varying float vI,vG; uniform float at; uniform vec3 c,h;', fragment: 'float q=max(vG,.3*exp(-pow((at-vI)/14.,2.))); col=mix(c*(1.+q),h*2.2,vG); a=.30+.45*pow(.5+.5*sin(uTime*7.-vI*.09),4.)+q*1.6; a*=.35+.65*pow(1.-abs(dot(normalize(vN),v)),1.);' }));
     this.im = many(once('radG', () => torus(2.7, 0.10, 6, 44)), this.m, L); this.root.add(this.im); this.lane(-1.6);
   }
   px(u) { return Math.sin((u / 105) * TAU + this.ph) * 6.6 * smooth(0, 30, u); }
-  idle(dt, g) { super.idle(dt, g); this.m.uniforms.at.value = this.on ? g.s - this.s : this.m.uniforms.at.value; }
+  idle(dt, g) {
+    super.idle(dt, g); const u = g.s - this.s, step = this.len / (this.n - 1); if (this.on) this.m.uniforms.at.value = u;
+    // Each ring you go through turns green and stays green. The ones you miss don't.
+    for (const to = Math.min(Math.floor(u / step), this.n - 1); this.k < to;) { const i = ++this.k; if (!this.on) continue; this.got[i] = 1; g.fx.emit({ x: this.x + this.px(i * step), y: 0, s: this.s + i * step, vs: g.fall.rate * 0.8, color: TEAL, shape: SHAPE.RING, size: 5.4, grow: 9, life: 0.45, glow: 1.5 }); }
+  }
   enter(g) { g.surfStart('radio'); }
 }
 

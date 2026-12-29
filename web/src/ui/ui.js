@@ -139,7 +139,7 @@ export class UI {
   }
   /** If you can afford a better origin, the end of a run says so and takes you there. */
   #upgrade(m) {
-    const i = m.d.owned + 1; if (!m.open || !m.canBuy(i)) return []; const b = this.#btn('shop', `<b>You can upgrade</b><span>${papers(TIERS[i].cost)} for ${m.view(i).name}</span>`, 'up'); return [b];
+    const i = m.d.owned + 1; if (!m.open || !m.canBuy(i)) return []; const b = this.#btn('shop', `<b>You can upgrade</b><span>${m.view(i).name}, ${papers(TIERS[i].cost)}</span>`, 'up'); return [b];
   }
   /** The numbers of a run: at its end, or later on top of another page. */
   receipt(r, later) {
