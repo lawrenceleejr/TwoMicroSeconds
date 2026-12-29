@@ -70,7 +70,7 @@ export function shotList(d) {
       go = BIRTH.DRIFT * (k ** 3 - k ** 4 / 2 + Math.max(0, Math.min(t, BIRTH.TURN) - BIRTH.HIT - 1.2)), z = lerp(lerp(-1, g.shape.z0 + 6 - go, a), 0, c), sin = Math.sin(phi), cos = Math.cos(phi);
     // It goes round the shower while it grows, so you see all sides of it, then comes in behind you.
     const w = lerp(0.75, -0.75, smooth(0.5, BIRTH.TURN + 0.5, t)) * a * (1 - c), sw = Math.sin(w), cw = Math.cos(w), at = (r, h) => [r * sw, y - r * cw, z + h];
-    o.p.set(...at(sin * dist, cos * dist)); o.t.set(...at(-sin * 18, -cos * 18)); o.up.set(-cos * sw, cos * cw, sin); g.shape.u.uD.value = dist; g.side = z + 45 * (1 - c); o.fov = lerp(lerp(50, 58, b), 55, c); o.roll = lerp(-0.05, 0.03, smooth(0, BIRTH.TURN, t)) * a * (1 - c); o.focus = 70; o.dof = 0;
+    o.p.set(...at(sin * dist, cos * dist)); o.t.set(...at(-sin * 18, -cos * 18)); o.up.set(-cos * sw, cos * cw, sin); g.shape.u.uD.value = dist; g.side = z + 45 * (1 - c); g.along = k * (1 - c); o.fov = lerp(lerp(50, 58, b), 55, c); o.roll = lerp(-0.05, 0.03, smooth(0, BIRTH.TURN, t)) * a * (1 - c); o.focus = 70; o.dof = 0;
   });
   d.add('chase', (o, g, t, dt) => {
     const m = g.lead.pos, sp = g.speedF, un = g.under;
