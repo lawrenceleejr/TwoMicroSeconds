@@ -88,16 +88,16 @@ export class VR {
   }
 
   frame = (now, frame) => {
-    if (!this.live) return; this.s.requestAnimationFrame(this.frame); const ms = this.last ? now - this.last : 14; this.last = now; if (ms > 400) return; if (!this.fixed) this.rate.step(ms * 60 / (this.s.frameRate || 72));
-    const pose = frame.getViewerPose(this.ref); if (pose) this.#hands(pose); this.on.tick(clamp(ms / 1000, 0.001, 1 / 20)); if (pose && this.live) this.#draw(pose);
+    if (!this.live) return; this.s.requestAnimationFrame(this.frame); const ms = this.last ? now - this.last : 14; this.last = now; if (!this.fixed && ms < 400) this.rate.step(ms * 60 / (this.s.frameRate || 72));
+    const pose = frame.getViewerPose(this.ref); if (pose) this.#hands(pose); if (ms < 400) this.on.tick(clamp(ms / 1000, 0.001, 1 / 20)); if (pose && this.live) this.#draw(pose);
   };
 
   // ------------------------------------------------------------ the seat ----
   /** Where you sit. Called by the game each frame, after its own camera. */
   seat(dt) {
-    const g = this.game, c = g.cam, B = BIRTH, t = g.t; this.t += dt; const mode = g.state === 'birth' && t < B.TURN + 0.5 ? 'side' : g.state === 'discover' && t > 5.2 || g.cosmos.on ? 'space' : 'fall';
+    const g = this.game, c = g.cam, B = BIRTH, t = g.t; this.t += dt; const mode = g.state === 'birth' && t < B.TURN + 0.5 ? 'side' : g.cosmos.on ? 'space' : 'fall';
     if (mode !== this.mode) { this.mode = mode; this.dark = 1; this.seatX = g.lead.pos.x * 0.75; } // a blink
-    const soon = mode === 'side' ? smooth(B.TURN + 0.1, B.TURN + 0.45, t) : g.state === 'discover' ? (t < 5.3 ? smooth(4.7, 5.15, t) : t < COSMOS.FROM + 0.5 ? 1 : 0) : 0; this.dark = Math.max(soon, damp(this.dark, 0, 5, dt)); if (this.dark < 0.01) this.dark = 0;
+    const soon = mode === 'side' ? smooth(B.TURN + 0.1, B.TURN + 0.45, t) : g.state === 'discover' && !g.cosmos.on ? smooth(COSMOS.FROM - 0.6, COSMOS.FROM - 0.1, t) : 0; this.dark = Math.max(soon, damp(this.dark, 0, 5, dt)); if (this.dark < 0.01) this.dark = 0;
     if (mode === 'fall') this.seatX = damp(this.seatX, (g.state === 'decay' || g.state === 'rest' || g.over && g.ended === 'decay' ? g.graveX.x : g.lead.pos.x) * 0.75, 3.2, dt); else this.seatX = 0;
     if (mode === 'side') { const k = sat((t - B.HIT - 0.1) / 1), go = B.DRIFT * (k ** 3 - k ** 4 / 2 + Math.max(0, Math.min(t, B.TURN) - B.HIT - 1.1)); c.position.set(0, -50, g.shape.z0 + 8 - go); c.up.set(0, 0, 1); c.lookAt(0, 0, c.position.z); }
     else { c.position.set(this.seatX, 2.6, 9.6); c.up.set(0, 1, 0); c.quaternion.identity(); }
@@ -155,7 +155,7 @@ export class VR {
   /** One message in the middle, one below: whichever the game is showing. */
   #messages(g, dt, up, lit) {
     const E = this.ui.e, pick = E.epi.innerHTML ? E.epi : E.say.innerHTML ? E.say : E.card.innerHTML ? E.card : null, L = pick ? words(pick) : [], cls = pick?.className ?? '', serif = pick === E.epi; if (L.length) this.say.draw(L.join('|') + cls, (x, w) => { let y = 80; L.forEach((t, i) => { const big = serif || i === 0, f = big ? SERIF(serif ? 66 : 82) : MONO(32), c = /^\+.*(paper|multi)/.test(t) || (cls.includes('gold') && big) ? AMBER : cls.includes('teal') && big ? TEAL : CREAM; x.font = f; for (const l of wrap((s) => x.measureText(s).width, t, w - 40)) { put(x, l, w / 2, y, f, c, 'center'); y += big ? 78 : 44; } }); });
-    const s = L.length && !out(pick) && !up; this.say.show(damp(this.say.o, s ? (serif && g.cosmos.on ? 1 : lit) : 0, s ? 12 : 8, dt)); const low = serif ? 2 : cls.includes('org') ? 1 : 0; if (pick && low !== this.low) { this.low = low; this.say.at(low === 2 ? -14 : 0, low ? -22 : 4); }
+    const s = L.length && !out(pick) && !up; this.say.show(damp(this.say.o, s ? (serif ? 1 : lit) : 0, s ? 12 : 8, dt)); const low = serif ? 2 : cls.includes('org') ? 1 : 0; if (pick && low !== this.low) { this.low = low; this.say.at(low === 2 ? -14 : 0, low ? -22 : 4); }
     const h = E.hint.textContent && g.playing ? 'lean to steer, or use a thumbstick' : '', f = h || E.fact.textContent; if (f) this.fact.draw(f, (x, w) => { x.font = MONO(34); wrap((s) => x.measureText(s).width, f, w - 60).forEach((l, i) => put(x, l, w / 2, 50 + i * 48, MONO(34), CREAM, 'center')); }); this.fact.show(damp(this.fact.o, f && !up && !out(E.fact) && (h || !s || !L[1]) ? lit : 0, 9, dt));
     const p = this.ui.pop; if (p) { p.age += dt; p.kick *= Math.exp(-dt * 13); if (p.age > 0.7 || !g.playing) this.ui.pop = null; else if (p.d >= 0.1) { const t = `+${p.d < 1 ? `${p.d.toFixed(1)} GeV` : gev(p.d)}`, [n, unit] = t.split(' '); this.pop.draw(t, (x, w) => { x.font = SERIF(150, 500); const a = x.measureText(n).width; x.font = SERIF(70, 440); const b = x.measureText(unit).width, l = (w - a - b - 14) / 2; put(x, n, l, 150, SERIF(150, 500), TEAL); put(x, unit, l + a + 14, 150, SERIF(70, 440), TEAL); }); this.pop.at(0, 7); this.pop.m.scale.multiplyScalar(1 + p.kick * 0.25); } }
     const q = this.ui.pop; this.pop.show(q && q.d >= 0.1 && !s ? 0.62 * (1 - sat((q.age - 0.5) / 0.2) ** 2) * lit : 0);
