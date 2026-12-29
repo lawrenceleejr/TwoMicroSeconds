@@ -100,8 +100,8 @@ export class UI {
     // Between the messages and you, as large as the gap allows.
     const H = g.cssH, left = (this.railX ??= this.e.rule.getBoundingClientRect().left) + this.gutter; let lo = H * 0.2, hi = H * 0.56; for (const b of this.#boxes(g, 0)) if (b.low) hi = Math.min(hi, b.c - 8); else lo = Math.max(lo, b.d + 8); lo = Math.max(lo, this.speedD ??= this.e.speed.getBoundingClientRect().bottom + 8);
     const k = Math.min(1, (g.w - left - 12) / (p.w * 1.06), (hi - lo) / (p.h * 0.8)), out = sat((p.age - (end - 0.2)) / 0.2); if (k < 0.3) { e.style.opacity = 0; return; }
-    const z = k * Math.min(Math.max(1, (g.w - left - 8) / (p.w * k)), 1 + p.kick * 0.9 * (this.calm ??= matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1)), h = (p.w * k) / 2, X = Math.max(Math.min(g.w / 2, g.w - h - 10), left + h), Y = hi - p.h * k * 0.42;
-    e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%) rotate(${(-4 * p.kick * this.calm).toFixed(2)}deg) scale(${z.toFixed(3)})`; e.style.opacity = 1 - out * out; this.gainAt = { a: X - h - 6, b: X + h + 6, c: Y - p.h * k * 0.42, d: Y + p.h * k * 0.42 }; if (this.youAt && this.youAt.c < this.gainAt.d && this.youAt.d > this.gainAt.c) { this.e.you.style.opacity = 0; this.youK = -1; }
+    const z = k * Math.min(Math.max(1, (g.w - left - 8) / (p.w * k)), 1 + p.kick * 0.9 * (this.calm ??= matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1)), h = (p.w * z) / 2 + 4, X = Math.max(Math.min(g.w / 2, g.w - h - 10), left + h), Y = hi - p.h * k * 0.42;
+    e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%) rotate(${(-4 * p.kick * this.calm).toFixed(2)}deg) scale(${z.toFixed(3)})`; e.style.opacity = 1 - out * out; this.gainAt = { a: X - h - 6, b: X + h + 6, c: Y - p.h * z * 0.5, d: Y + p.h * z * 0.5 }; if (this.youAt && this.youAt.c < this.gainAt.d && this.youAt.d > this.gainAt.c) { this.e.you.style.opacity = 0; this.youK = -1; }
   }
   /** A change of energy and what caused it. One cause at a time: its changes add
    *  up, and stray ions never get credited to something bigger. */
@@ -129,7 +129,7 @@ export class UI {
   #shape() { const q = (m) => matchMedia(m).matches; this.tall = q('(orientation:portrait)'); this.short = q('(max-height:470px)'); this.tight = this.tall || this.short; this.roomy = q('(orientation:landscape) and (min-width:1100px) and (min-height:560px)'); this.gutter = this.tall ? 72 : this.roomy ? 200 : 104; }
   frame(g, dt) {
     this.#tick(dt); this.medal.update(dt); this.at = g.viewS; this.leadX = g.lead.pos.x; this.#boxes(g, dt); this.#you(g); this.#gain(g, dt); this.#foe(g); this.#words(g, dt); this.#speed(g, dt); this.#tags(g); this.#ruler(g); if (!g.playing) return; const L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, lead = g.pack.find((p) => p.m === g.lead), us = lead ? lead.clock.age : 0;
-    set('us', us.toFixed(this.usD), (v) => { this.e.us.textContent = v; }); set('lab', (lead ? lead.clock.lab : 0).toFixed(this.labD), (v) => { this.e.lab.textContent = v; }); set('cx', cx(us).toFixed(1), () => { this.dot.setAttribute('cx', cx(us)); this.dot.setAttribute('cy', cy(us)); this.past.setAttribute('d', curve(Math.min(us, CMAX))); });
+    set('us', us.toFixed(this.usD), (v) => { this.e.us.textContent = v; }); set('lab', (lead ? lead.clock.lab : 0).toFixed(this.tall && lead?.clock.lab >= 99.95 ? 0 : this.labD), (v) => { this.e.lab.textContent = v; }); set('cx', cx(us).toFixed(1), () => { this.dot.setAttribute('cx', cx(us)); this.dot.setAttribute('cy', cy(us)); this.past.setAttribute('d', curve(Math.min(us, CMAX))); });
     const s = g.viewS, alt = s < S.GROUND ? altitudeKm(s) : 0, d = depthM(s); set('alt', s < S.GROUND ? `${alt < 12 ? alt.toFixed(1) : Math.round(alt)} km` : `−${whole(d)} m`, (v) => { this.e.alt.textContent = v; });
     this.e.alt.style.top = `calc(${this.e.rule.getBoundingClientRect ? (this.ruleTop ??= this.e.rule.getBoundingClientRect().top) : 0}px + ${(railFrac(s) * this.H).toFixed(1)}px)`;
     // How far down your energy would take you, if nothing else happened.
@@ -150,13 +150,13 @@ export class UI {
   }
   /** What this fall was worth and to whom: one page for every paper. */
   #tally(L, shop) {
-    const d = this.meta.d, box = el('div', 'tally'), sum = L.reduce((a, q) => a + q.n, 0), top = Math.max(...L.map((q) => q.n), 1), w = Math.min(7, 184 / top), next = TIERS[d.owned + 1]; box.append(el('p', '', sum ? `<b>${papers(sum)}</b> about you` : 'Nothing measured you this time, so nobody has written about you.'));
+    const d = this.meta.d, box = el('div', 'tally'), sum = L.reduce((a, q) => a + q.n, 0), top = Math.max(...L.map((q) => q.n), 1), w = Math.min(7, 184 / top), next = TIERS.find((t) => t.at > d.papers); box.append(el('p', '', sum ? `<b>${papers(sum)}</b> about you` : 'Nothing measured you this time, so nobody has written about you.'));
     if (sum) { const dl = el('dl'); for (const q of L) { let h = ''; for (let i = 0; i < q.n; i++) h += `<path d="M${(i * w).toFixed(1)} 1h${(w * 0.68).toFixed(1)}v8h${(-w * 0.68).toFixed(1)}z"/>`; dl.append(el('dt', '', q.of > 1 && q.k !== 'multi' && q.k !== 'todo' ? `${q.of} ${q.label}s` : q.label), el('dd', '', `<svg width="${(q.n * w).toFixed(0)}" height="10" aria-hidden="true">${h}</svg>${q.n}`)); } box.append(dl); }
-    if (shop && next) box.append(el('p', 'sub', d.papers >= next.cost ? `You have ${whole(d.papers)} in all.` : `You have ${whole(d.papers)}, and the next origin costs ${whole(next.cost)}.`)); return box;
+    if (shop && next) box.append(el('p', 'sub', this.meta.fresh ? `That’s ${papers(d.papers)} in all.` : `That’s ${papers(d.papers)} in all, and the next origin opens at ${whole(next.at)}.`)); return box;
   }
-  /** If you can afford a better origin, the end of a run says so and takes you there. */
+  /** If a better origin has opened, the end of a run says so and takes you there. */
   #upgrade(m) {
-    const i = m.d.owned + 1; if (!m.open || !m.canBuy(i)) return []; const b = this.#btn('shop', `<b>You can upgrade</b><span>${m.view(i).name}, ${papers(TIERS[i].cost)}</span>`, 'upgrade'); return [b];
+    const i = m.fresh; if (!m.open || !i) return []; const b = this.#btn('shop', `<b>You can upgrade</b><span>${m.view(i).name} has opened</span>`, 'upgrade'); return [b];
   }
   /** The numbers of a run: at its end, or later on top of another page. */
   receipt(r, later) {
@@ -171,7 +171,7 @@ export class UI {
   #btn(a, t, c) { const b = el('button', c, t); b.dataset.act = a; return b; }
   shop(meta, back) {
     this.#show('shop'); const e = this.e.shop, d = meta.d, top = e.scrollTop; const fresh = !e.dataset.open; e.dataset.open = 1; e.innerHTML = ''; e.append(el('h2', '', 'origins'), el('p', 'sub', `You have ${papers(d.papers)}, and every detector that measures you will write more.`), el('p', 'pays', [['balloon', 'balloon'], ['hawc', 'HAWC'], ['cms', 'CMS'], ['icecube', 'IceCube'], ['lz', 'LZ']].map(([k, n]) => `<span>${k === 'balloon' || d.met[k] ? n : '?'} <b>${PAPERS[k]}</b></span>`).join('')), el('p', 'marks', [[S.GROUND, 'ground'], [S.CMS, 'cms'], [S.ICECUBE, 'icecube'], [S.LZ, 'lz']].map(([s, k]) => `<span style="left:${((s - 5600) / (S.LZ - 5600) * 100).toFixed(1)}%">${k === 'ground' ? k : d.met[k] ? DETECTORS.find((q) => q.kind === k).label : '?'}</span>`).join(''))); const ol = el('ol');
-    TIERS.forEach((_, i) => { const t = meta.view(i), li = el('li', [i <= d.owned ? 'own' : 'lock', i === d.tier ? 'eq' : '', i === d.owned + 1 ? 'next' : ''].join(' ')); if (i === d.owned + 1) li.classList.remove('lock'); const b = this.#btn('tier', `<span class="m"></span><span class="n">${t.name}</span><span class="e">${i <= d.owned ? t.energy : papers(t.cost)}</span>${this.#far(TIERS[i].muon)}`, ''); b.dataset.i = i; li.append(b); ol.append(li); });
+    const nxt = meta.fresh || TIERS.findIndex((_, i) => !meta.has(i)); TIERS.forEach((_, i) => { const t = meta.view(i), li = el('li', [meta.has(i) ? 'own' : 'lock', i === d.tier ? 'eq' : '', i === nxt ? 'next' : ''].join(' ')); if (i === nxt) li.classList.remove('lock'); const b = this.#btn('tier', `<span class="m"></span><span class="n">${t.name}</span><span class="e">${meta.has(i) ? t.energy : `at ${papers(t.at)}`}</span>${this.#far(TIERS[i].muon)}`, ''); b.dataset.i = i; li.append(b); ol.append(li); });
     const r = el('p', 'row'); r.append(this.#btn('again', 'fall', 'go'), this.#btn('home', 'back', 'ln')); e.append(ol, r); if (!fresh) { [...e.children].forEach((c) => { c.style.animation = 'none'; }); e.scrollTop = top; }
   }
   /** How deep an origin takes you as it comes, and how deep if you play well. */

@@ -14,24 +14,26 @@ export const papers = (n) => `${n.toLocaleString('en-US')} paper${n === 1 ? '' :
 
 /** `energy` is the cosmic ray's. `muon` is what you get of it, in GeV, and that
  *  decides how deep you can go. Each origin puts the next detector within reach
- *  of someone who plays well, and the one after makes it routine. */
+ *  of someone who plays well, and the one after makes it routine. It opens once
+ *  this many papers have been written about you, ever. Nothing is spent. */
 export const TIERS = [
-  { name: 'solar flare', energy: '10 GeV', muon: 3.7, gamma: 0, cost: 0 },
-  { name: 'red dwarf superflare', energy: '100 GeV', muon: 17, gamma: 1, cost: 60 },
-  { name: 'supernova shock front', energy: '10 TeV', muon: 60, gamma: 2.5, cost: 180 },
-  { name: 'pulsar wind nebula', energy: '1 PeV', muon: 160, gamma: 4, cost: 270 },
-  { name: 'magnetar flare', energy: '100 PeV', muon: 360, gamma: 6, cost: 430 },
-  { name: 'active galactic nucleus', energy: '10 EeV', muon: 1250, gamma: 9, cost: 560 },
-  { name: 'the Oh-My-God particle', energy: '320 EeV', muon: 1800, gamma: 14, cost: 750 },
+  { name: 'solar flare', energy: '10 GeV', muon: 3.7, gamma: 0, at: 0 },
+  { name: 'red dwarf superflare', energy: '100 GeV', muon: 17, gamma: 1, at: 60 },
+  { name: 'supernova shock front', energy: '10 TeV', muon: 60, gamma: 2.5, at: 240 },
+  { name: 'pulsar wind nebula', energy: '1 PeV', muon: 160, gamma: 4, at: 510 },
+  { name: 'magnetar flare', energy: '100 PeV', muon: 360, gamma: 6, at: 940 },
+  { name: 'active galactic nucleus', energy: '10 EeV', muon: 1250, gamma: 9, at: 1500 },
+  { name: 'the Oh-My-God particle', energy: '320 EeV', muon: 1800, gamma: 14, at: 2250 },
 ];
-const blank = () => ({ papers: 0, tier: 0, owned: 0, discovered: false, seenIntro: false, lives: [], labs: [], best: 0, muted: false, calm: false, facts: {}, runs: 0, last: null, met: {}, hits: {}, lesson: 0, music: 0.8, sound: 0.8 });
+const blank = () => ({ papers: 0, ever: 1, tier: 0, owned: 0, discovered: false, seenIntro: false, lives: [], labs: [], best: 0, muted: false, calm: false, facts: {}, runs: 0, last: null, met: {}, hits: {}, lesson: 0, music: 0.8, sound: 0.8 });
 
 export class Meta {
-  constructor(store) { this.store = store; const was = this.#read(); this.d = { ...blank(), ...was, papers: was.papers }; this.#sanitize(); }
+  constructor(store) { this.store = store; const was = this.#read(); this.d = { ...blank(), ...was, papers: was.papers, ever: was.ever }; this.#sanitize(); }
   #read() { try { return JSON.parse(this.store?.getItem(KEY) || '{}') || {}; } catch { return {}; } }
   #sanitize() {
     const d = this.d, top = TIERS.length - 1, n = (v) => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
     d.papers = n(d.papers ?? d.sparks); delete d.sparks; /* what they used to be called */ d.owned = Math.min(n(d.owned), top); d.tier = Math.min(n(d.tier), d.owned);
+    if (!d.ever) { d.papers += TIERS[d.owned].at; d.ever = 1; } // origins used to be paid for: give it all back
     d.lives = Array.isArray(d.lives) ? d.lives.filter(Number.isFinite) : [];
     d.labs = Array.isArray(d.labs) ? d.labs.filter(Number.isFinite) : [];
     d.facts = d.facts && typeof d.facts === 'object' && !Array.isArray(d.facts) ? d.facts : {}; d.runs = n(d.runs); d.lesson = Math.min(n(d.lesson), 5); d.met = d.met && typeof d.met === 'object' && !Array.isArray(d.met) ? d.met : {}; d.hits = d.hits && typeof d.hits === 'object' && !Array.isArray(d.hits) ? d.hits : {};
@@ -55,12 +57,14 @@ export class Meta {
   get bonus() { return TIERS[this.d.tier].gamma; }
   get isMax() { return this.d.tier === TIERS.length - 1; }
   earn(n) { this.d.papers += n; this.save(); }
-  canBuy(i) { return i === this.d.owned + 1 && i < TIERS.length && this.d.papers >= TIERS[i].cost; }
-  /** Equip an owned origin or buy the next one. Returns what happened. */
+  has(i) { return i <= this.d.owned || this.d.papers >= TIERS[i]?.at; }
+  /** The best origin that has opened and that you haven't tried, if any. */
+  get fresh() { let i = TIERS.length - 1; while (i > this.d.owned && !this.has(i)) i--; return i > this.d.owned ? i : 0; }
+  /** Start from an origin that's open. Returns what happened. */
   choose(i) {
     if (i <= this.d.owned) { this.d.tier = i; this.save(); return 'equip'; }
-    if (!this.canBuy(i)) return 'deny';
-    this.d.papers -= TIERS[i].cost; this.d.owned = this.d.tier = i; this.save(); return 'buy';
+    if (!this.has(i)) return 'deny';
+    this.d.owned = this.d.tier = i; this.save(); return 'new';
   }
   record(us, lab) {
     this.d.lives.push(+us.toFixed(3)); this.d.labs.push(+lab.toFixed(2));

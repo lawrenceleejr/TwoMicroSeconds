@@ -76,15 +76,17 @@ test('world layout is monotonic and continuous', () => {
 test('the shop, the mystery, and a corrupt save', () => {
   const mem = {}; const store = { getItem: (k) => mem[k], setItem: (k, v) => { mem[k] = v; } };
   const m = new Meta(store);
-  assert.equal(m.choose(1), 'deny'); m.earn(TIERS[1].cost);
-  assert.equal(m.choose(2), 'deny'); assert.equal(m.choose(1), 'buy'); assert.equal(m.d.papers, 0);
+  assert.equal(m.choose(1), 'deny'); m.earn(TIERS[1].at);
+  assert.equal(m.choose(2), 'deny'); assert.equal(m.fresh, 1); assert.equal(m.choose(1), 'new'); assert.equal(m.d.papers, 60); assert.equal(m.fresh, 0); // opened, not paid for
   assert.equal(m.choose(0), 'equip'); assert.equal(new Meta(store).d.owned, 1);
   assert.equal(m.view(6).name, '? ? ?'); m.d.discovered = true; assert.match(m.view(6).name, /Oh-My-God/);
   mem['two-microseconds-v2'] = '{"sparks":"x","tier":99,"owned":2,"lives":[1,null,"a"]}';
-  const bad = new Meta(store); assert.equal(bad.d.papers, 0); assert.equal(bad.d.tier, 2); assert.deepEqual(bad.d.lives, [1]);
-  mem['two-microseconds-v2'] = '{"sparks":90,"owned":1}'; const old = new Meta(store); assert.deepEqual([old.d.papers, old.d.owned, 'sparks' in old.d], [90, 1, false]); old.save(); assert.equal(new Meta(store).d.papers, 90); // the old money, once
+  const bad = new Meta(store); assert.equal(bad.d.papers, TIERS[2].at); // what was spent comes back
+  assert.equal(bad.d.tier, 2); assert.deepEqual(bad.d.lives, [1]);
+  mem['two-microseconds-v2'] = '{"sparks":90,"owned":1}'; const old = new Meta(store); assert.deepEqual([old.d.papers, old.d.owned, 'sparks' in old.d], [150, 1, false]); old.save(); assert.equal(new Meta(store).d.papers, 150); // the old money, once
   mem['two-microseconds-v2'] = '{nope'; assert.equal(new Meta(store).d.tier, 0);
   assert.equal(new Meta(null).d.tier, 0);
+  const n = new Meta(null); n.earn(600); assert.deepEqual([n.fresh, n.choose(3), n.d.papers, n.choose(4)], [3, 'new', 600, 'deny']); assert.ok(TIERS.every((t, i) => !i || t.at > TIERS[i - 1].at));
 });
 
 test('the list is three things that are really there, and all of it can be done', () => {

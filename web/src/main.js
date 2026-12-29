@@ -27,7 +27,7 @@ const act = {
   start: () => { if (race.on) return race.press(); if (document.activeElement?.blur) document.activeElement.blur(); setPause(false); ui.shopClosed(); game.begin(); },
   home: () => { race.leave(); audio.start(); ui.shopClosed(); setPause(false); game.quit(); audio.play('ui'); },
   shop: () => { if (game.state === 'title' || game.state === 'receipt') { audio.start(); audio.play('ui'); ui.shop(meta); } },
-  tier: (i) => { const r = meta.choose(i); audio.play(r === 'buy' ? 'buy' : r === 'deny' ? 'deny' : 'ui'); if (r === 'deny') ui.deny(i); else { if (r === 'buy') { game.flashW = 0.3; } ui.shop(meta); } },
+  tier: (i) => { const r = meta.choose(i); audio.play(r === 'new' ? 'buy' : r === 'deny' ? 'deny' : 'ui'); if (r === 'deny') ui.deny(i); else { if (r === 'new') { game.flashW = 0.3; } ui.shop(meta); } },
 };
 act.again = act.start; act.physics = () => { audio.start(); audio.play('ui'); ui.physics(game); }; act.back = () => { audio.play('ui'); ui.back(); };
 act.detector = (_, k) => { audio.play('ui'); ui.explain(k, game); }; act.run = () => { audio.play('ui'); ui.receipt(game.recall()); }; act.last = () => { audio.start(); audio.play('ui'); ui.receipt(game.recall(), true); };

@@ -53,7 +53,8 @@ documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 - **Papers.** Any instrument that measures you gets papers out of it, and the
   deeper it is the more: a balloon 1, HAWC 3, CMS 8, IceCube 20, LZ 60.
   Each extra kind of detector in one run is a multimessenger bonus of 5. Papers
-  buy a more violent origin, and each origin opens the next detector: HAWC, then
+  are never spent. The more there have ever been, the more violent the origins
+  open to you, and each origin puts the next detector within reach: HAWC, then
   CMS, then IceCube, with LZ only near the end. You won't hear about papers
   until something has measured you.
 - **LZ** was buried to keep muons out. Reaching it is the end of the game, which
