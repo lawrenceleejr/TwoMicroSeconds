@@ -56,7 +56,7 @@ export function compose(seed, pace = 1, scene) {
     const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = r.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const first = new Set(), key = (p) => p[1] ?? p[0]; let deck = shuffle([...must]), i = 0, owe = 1, foul = shuffle([...bad]), j = 0; deck = [...deck.filter((p) => !first.has(key(p)) && first.add(key(p))), ...deck.filter((p, q, a) => a.findIndex((o) => key(o) === key(p)) !== q)]; let stray = s >= S.GROUND ? Infinity : s + 900 * pace; // no one waits for you in the rock
     const bare = () => !j && end - s < 520 * pace; // never a layer with nothing in the way
-    while (s < end) {
+    while (s < end || i < first.size && s < end + 150) { // everything that must be here gets its turn
       if (s > stray) { const ph = beat('sibling', 2); put('sibling', s, clamp(x + r.sign() * r.range(5, 8), -14, 14), { ph }); s += 30 * pace; stray = s + r.range(1900, 2700) * pace; }
       if (bare() || owe-- <= 0 && (i >= deck.length || end - s > (deck.length - i) * 215 * pace)) { owe = 1 + r.int(2); const [fn, ...a] = foul[j++ % foul.length]; phrase[fn](...a); continue; }
       const [fn, ...a] = i < deck.length ? deck[i++] : r.pick(r() < 0.45 ? must.filter((p) => p[0] !== 'wide') : more); phrase[fn](...a);
