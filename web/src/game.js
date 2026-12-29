@@ -105,8 +105,8 @@ export class Game {
   #chain(n) { const was = this.chain.phased; this.chain.add(n); if (!was && this.chain.phased) { this.ui.say('debris can’t touch you', '', 'teal'); this.audio.play('launch'); this.dir.punch(30, 2); this.lead.pop(1); } }
   /** Every change of speed goes through these two, so the display never
    *  misses one. They return the change in energy. */
-  #gain(px, why) { const a = this.fall.energy; this.fall.boost(px); const d = this.fall.energy - a; if (px > 12) this.thin.kick(-Math.min(px, 90) * 0.045 * (this.dir.calm ? 0.35 : 1)); this.ui.sped(d, why); return d; }
-  #lose(px, why) { const a = this.fall.energy; this.fall.slow(px); const d = this.fall.energy - a; if (px > 12) this.thin.kick(Math.min(px, 90) * 0.04 * (this.dir.calm ? 0.35 : 1)); this.ui.sped(d, why, true); return d; }
+  #gain(px, why) { const a = this.fall.energy; this.fall.boost(px); const d = this.fall.energy - a; if (px > 12) this.thin.kick(-Math.min(px, 90) * 0.075 * this.thin.x * (this.dir.calm ? 0.35 : 1)); this.ui.sped(d, why); return d; }
+  #lose(px, why) { const a = this.fall.energy; this.fall.slow(px); const d = this.fall.energy - a; if (px > 12) this.thin.kick(Math.min(px, 90) * 0.06 * (this.dir.calm ? 0.35 : 1)); this.ui.sped(d, why, true); return d; }
   reward(px, name, t, { glitch = 0, hit = 0, chain = 1 } = {}) {
     this.#touched(name);
     const d = this.#gain(px * this.chain.mult, name); this.lessons.cue(ABOUT[name] ?? 'gain'); this.#chain(chain); this.#rush(t.x, t.y, t.s); if (!hit) this.audio.play('note', { pan: this.#pan(t.x) }); else { this.audio.play('thump'); this.lift++; this.audio.advance(this.lift); } this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(-14 - px * 0.3, 3 + hit * 8, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
@@ -282,7 +282,7 @@ export class Game {
     FACE_UP.copy(this.dir.out.up); this.#actors(dt, raw); this.#parking(raw); if (this.state !== 'discover' || this.t < 5.2) this.world.update(dt, this); else { this.world.live.forEach((t) => t.root.position.setZ(t.z(this))); this.world.land.update(raw, this); this.world.rocks.update(this.viewS); this.world.dets.forEach((d) => d.update(raw, this)); }
     { // Length contraction: all that's ahead sits closer and flatter the more energy
       // you have. A gain crunches it, a loss lets it out, and it stays out while posed.
-      const q = this.thin, f = st === 'fall'; q.rest = f ? lerp(1, 0.5, this.speedF ** 0.8) : 1; if (f) q.step(raw, q.rest); else { q.v = 0; q.x = damp(q.x, 1, 3.5, raw); } U.uSquash.value = this.world.root.scale.z = clamp(q.x, 0.3, 1.25);
+      const q = this.thin, f = st === 'fall'; q.rest = f ? lerp(1, 0.42, this.speedF ** 0.55) : 1; if (f) q.step(raw, q.rest); else { q.v = 0; q.x = damp(q.x, 1, 3.5, raw); } U.uSquash.value = this.world.root.scale.z = clamp(q.x, 0.3, 1.25);
     } U.uLamp.value = damp(U.uLamp.value, 1 + 0.6 * (this.heat || 0), 8, raw); U.uLampPos.value.copy(this.lead.pos).add(V(0, 0.8, -2.5));
     this.heat = damp(this.heat || 0, 0, 2.4, raw); if ((this.glitchT = (this.glitchT || 0) - raw) < 0) this.glitch = damp(this.glitch, 0, 5, raw); this.danger = damp(this.danger, 0, 2.2, raw); this.flashW = damp(this.flashW || 0, 0, 5, raw);
     this.fx.update(dt, this.viewS); this.dir.update(raw, this, this.aspect); this.bolts.update(raw, this.cam); this.sky.update(this.viewS, this.cam, this.h || 720, raw); this.audio.hush(this.cosmos.dark); if (this.cosmos.on) { this.cosmos.update(raw, this.cam, this.state === 'discover'); if (this.cosmos.full) this.sky.mesh.visible = this.sky.stars.visible = this.world.root.visible = false; }

@@ -65,8 +65,8 @@ export class Sky {
           az=.25+.75*pow(sat(dot(normalize(vec2(dx,dh)+1e-5),normalize(vec2(uSun.x,dot(uSun,uFwd))))*.5+.5),3.); float b=du*(R+h), disc=b*b-h*(2.*R+h);
           float px=.0016;
           if(rel<0.&&disc>0.){
-            float t=-b-sqrt(disc); vec2 q=vec2(dx,dh)*t+vec2(0.,uScroll);
-            float fp=t*px*(1.+.6/max(-du,.12));
+            float t=-b-sqrt(disc); vec2 q=vec2(dx,dh/uSquash)*t+vec2(0.,uScroll); // the ground contracts along the way you're going
+            float fp=t*px*(1.+.6/max(-du,.12))/sqrt(uSquash);
             float L=land(q,fp), m=smoothstep(-.015,.03,L);
             float toward=smoothstep(-.05,1.15,dh*t/mix(520.,330.,uAir))*(.62+.38*az)+.30*uAir;
             vec3 sea=mix(vec3(.010,.010,.052),vec3(.085,.040,.15),toward);
@@ -87,7 +87,7 @@ export class Sky {
           float dt=(DECK-h)/du; float curve=uAlt>DECK+2.?1.:0.;
           if(dt>0.&&(rel<0.||h<DECK)&&h>3.){
             if(curve>.5){ float hc=h-DECK, dc=b*b-hc*(2.*R+h+DECK); if(dc>0.) dt=-b-sqrt(dc); }
-            vec2 q=vec2(dx,dh)*dt+vec2(0.,uScroll); float fp=dt*px*(1.+.6/max(abs(du),.12));
+            vec2 q=vec2(dx,dh/uSquash)*dt+vec2(0.,uScroll); float fp=dt*px*(1.+.6/max(abs(du),.12))/sqrt(uSquash);
             float c=cloud(q,fp), th=mix(.60,.40,smoothstep(40.,12.,h)); float a=smoothstep(th,th+.20,c);
             float c2=cloud(q+vec2(0.,2.6+fp*1.5),fp); float lit=sat(.42+(c-c2)*4.2);
             float below=step(h,DECK);
