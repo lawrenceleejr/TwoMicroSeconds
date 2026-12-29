@@ -42,7 +42,7 @@ export class VR {
     if (this.live || this.asking) return false; this.asking = true; this.kind = mode.toUpperCase(); let s = null;
     try {
       s = await navigator.xr.requestSession(`immersive-${mode}`, { optionalFeatures: ['local-floor', 'hand-tracking'] }); const gl = this.renderer.getContext(); if (!gl.getContextAttributes()?.xrCompatible) await gl.makeXRCompatible?.();
-      const layer = this.layer = new XRWebGLLayer(s, gl, { antialias: false, depth: false, stencil: false, framebufferScaleFactor: 1.2 }); if ('fixedFoveation' in layer) layer.fixedFoveation = 0; // only the last pass and the words go in here, so it can afford to be sharp
+      const layer = this.layer = new XRWebGLLayer(s, gl, { antialias: false, depth: false, stencil: false }); if ('fixedFoveation' in layer) layer.fixedFoveation = 0.5; // a Quest 3 has drawn with exactly these; it refused a bigger layer with no foveation
       s.updateRenderState({ baseLayer: layer, depthNear: 0.2, depthFar: 6000 }); this.ref = await s.requestReferenceSpace('local'); this.s = s; this.#open(); this.ref.addEventListener?.('reset', () => { this.zero = null; });
       s.addEventListener('end', () => this.#close()); s.addEventListener('selectstart', (e) => { this.point.use(e.inputSource); this.held = this.last; this.swallow = false; }); s.addEventListener('selectend', () => { this.held = null; if (this.slid) { this.slid = false; this.on.save(); } }); s.addEventListener('select', () => this.#press()); s.addEventListener('visibilitychange', () => { if (s.visibilityState === 'hidden' || s.visibilityState === 'visible-blurred') this.on.pause(true); });
       // Ask for frames first. The headset only confirms a new rate once they
@@ -55,7 +55,7 @@ export class VR {
   leave() { this.s?.end?.()?.catch?.(() => {}); }
 
   #open() {
-    const g = this.game, r = this.renderer, L = this.layer; this.live = true; this.last = 0; this.drawn = 0; this.why = null; this.zero = null; this.rate = new Pace(); this.dark = 1; this.mode = null; this.seatX = 0; this.pressed = {}; this.held = null; this.slid = this.swallow = false; this.dim = 0; this.menu = new Menu((page) => this.#choices(page), () => this.#buzz(0.12, 12)); this.t = 0; this.idleT = 0;
+    const g = this.game, r = this.renderer, L = this.layer; this.live = true; this.last = 0; this.drawn = 0; this.why = null; this.fault = ''; this.trace = false; this.zero = null; this.rate = new Pace(); this.dark = 1; this.mode = null; this.seatX = 0; this.pressed = {}; this.held = null; this.slid = this.swallow = false; this.dim = 0; this.menu = new Menu((page) => this.#choices(page), () => this.#buzz(0.12, 12)); this.t = 0; this.idleT = 0;
     this.rt = new THREE.WebGLRenderTarget(L.framebufferWidth || r.domElement.width, L.framebufferHeight || r.domElement.height, { depthBuffer: false }); r.setRenderTargetFramebuffer(this.rt, L.framebuffer ?? null); this.rt.scissorTest = true;
     this.post = new Post(r, { samples: 2, depth: false, room: this.kind === 'AR' }); this.eye = new THREE.PerspectiveCamera(); this.eye.matrixAutoUpdate = this.eye.matrixWorldAutoUpdate = false; this.rig = new THREE.Matrix4(); this.head = new THREE.Matrix4();
     // The sky is the dearest thing here and the softest, so it is drawn smaller.
@@ -77,7 +77,7 @@ export class VR {
     if (page === 'origins') return { title: 'origins', sub: `${papers(d.papers)} so far`, rows: [...TIERS.map((_, i) => { const t = M.view(i), has = M.has(i); return { t: plain(t.name), v: has ? t.energy : `at ${papers(t.at)}`, off: !has, lit: i === d.tier, go: () => this.on.origin(i) }; }), { t: 'back', go: () => { this.audio.play('ui'); this.menu.open(); } }] };
     if (page === 'read') { const e = this.ui.e.exp; return { title: e.querySelector('h2')?.textContent ?? '', text: this.#prose(e), rows: [{ t: 'back', go: () => { this.audio.play('ui'); this.menu.open(); } }] }; }
     const vol = (k) => ({ t: k === 'music' ? 'music' : 'sounds', slide: d.muted ? 0 : d[k] ?? 0.8, set: (v) => { this.on.volume(k, v); this.slid = true; } });
-    return { title: g.paused ? 'paused' : 'menu', foot: this.audio.report(), rows: [up ? { t: g.over ? 'go again' : 'go', go: go(this.on.again) } : { t: 'carry on', go: () => { this.audio.play('ui'); this.#shut(); } }, ...(up ? [] : [{ t: 'start over', go: go(this.on.again) }]), ...(g.over && !this.ui.e.exp.hidden ? [{ t: `read about ${this.ui.e.exp.querySelector('h2')?.textContent ?? 'it'}`, go: () => { this.audio.play('ui'); this.menu.open('read'); } }] : []), ...(M?.open ? [{ t: 'origins', v: plain(M.view(d.tier).name), go: () => { this.audio.play('ui'); this.menu.open('origins'); } }] : []), vol('music'), vol('sound'), ...(g.state === 'title' ? [] : [{ t: 'title page', go: go(this.on.home) }]), { t: `leave ${this.kind}`, go: () => { this.menu.close(); this.leave(); } }] };
+    return { title: g.paused ? 'paused' : 'menu', foot: this.audio.report() + (this.fault ? `; picture: ${this.fault}` : ''), rows: [up ? { t: g.over ? 'go again' : 'go', go: go(this.on.again) } : { t: 'carry on', go: () => { this.audio.play('ui'); this.#shut(); } }, ...(up ? [] : [{ t: 'start over', go: go(this.on.again) }]), ...(g.over && !this.ui.e.exp.hidden ? [{ t: `read about ${this.ui.e.exp.querySelector('h2')?.textContent ?? 'it'}`, go: () => { this.audio.play('ui'); this.menu.open('read'); } }] : []), ...(M?.open ? [{ t: 'origins', v: plain(M.view(d.tier).name), go: () => { this.audio.play('ui'); this.menu.open('origins'); } }] : []), vol('music'), vol('sound'), ...(g.state === 'title' ? [] : [{ t: 'title page', go: go(this.on.home) }]), { t: `leave ${this.kind}`, go: () => { this.menu.close(); this.leave(); } }] };
   }
   #prose(e) { return [...e.querySelectorAll('p:not(.row), li')].filter((p) => !p.closest('figure, svg')).map((p) => p.textContent.trim()).filter(Boolean); }
   #buzz(v, ms) { const i = this.point.src; i?.gamepad?.hapticActuators?.[0]?.pulse?.(v, ms)?.catch?.(() => {}); }
@@ -101,7 +101,20 @@ export class VR {
   };
   #step(now, frame) {
     const ms = this.last ? now - this.last : 14; this.last = now; if (!this.fixed && ms < 400) this.rate.step(ms * 60 / (this.s.frameRate || 72));
-    const pose = frame.getViewerPose(this.ref); if (pose) this.#hands(pose, frame); if (ms < 400) this.on.tick(clamp(ms / 1000, 0.001, 1 / 20)); if (pose && this.live) { this.#draw(pose); if (this.drawn++ < 3) { const gl = this.renderer.getContext(), bad = gl.isContextLost() ? 'lost' : gl.getError(); if (bad) throw new Error(`the graphics stopped (${bad})`); } }
+    const pose = frame.getViewerPose(this.ref); if (pose) this.#hands(pose, frame); if (ms < 400) this.on.tick(clamp(ms / 1000, 0.001, 1 / 20)); if (pose && this.live) { this.#look(() => this.#draw(pose)); this.drawn++; }
+  }
+
+  /** Draw, and for the first few frames see whether the graphics complained. A
+   *  complaint is worth knowing about but it isn't the end: most of them cost
+   *  one call and nothing you'd notice. So find the call, note it for the menu,
+   *  and carry on. Only a lost context stops the show. */
+  #look(draw) {
+    const gl = this.renderer.getContext(), n = this.drawn; if (n > 4 && !this.trace) return draw(); if (gl.isContextLost()) throw new Error('the graphics were lost');
+    if (!this.trace) { draw(); const e = gl.getError(); if (e) { this.fault = `error ${e}`; this.trace = n < 60; while (gl.getError() && !gl.isContextLost()); } return; }
+    this.trace = false; const undo = [], ext = gl.getExtension('WEBGL_multisampled_render_to_texture'); let found = '';
+    for (const o of [gl, ext]) if (o) for (const k in o) { const f = o[k]; if (typeof f !== 'function' || k === 'getError' || k === 'isContextLost') continue; o[k] = (...a) => { const r = f.apply(o, a); if (!found) { const e = gl.getError(); if (e) found = `${e} from ${k}(${a.map((v) => (typeof v === 'number' ? v : v === null ? 'null' : typeof v)).join(' ').slice(0, 60)})`; } return r; }; undo.push(() => delete o[k]); }
+    try { draw(); } finally { undo.forEach((f) => f()); } if (!found) return; this.fault = found; console.warn('graphics:', found);
+    if (/multisample|blitFramebuffer/i.test(found) && this.post.rt.samples) { this.post.dispose(); this.post = new Post(this.renderer, { samples: 0, depth: false, room: this.kind === 'AR' }); } // it won't smooth edges this way: do without
   }
 
   // ------------------------------------------------------------ the seat ----
@@ -118,7 +131,7 @@ export class VR {
 
   // ---------------------------------------------------------- both eyes ----
   #draw(pose) {
-    const g = this.game, r = this.renderer, E = this.eye, u = this.post.u, w = g.post.u, m = new THREE.Matrix4(), q = this.fixed ?? 0.86 * this.rate.quality; g.snap = null;
+    const g = this.game, r = this.renderer, E = this.eye, u = this.post.u, w = g.post.u, m = new THREE.Matrix4(), q = this.fixed ?? this.rate.quality; g.snap = null;
     for (const k of ['time', 'bloom', 'doppler', 'sat_', 'expo']) u[k].value = w[k].value; u.white.value = w.white.value * 0.35; const ar = this.kind === 'AR'; u.there.value = 1 - this.dark; u.fade.value = Math.max(Math.min(w.fade.value, 0.72), ar ? 0 : this.dark, this.dim * 0.62); // a blink is to black, or to the room u.paper.value = 0; for (const k of ['fringe', 'speed', 'glitch', 'dof', 'vig', 'bars', 'danger']) u[k].value = 0;
     this.head.makeRotationY(-this.zero.yaw).premultiply(this.rig); this.hud.matrix.copy(this.rig); this.hud.matrixWorldNeedsUpdate = true; this.back.visible = g.sky.mesh.visible; const z = this.zero.p;
     for (const v of pose.views) {
