@@ -1,3 +1,4 @@
+import { caps } from '../src/core/case.js';
 import { lean, wrap } from '../src/render/vr.js';
 import * as SEEN from '../src/world/lz230616.js';
 import test from 'node:test';
@@ -129,6 +130,9 @@ test('starting from scratch erases progress and keeps preferences', () => {
 test('it starts quietly, and leaves a volume you chose alone', () => {
   const vol = (was) => { const { d } = new Meta({ getItem: () => was && JSON.stringify(was), setItem() {} }); return [d.music, d.sound]; };
   assert.deepEqual([vol(null), vol({ music: 0.8, sound: 0.8 }), vol({ music: 0.3, sound: 0.8 }), vol({ music: 0.8, sound: 0.8, soft: 1 })], [[0.4, 0.4], [0.4, 0.4], [0.3, 0.8], [0.8, 0.8]]);
+});
+test('short things are in title case, and units and names keep their own', () => {
+  for (const [a, b] of [['ride an aurora from end to end', 'Ride an Aurora From End to End'], ['the Oh-My-God particle', 'The Oh-My-God Particle'], ['1.5 to 2.5 km down', '1.5 to 2.5 km Down'], ['you lived 2.1 µs', 'You Lived 2.1 µs'], ['Earth’s clock', 'Earth’s Clock'], ['<b class="on it">all of it</b>', '<b class="on it">All of It</b>'], ['to-do', 'To-Do'], ['carry on', 'Carry On'], ['', '']]) assert.equal(caps(a), b);
 });
 test('speed is a percentage of light speed and never rounds up to it', () => {
   assert.equal(percent(0.936, 4), '93.60'); assert.equal(percent(0.99999, 4), '99.99'); assert.equal(percent(beta(2), 4), '86.60');

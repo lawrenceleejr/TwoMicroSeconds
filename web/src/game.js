@@ -158,7 +158,7 @@ export class Game {
   bolt(x, y, s, w = 1) { const o = V((Math.random() - 0.5) * 16, -34, 0); this.bolts.strike(() => V(x, y, (this.viewS - s) * this.thin.x), () => V(x + o.x, y + o.y, (this.viewS - s - 10) * this.thin.x), { life: 0.45, width: 0.4 * w, jag: 2.4 }); }
   dig(name, t, quiet) {
     if (!quiet) this.reward(56, name, t, { hit: 0.7, chain: 2 }); else this.ui.word(name, t.x, 2.4, t.s + 20);
-    if (!this.duel && this.fusionU() < 0.14) { this.publish('fusion', 'muon fusion'); this.#gain(120, 'fusion'); this.lessons.cue('fusion'); this.flashW = 0.8; this.audio.play('detect'); this.dir.shake(0.7); this.ui.say('fusion', `+${papers(PAPERS.fusion)}`, 'gold'); }
+    if (!this.duel && this.fusionU() < 0.14) { this.publish('fusion', 'muon fusion'); this.#gain(120, 'fusion'); this.lessons.cue('fusion'); this.flashW = 0.8; this.audio.play('detect'); this.dir.shake(0.7); this.ui.say('fusion', `+${PAPERS.fusion} Papers`, 'gold'); }
   }
   photo(caption) { this.wantPhoto = { caption, in: 0.12 }; }
   adopt(x, y) {

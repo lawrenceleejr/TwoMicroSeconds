@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>gone in two µs</title>
-<meta name="claude:search" content="Gone in two µs is a browser game about the brief life of a muon. You fall from the edge of space through auroras, clouds, ice and rock toward a dark matter detector, steering left and right before your clock runs out. Built with three.js; plays with keyboard, touch or gamepad.">
+<title>Gone in Two µs</title>
+<meta name="claude:search" content="Gone in Two µs is a browser game about the brief life of a muon. You fall from the edge of space through auroras, clouds, ice and rock toward a dark matter detector, steering left and right before your clock runs out. Built with three.js; plays with keyboard, touch or gamepad.">
 <meta name="description" content="The (brief) life of a muon. A small, strange, physically honest game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
@@ -15,19 +15,19 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 </head>
 <body>
-<canvas id="gl" aria-label="gone in two microseconds, a game"></canvas>
+<canvas id="gl" aria-label="Gone in Two Microseconds, a game"></canvas>
 <div id="ui">
   <div id="words" aria-hidden="true"></div>
 
   <div id="foeat" aria-hidden="true" hidden></div>
   <section id="hud" hidden>
-    <div id="clock"><p><span>your clock</span><b id="us">0.00</b><i>µs</i></p><p class="lab"><span>Earth<em>’s clock</em></span><b id="lab">0.0</b><i>µs</i></p>
+    <div id="clock"><p><span>Your Clock</span><b id="us">0.00</b><i>µs</i></p><p class="lab"><span>Earth<em>’s Clock</em></span><b id="lab">0.0</b><i>µs</i></p>
       <svg id="curve" viewBox="0 0 150 34" aria-hidden="true"><path id="cv-all"/><path id="cv-past"/><circle id="cv-dot" r="2.6"/></svg>
       <div id="pack" aria-hidden="true"></div></div>
     <svg id="rule" aria-hidden="true"></svg>
     <div id="gain" aria-hidden="true"></div>
     <div id="alt" aria-hidden="true"></div>
-    <div id="reach" aria-hidden="true" hidden>stopping point at <b></b></div>
+    <div id="reach" aria-hidden="true" hidden>Stopping Point at <b></b></div>
     <div id="tr"><span id="papers"></span><button id="b-pause" aria-label="pause"><svg viewBox="0 0 16 18" aria-hidden="true"><rect x="1" width="5" height="18" rx="1.2"/><rect x="10" width="5" height="18" rx="1.2"/></svg></button></div>
   </section>
 
@@ -38,8 +38,8 @@
   </div>
 
   <div id="tags" aria-hidden="true"></div>
-  <div id="you" aria-hidden="true">you</div>
-  <div id="foe" aria-hidden="true" hidden>them</div>
+  <div id="you" aria-hidden="true">You</div>
+  <div id="foe" aria-hidden="true" hidden>Them</div>
   <div id="card" aria-live="polite"></div>
   <div id="say" aria-live="polite"></div>
   <div id="hint" aria-live="polite"></div>
@@ -50,11 +50,11 @@
   <div id="ruler" aria-hidden="true" hidden><i></i><span></span></div>
 
   <section id="title" class="scr" hidden>
-    <h1 aria-label="gone in two microseconds">gone in<br>two µs</h1>
-    <p class="sub">the (brief) life of a <a href="https://en.wikipedia.org/wiki/Muon" target="_blank" rel="noopener">muon</a> <span>(MYOO-on)</span></p>
-    <p class="fall"><button id="b-fall" class="go">go</button><button id="b-ar" class="ln" hidden>enter AR</button></p>
+    <h1 aria-label="Gone in Two Microseconds">Gone in<br>Two µs</h1>
+    <p class="sub">The (Brief) Life of a <a href="https://en.wikipedia.org/wiki/Muon" target="_blank" rel="noopener">Muon</a> <span>(MYOO-on)</span></p>
+    <p class="fall"><button id="b-fall" class="go">Go</button><button id="b-ar" class="ln" hidden>Enter AR</button></p>
     <p id="vr-why" role="status" hidden></p>
-    <p class="from"><span><button id="b-origin" class="ln"></button><button data-act="race" class="ln">race a friend</button></span><span><button data-act="last" id="b-last" class="ln">last run</button><button data-act="physics" class="ln">physics</button><button data-act="settings" class="ln">settings</button></span></p>
+    <p class="from"><span><button id="b-origin" class="ln"></button><button data-act="race" class="ln">Race a Friend</button></span><span><button data-act="last" id="b-last" class="ln">Last Run</button><button data-act="physics" class="ln">Physics</button><button data-act="settings" class="ln">Settings</button></span></p>
     <p class="how" id="how"></p>
   </section>
 
@@ -64,35 +64,35 @@
   <section id="race" class="scr" hidden></section>
   <section id="exp" class="scr" hidden></section>
   <section id="settings" class="scr" hidden>
-    <h2>settings</h2>
-    <p class="vol"><label for="v-music">music</label><input id="v-music" type="range" min="0" max="100"></p>
-    <p class="vol"><label for="v-sound">sounds</label><input id="v-sound" type="range" min="0" max="100"></p>
-    <p class="row"><button id="b-mute" class="ln"></button><button id="b-calm" class="ln"></button><button id="b-room" class="ln" hidden></button><button id="b-full" class="ln">fullscreen</button></p>
-    <p class="row" id="ask"><button data-act="reset" class="ln">start from scratch</button></p>
-    <p class="row"><button data-act="back" class="go">back</button></p>
+    <h2>Settings</h2>
+    <p class="vol"><label for="v-music">Music</label><input id="v-music" type="range" min="0" max="100"></p>
+    <p class="vol"><label for="v-sound">Sounds</label><input id="v-sound" type="range" min="0" max="100"></p>
+    <p class="row"><button id="b-mute" class="ln"></button><button id="b-calm" class="ln"></button><button id="b-room" class="ln" hidden></button><button id="b-full" class="ln">Fullscreen</button></p>
+    <p class="row" id="ask"><button data-act="reset" class="ln">Start From Scratch</button></p>
+    <p class="row"><button data-act="back" class="go">Back</button></p>
     <div class="cred">
       <dl>
-        <dt>made by</dt><dd><b><a href="https://cern.ch/larry" target="_blank" rel="noopener">Lawrence Lee</a></b></dd>
-        <dt>with support from</dt><dd><b><a href="https://tovaholmes.com" target="_blank" rel="noopener">Tova Holmes</a></b></dd>
-        <dt>at</dt><dd>University of Tennessee, Knoxville</dd>
+        <dt>Made By</dt><dd><b><a href="https://cern.ch/larry" target="_blank" rel="noopener">Lawrence Lee</a></b></dd>
+        <dt>With Support From</dt><dd><b><a href="https://tovaholmes.com" target="_blank" rel="noopener">Tova Holmes</a></b></dd>
+        <dt>At</dt><dd>University of Tennessee, Knoxville</dd>
       </dl>
-      <h3>tools</h3>
+      <h3>Tools</h3>
       <dl>
-        <dt>building</dt><dd>three.js, Vite, Claude, and Godot for the first version</dd>
-        <dt>testing</dt><dd>Playwright, Meta’s WebXR emulator</dd>
-        <dt>type</dt><dd>Fraunces, Figtree</dd>
-        <dt>racing</dt><dd>EMQX, HiveMQ and Mosquitto relays</dd>
-        <dt>hosting</dt><dd><a href="https://github.com/lawrenceleejr/TwoMicroSeconds" target="_blank" rel="noopener">GitHub</a></dd>
-        <dt>the flash in LZ</dt><dd>the LZ collaboration’s event display</dd>
+        <dt>Building</dt><dd>three.js, Vite, Claude, and Godot for the First Version</dd>
+        <dt>Testing</dt><dd>Playwright, Meta’s WebXR Emulator</dd>
+        <dt>Type</dt><dd>Fraunces, Figtree</dd>
+        <dt>Racing</dt><dd>EMQX, HiveMQ and Mosquitto Relays</dd>
+        <dt>Hosting</dt><dd><a href="https://github.com/lawrenceleejr/TwoMicroSeconds" target="_blank" rel="noopener">GitHub</a></dd>
+        <dt>The Flash in LZ</dt><dd>The LZ Collaboration’s Event Display</dd>
       </dl>
       <img class="nsf" src="./src/ui/nsf.webp" width="72" height="72" alt="U.S. National Science Foundation">
     </div>
   </section>
   <section id="pause" class="scr" hidden>
-    <h2>paused</h2>
+    <h2>Paused</h2>
     <p id="gam"></p>
     <ul id="list"></ul>
-    <p class="row"><button id="b-resume" class="go">resume</button><button data-act="last" id="b-last2" class="ln">last run</button><button data-act="physics" class="ln">physics</button><button data-act="settings" class="ln">settings</button><button id="b-quit" class="ln">quit</button></p>
+    <p class="row"><button id="b-resume" class="go">Resume</button><button data-act="last" id="b-last2" class="ln">Last Run</button><button data-act="physics" class="ln">Physics</button><button data-act="settings" class="ln">Settings</button><button id="b-quit" class="ln">Quit</button></p>
   </section>
 </div>
 <script type="module" src="/src/main.js"></script>

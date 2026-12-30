@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { AMBER, CREAM, LILAC, SANS, SERIF, YOU, put, wrap } from './card.js';
 import { clamp } from '../core/math.js';
+import { caps } from '../core/case.js';
 
 const W = 1024, H = 768, L = 172, R = 852, SL = 400, SR = 730; // the card, the column, and where sliders run
 export class Menu {
@@ -20,11 +21,11 @@ export class Menu {
   draw(card) {
     const { title, sub, text, rows } = this.get();
     card.draw(`m${this.page}${this.i}${title}${sub}${text}${rows.map((r) => [r.t, r.v, r.slide, r.off, r.lit])}`, (x) => {
-      put(x, title, L, 118, SERIF(92, 380), CREAM); if (sub) put(x, sub, L, 166, SANS(26), LILAC);
+      put(x, caps(title), L, 118, SERIF(92, 380), CREAM); if (sub) put(x, caps(sub), L, 166, SANS(26), LILAC);
       if (text) { let y = 190; x.font = SANS(31); for (const t of text) { for (const l of wrap((q) => x.measureText(q).width, t, R - L + 40)) { if (y < this.top - 20) put(x, l, L, y, SANS(31), CREAM); y += 44; } y += 18; } }
       rows.forEach((r, i) => {
         const y = this.top + (i + 0.5) * this.h + 11, on = i === this.i, c = on ? AMBER : r.off ? 'rgba(179,172,217,.55)' : r.lit ? YOU : CREAM; if (on) { x.beginPath(); x.arc(L - 34, y - 11, 7, 0, 7); x.fillStyle = AMBER; x.fill(); }
-        put(x, r.t, L, y, SANS(34), c); if (r.v) put(x, r.v, R, y, SANS(26), on ? AMBER : LILAC, 'right');
+        put(x, caps(r.t), L, y, SANS(34), c); if (r.v) put(x, caps(r.v), R, y, SANS(26), on ? AMBER : LILAC, 'right');
         if (r.slide !== undefined) { const at = SL + r.slide * (SR - SL), line = (a, b, s, w) => { x.beginPath(); x.moveTo(a, y - 11); x.lineTo(b, y - 11); x.strokeStyle = s; x.lineWidth = w; x.stroke(); }; line(SL, SR, 'rgba(179,172,217,.5)', 2); line(SL, at, c, 4); x.beginPath(); x.arc(at, y - 11, 10, 0, 7); x.fillStyle = c; x.fill(); put(x, `${Math.round(r.slide * 100)}%`, R, y, SANS(26), on ? AMBER : LILAC, 'right'); }
       });
     });

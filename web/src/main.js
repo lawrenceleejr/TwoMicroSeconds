@@ -15,7 +15,7 @@ let store = null, vr = null; try { store = window.localStorage; } catch { /* san
 const meta = new Meta(test ? null : store); if (!store?.getItem?.('two-microseconds-v2') && matchMedia('(prefers-reduced-motion: reduce)').matches) meta.d.calm = true;
 // A headset wants to know at birth that this will be drawn in it.
 const headsetLike = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent), own = headsetLike && canvas.getContext('webgl2', { alpha: true, depth: false, stencil: false, antialias: false, premultipliedAlpha: true, powerPreference: 'high-performance', xrCompatible: true });
-let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, ...(own && { context: own }), antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); } catch { document.getElementById('ui').innerHTML = '<p style="position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center">needs WebGL 2</p>'; throw new Error('no webgl'); }
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, ...(own && { context: own }), antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); } catch { document.getElementById('ui').innerHTML = '<p style="position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center">Needs WebGL 2</p>'; throw new Error('no webgl'); }
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.setPixelRatio(1);
 const ui = new UI(), audio = new Audio({ light: headsetLike }), input = new Input(canvas), game = new Game({ renderer, ui, audio, input, meta }); audio.mute(meta.d.muted); audio.volume(meta.d.music, meta.d.sound); audio.prepare(); game.paused = false;
 const race = new Race({ game, ui, audio, begin: (duel) => { setPause(false); ui.shopClosed(); game.begin(duel); } }); game.onDuel = () => race.finish();
@@ -36,7 +36,7 @@ act.again = act.start; act.physics = () => { audio.start(); audio.play('ui'); ui
 act.wrong = () => { audio.play('ui'); ui.wrong(); };
 act.detector = (_, k) => { audio.play('ui'); ui.explain(k, game); }; act.run = () => { audio.play('ui'); ui.receipt(game.recall()); }; act.last = () => { audio.start(); audio.play('ui'); ui.receipt(game.recall(), true); };
 act.race = () => { audio.start(); audio.play('ui'); race.menu(); }; act.host = () => { audio.play('ui'); race.host(); };
-act.invite = async (_, k, b) => { const url = `${location.origin}${location.pathname}?race=${race.code}`; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); b.textContent = 'link copied'; } } catch (e) { if (e.name !== 'AbortError') b.textContent = 'couldn’t copy'; } };
+act.invite = async (_, k, b) => { const url = `${location.origin}${location.pathname}?race=${race.code}`; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); b.textContent = 'Link Copied'; } } catch (e) { if (e.name !== 'AbortError') b.textContent = 'Couldn’t Copy'; } };
 document.getElementById('ui').addEventListener('submit', (e) => { e.preventDefault(); audio.start(); document.activeElement?.blur?.(); race.join(document.getElementById('code').value); });
 act.settings = () => { audio.start(); audio.play('ui'); ui.settings(meta.d); }; act.reset = () => { audio.play('ui'); ui.confirm(true); }; act.keep = () => { audio.play('ui'); ui.confirm(false); };
 act.erase = () => { setPause(false); game.toTitle(); game.earned = []; meta.reset(); audio.play('decay'); ui.title(meta); };
@@ -64,7 +64,7 @@ vr = new VR({ renderer, game, ui, audio, input, on: {
 } });
 { // One way in: with your room around it. A headset that can't show you the room gets the game without.
   const b = document.getElementById('b-ar'), set = document.getElementById('b-room'); let how = 'ar';
-  const look = async () => { const phone = !headsetLike && /Android/.test(navigator.userAgent), ar = !phone && await VR.possible('ar'), any = ar || (!phone && await VR.possible('vr')); how = ar ? 'ar' : 'vr'; b.textContent = `enter ${how.toUpperCase()}`; b.hidden = !any; set.hidden = !ar; }; look(); // a phone's idea of AR is a camera held up, and this isn't that
+  const look = async () => { const phone = !headsetLike && /Android/.test(navigator.userAgent), ar = !phone && await VR.possible('ar'), any = ar || (!phone && await VR.possible('vr')); how = ar ? 'ar' : 'vr'; b.textContent = `Enter ${how.toUpperCase()}`; b.hidden = !any; set.hidden = !ar; }; look(); // a phone's idea of AR is a camera held up, and this isn't that
   navigator.xr?.addEventListener?.('devicechange', look); set.addEventListener('click', room);
   b.addEventListener('click', () => { audio.start(); const p = document.getElementById('vr-why'); p.hidden = true; vr.enter(how).catch((e) => { p.textContent = `${how.toUpperCase()} didn’t start: ${e.message}`; p.hidden = false; }); });
 }

@@ -1,10 +1,11 @@
 // One line drawing per detector: you in gold, the light you made in blue,
 // everything labelled where it is. No frames, no legends.
 import { S } from '../core/atmos.js';
+import { caps } from '../core/case.js';
 import { energyFor, gev } from '../core/physics.js';
 const NS = 'http://www.w3.org/2000/svg', f = (v) => v.toFixed(1);
 const line = (a, b, c, d, k = '') => `<line class="${k}" x1="${f(a)}" y1="${f(b)}" x2="${f(c)}" y2="${f(d)}"/>`;
-const text = (x, y, t, k = '', a = 'start') => `<text class="${k}" x="${f(x)}" y="${f(y)}" text-anchor="${a}">${t}</text>`;
+const text = (x, y, t, k = '', a = 'start') => `<text class="${k}" x="${f(x)}" y="${f(y)}" text-anchor="${a}">${caps(t)}</text>`;
 const dot = (x, y, r, k = '') => `<circle class="${k}" cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/>`;
 const path = (d, k = '') => `<path class="${k}" d="${d}"/>`;
 

@@ -53,7 +53,7 @@ const along = (T, v, a, b) => { for (let i = 0; i < T.length - 1; i++) if (v <= 
 export const load = (s) => (s <= S.GROUND ? 0 : along(LOAD, s, 0, 1));
 export const under = (mwe) => (mwe <= 0 ? S.GROUND : along(LOAD, mwe, 1, 0));
 /** The marks on every depth scale. */
-export const MARKS = [[0, '100 km'], [S.MESO, '85'], [S.STRATO, '50'], [S.TROPO, '12'], [S.GROUND, 'ground'], [S.CMS, '−100 m'], [S.ICECUBE, '−1,450'], [S.LZ, '−1,480']];
+export const MARKS = [[0, '100 km'], [S.MESO, '85'], [S.STRATO, '50'], [S.TROPO, '12'], [S.GROUND, 'Ground'], [S.CMS, '−100 m'], [S.ICECUBE, '−1,450'], [S.LZ, '−1,480']];
 export function layerAt(s) {
   let i = 0;
   while (i < LAYERS.length - 1 && s >= LAYERS[i + 1].s) i++;
