@@ -1,6 +1,6 @@
 # gone in two µs
 
-**[Play it here](https://lawrenceleejr.github.io/TwoMicroSeconds/)**
+**[Play it here](https://goneintwo.us/)**
 
 *the (brief) life of a muon*
 
@@ -142,7 +142,7 @@ node tools/play.mjs --out shots   # plays the whole game headlessly
 ```
 
 CI tests, builds and plays every push. Only `main` is published to
-[GitHub Pages](https://lawrenceleejr.github.io/TwoMicroSeconds/).
+[GitHub Pages](https://goneintwo.us/).
 
 ```
 web/src/
