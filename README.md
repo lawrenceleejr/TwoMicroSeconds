@@ -1,4 +1,4 @@
-# gone in two µs
+# Gone in Two µs
 
 **[Play it here](https://goneintwo.us/)**
 
@@ -18,7 +18,7 @@ three.js. The original Godot game is untouched in the rest of the repo and
 documented [below](#the-original-godot). Why it was rebuilt, and what changed:
 [docs/AUDIT.md](docs/AUDIT.md).
 
-## how to play
+## How to Play
 
 | | keyboard | touch | gamepad |
 |---|---|---|---|
@@ -72,7 +72,7 @@ flat game become blinks. The race stays on the flat page.
   ([LZ's paper](https://arxiv.org/abs/2609.02823)).
 - **R** starts again at once.
 
-### race a friend
+### Race a Friend
 
 It works between any two phones or computers. One hosts and gets a four-letter code; the other types it in, or opens the
 link. Both get the same sky and the same lifetimes, and nobody can pause. The
@@ -130,7 +130,7 @@ silent switch mutes it.
 
 *settings* has music and sound levels, calmer motion, and *start from scratch*.
 
-## run it
+## Run It
 
 ```sh
 cd web
@@ -156,7 +156,7 @@ web/src/
 
 ---
 
-# the original (Godot)
+# The Original (Godot)
 
 [![build-macos](https://github.com/lawrenceleejr/TwoMicroSeconds/actions/workflows/build-macos.yml/badge.svg)](https://github.com/lawrenceleejr/TwoMicroSeconds/actions/workflows/build-macos.yml)
 
@@ -185,7 +185,7 @@ that rises alone to space, and a mystery that stays open. Every death is
 logged: a persistent histogram of proper lifetimes converges on 2.2 µs as
 you play, with the γ-stretched lab-frame distribution underneath.
 
-## how to play the original
+## How to Play the Original
 
 | input | action |
 |---|---|
@@ -217,7 +217,7 @@ drifting space junk — they bleed your speed, though a clean graze pays a
 spark. Fresh solar-flare muons cannot even reach the ground — early runs
 are for sparks; come back heavier.
 
-## sparks & the origin shop
+## Sparks & the Origin Shop
 
 Drowsy **satellites** drift through the thermosphere. Bump one and its flight
 computer reboots — the screen glitches out for half a second, you pocket a
@@ -235,7 +235,7 @@ nucleus → and a final tier the shop only shows as **? ? ?** — carry it all
 the way down to LZ and the epilogue tells you what you were (Utah, 1991,
 3×10²⁰ eV) and why that should have been impossible.
 
-## download (macOS)
+## Download (macOS)
 
 Every push to `main` builds a DMG on GitHub Actions:
 
@@ -257,7 +257,7 @@ Every push to `main` builds a DMG on GitHub Actions:
    "/Applications/Two Microseconds.app/Contents/MacOS/Two Microseconds"
    ```
 
-## the physics (yes, really)
+## The Physics (Yes, Really)
 
 Cosmic-ray muons are created ~15 km up and live 2.2 µs in their own frame.
 Classically they'd travel ~660 m before decaying; relativistically, time
@@ -273,7 +273,7 @@ electron, a muon neutrino, and an electron antineutrino; the birth chain
 liberties (an atmosphere five screens tall, clouds with faces, a scenic
 start at 100 km because the aurora was too pretty to skip).
 
-## the soundtrack (and how to replace it)
+## The Soundtrack (and How to Replace It)
 
 The game synthesizes its soundtrack at startup: a slow, wide 8-bar piece
 in D minor (66 BPM) — a breathing pad, a heartbeat on every bar line, sub
@@ -286,7 +286,7 @@ into bullet time. To swap in your own music, drop `track.ogg` into `music/`
 (works on the shipped app, no rebuild). Details in
 [`music/README.md`](music/README.md).
 
-## the type
+## The Type
 
 The current game pairs **Fraunces Italic** for the voice and the numbers with **Figtree** for everything you
 read (both SIL Open Font License, in `web/src/fonts/`).
@@ -299,7 +299,7 @@ instrument voice. Every frame gets a print finish on top: film grain, RGB
 misregistration, a rotated halftone dot screen in the shadows, and a laid
 paper-fiber texture.
 
-## building locally
+## Building Locally
 
 Almost everything in this repo is text: all art is drawn in code or
 generated SVG, all audio is synthesized at startup. The only binary assets
@@ -318,7 +318,7 @@ are the OFL font files in `assets/fonts/`.
   headless smoke test → `hdiutil` DMG. To reproduce the export locally you
   need the matching 4.4.1 export templates.
 
-## project layout
+## Project Layout
 
 ```
 game/
@@ -332,7 +332,7 @@ game/
 dist/         RUN_ME_FIRST.txt (ships inside the DMG)
 ```
 
-## credits
+## Credits
 
 Made by **Lawrence Lee**, with support from **Tova Holmes**, at the University of Tennessee, Knoxville.
 
