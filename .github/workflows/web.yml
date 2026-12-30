@@ -8,9 +8,20 @@ on:
     paths: ["web/**", ".github/workflows/web.yml"]
   workflow_dispatch:
 
+# A newer push to the same branch replaces the run before it.
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      plays: ${{ steps.plays.outputs.plays }}
+      passed: ${{ steps.plays.outputs.passed }}
     defaults:
       run:
         working-directory: web
@@ -24,26 +35,65 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Play it (headless Chromium, every beat of a run)
-        run: |
-          npm i --no-save playwright@1
-          npx playwright install --with-deps chromium
-          node tools/play.mjs --out shots
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: shots
-          path: web/shots
-          retention-days: 14
-          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: two-microseconds-web
           path: web/dist
+      - name: What to play, and whether this very commit has already passed
+        id: plays
+        run: |
+          echo "plays=$(node tools/play.mjs --list)" >> "$GITHUB_OUTPUT"
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/web.yml/runs?head_sha=$GITHUB_SHA&status=success&event=push" --jq .total_count || echo 0)
+          echo "passed=$([ "$n" -gt 0 ] && echo true || echo false)" | tee -a "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
-  deploy:
+  # There is no graphics card here, so every play gets a machine to itself.
+  play:
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: needs.build.outputs.passed != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        play: ${{ fromJSON(needs.build.outputs.plays) }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: two-microseconds-web
+          path: web/dist
+      - run: npm ci && npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - name: Play it (headless Chromium)
+        run: node tools/play.mjs --only "$PLAY" --out shots
+        env:
+          PLAY: ${{ matrix.play }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots ${{ matrix.play }}
+          path: web/shots
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # Only what passed goes out: every play here, or all of them on an earlier
+  # run of the same commit.
+  deploy:
+    needs: [build, play]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' &&
+      (needs.play.result == 'success' || (needs.play.result == 'skipped' && needs.build.outputs.passed == 'true'))
     runs-on: ubuntu-latest
     permissions:
       contents: write

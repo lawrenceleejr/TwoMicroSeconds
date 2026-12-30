@@ -8,9 +8,10 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { RELAYS, unpack } from '../src/net.js';
-const { chromium } = createRequire(import.meta.url)('playwright');
-const out = process.argv[process.argv.indexOf('--out') + 1] || 'shots', url = new URL('../dist/index.html', import.meta.url).href; mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const list = process.argv.includes('--list'); // just say what there is to play: the workflow gives each its own machine
+const { chromium } = list ? {} : createRequire(import.meta.url)('playwright');
+const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : 'shots', url = new URL('../dist/index.html', import.meta.url).href; if (!process.argv.includes('--list')) mkdirSync(out, { recursive: true });
+const browser = list ? null : await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 
 async function open(q, view) {
   const page = await browser.newPage(view), bad = []; page.on('pageerror', (e) => bad.push(e.stack)); page.on('console', (m) => { if (m.type() === 'error' || /THREE|shader|WebGL.*(INVALID|error)/i.test(m.text())) bad.push(m.text()); });
@@ -236,8 +237,11 @@ async function headset() {
 }
 const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : "";
 const all = [['person, desktop', () => person('desk', wide)], ['person, phone', () => person('phone', phone, true)], ['director, wide', () => director('wide', wide)], ['director, tall', () => director('tall', phone)], ['words, falls', () => Promise.all([words(393, 698, FALLS), words(375, 553, FALLS), words(734, 343, FALLS)])], ['words, more falls', () => Promise.all([words(320, 568, FALLS), words(1280, 720, FALLS), words(820, 1080, [['fly', 6, 21]])])], ['words, pages', () => Promise.all([[393, 698], [320, 568], [734, 343]].map(([w, h]) => words(w, h, [['leaf']])))], ['words, big screens', () => Promise.all([words(1440, 900, [...FALLS, ['leaf']]), words(1110, 600, [...FALLS, ['leaf']]), words(1280, 720, [['leaf']])])], ['camera', dolly], ['race', race], ['headset', headset], ['wire', wire], ['sound', sound]].filter(([n]) => n.includes(only));
+if (list) { console.log(JSON.stringify(all.map(([n]) => n))); process.exit(0); }
+if (!all.length) { console.log(`FAIL there is nothing called ${only}`); process.exit(1); }
+const took = {};
 // The people run on the real clock, so they go first: the others would starve
 // them of the one software GPU on a small machine.
 // So does the wire, which goes last. Never more than three pages at once:
 // a machine with no graphics card can't draw more than that in time.
-const res = []; for (const f of [(n) => n.startsWith('person'), (n) => n.startsWith('director'), (n) => n === 'words, falls', (n) => n === 'words, more falls', (n) => n === 'words, pages', (n) => n === 'words, big screens', (n) => n === 'camera' || n === 'race' || n === 'headset', (n) => n === 'wire', (n) => n === 'sound']) res.push(...(await Promise.allSettled(all.filter(([n]) => f(n)).map(([, g]) => g())))); await browser.close(); srv.close(); let ok = true; res.forEach((r, i) => { console.log(r.status === 'fulfilled' ? 'ok  ' : 'FAIL', all[i][0], r.reason?.stack?.slice(0, 1200) || ''); ok &&= r.status === 'fulfilled'; }); process.exit(ok ? 0 : 1);
+const res = []; for (const f of [(n) => n.startsWith('person'), (n) => n.startsWith('director'), (n) => n === 'words, falls', (n) => n === 'words, more falls', (n) => n === 'words, pages', (n) => n === 'words, big screens', (n) => n === 'camera' || n === 'race' || n === 'headset', (n) => n === 'wire', (n) => n === 'sound']) res.push(...(await Promise.allSettled(all.filter(([n]) => f(n)).map(async ([n, g]) => { const t = Date.now(); try { await g(); } finally { took[n] = Math.round((Date.now() - t) / 1000); } })))); await browser.close(); srv.close(); let ok = true; res.forEach((r, i) => { console.log(r.status === 'fulfilled' ? 'ok  ' : 'FAIL', all[i][0], `${took[all[i][0]]} s`, r.reason?.stack?.slice(0, 1200) || ''); ok &&= r.status === 'fulfilled'; }); process.exit(ok ? 0 : 1);
