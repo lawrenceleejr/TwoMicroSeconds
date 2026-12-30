@@ -104,14 +104,14 @@ export class Game {
   #pan(x) { return clamp((x - this.lead.pos.x) / 12, -0.8, 0.8); }
   /** Somebody measured you and wrote it up. Nobody publishes a race. */
   publish(k, label = k, n = PAPERS[k]) { if (this.duel) return 0; const q = this.tally.find((t) => t.k === k); if (q) { q.n += n; q.of++; } else this.tally.push({ k, label, n, of: 1 }); this.meta.earn(n); this.ui.papers(this.meta.d.papers, n); this.saw = !q && k !== 'multi' && k !== 'fusion' && k !== 'todo' && ways(this.tally) > 1 ? ways(this.tally) : 0; if (this.saw) { const w = this.saw; this.publish('multi', 'multimessenger'); this.saw = w; } return n; }
-  #chain(n) { const was = this.chain.phased; this.chain.add(n); if (!was && this.chain.phased) { this.ui.say('debris can’t touch you', '', 'teal'); this.audio.play('launch'); this.dir.punch(30, 2); this.lead.pop(1); } }
+  #chain(n) { const was = this.chain.phased; this.chain.add(n); if (!was && this.chain.phased) { this.ui.say('debris can’t touch you', '', 'teal'); this.audio.play('launch'); this.dir.lift(30, 2); this.lead.pop(1); } }
   /** Every change of speed goes through these two, so the display never
    *  misses one. They return the change in energy. */
-  #gain(px, why) { const a = this.fall.energy; this.fall.boost(px); const d = this.fall.energy - a; if (px > 12) this.thin.kick(-Math.min(px, 90) * 0.075 * this.thin.x * (this.dir.calm ? 0.35 : 1)); this.ui.sped(d, why); return d; }
+  #gain(px, why) { const a = this.fall.energy; this.fall.boost(px); const d = this.fall.energy - a; if (px > 12) this.thin.kick(-Math.min(px, 90) * 0.0375 * this.thin.x * (this.dir.calm ? 0.35 : 1)); this.ui.sped(d, why); return d; }
   #lose(px, why) { const a = this.fall.energy; this.fall.slow(px); const d = this.fall.energy - a; if (px > 12) this.thin.kick(Math.min(px, 90) * 0.06 * (this.dir.calm ? 0.35 : 1)); this.ui.sped(d, why, true); return d; }
   reward(px, name, t, { glitch = 0, hit = 0, chain = 1 } = {}) {
     this.#touched(name);
-    const d = this.#gain(px * (hit ? 1.3 : 1) * this.chain.mult, name); this.lessons.cue(ABOUT[name] ?? 'gain'); this.#chain(chain); this.#rush(t.x, t.y, t.s); if (!hit) this.audio.play('note', { pan: this.#pan(t.x) }); else { this.audio.play('thump'); this.lift++; const q = ((this.pulse % BAR) + BAR) % BAR; if (q < 3 || q > BAR - 2.5) { this.owe = false; this.audio.advance(this.lift); } else { this.owe = true; this.audio.stab(); } } /* off the 1, the piece moves on at the next one */ this.hitstop = Math.max(this.hitstop, hit * 0.075); this.dir.punch(-14 - px * 0.3, 3 + hit * 8, (t.x - this.lead.pos.x) * 0.05); this.dir.shake(hit * 0.42);
+    const d = this.#gain(px * (hit ? 1.3 : 1) * this.chain.mult, name); this.lessons.cue(ABOUT[name] ?? 'gain'); this.#chain(chain); this.#rush(t.x, t.y, t.s); if (!hit) this.audio.play('note', { pan: this.#pan(t.x) }); else { this.audio.play('thump'); this.lift++; const q = ((this.pulse % BAR) + BAR) % BAR; if (q < 3 || q > BAR - 2.5) { this.owe = false; this.audio.advance(this.lift); } else { this.owe = true; this.audio.stab(); } } /* off the 1, the piece moves on at the next one */ this.hitstop = Math.max(this.hitstop, hit * 0.0375); this.dir.lift(-14 - px * 0.3, 3 + hit * 8, (t.x - this.lead.pos.x) * 0.05, hit * 0.42);
     this.lead.pop(0.5 + hit); this.lead.mood = 'joy'; this.joy = 0.7; this.glitch = Math.max(this.glitch, glitch); if (glitch) this.audio.play('glitch'); this.ui.word(name, t.x, t.y + 2.2, t.s, 'teal', d); this.heat = 1;
   }
   /** What the numbers are right now, for sentences that quote them. */
@@ -122,11 +122,11 @@ export class Game {
     this.fx.burst(4, x, 0, s, { speed: 9, colors: [TEAL, '#eafff6'], size: 0.2, life: 0.4, fwd: this.fall.rate * 0.95 }); this.fx.emit({ x, y: 0, s, vs: this.fall.rate * 0.97, color: TEAL, shape: SHAPE.RING, size: 0.8, grow: 9, life: 0.28, glow: 1.2 });
   }
   /** Every ion on a string, none missed. */
-  threaded(x, s, { pick }) { this.tasks.complete('string'); this.#chain(1); const d = this.#gain(18 * this.chain.mult, 'ions'); if (!pick) this.audio.play('note', { pan: this.#pan(x) }); this.lead.pop(0.5); this.ui.word('ions', x, 1.8, s, 'teal', d); this.dir.punch(18, 1.5); }
+  threaded(x, s, { pick }) { this.tasks.complete('string'); this.#chain(1); const d = this.#gain(18 * this.chain.mult, 'ions'); if (!pick) this.audio.play('note', { pan: this.#pan(x) }); this.lead.pop(0.5); this.ui.word('ions', x, 1.8, s, 'teal', d); this.dir.lift(18, 1.5); }
   magnet(x, pull) { this.pull = { x, k: pull }; }
-  surfStart(kind) { this.rode0 = this.fall.pot; this.lessons.cue(kind); this.audio.play('launch'); this.dir.punch(24, 2); this.#chain(1); }
+  surfStart(kind) { this.rode0 = this.fall.pot; this.lessons.cue(kind); this.audio.play('launch'); this.dir.lift(24, 2); this.#chain(1); }
   ride(dt, gain, name) { this.#gain(gain * dt * this.chain.mult, name); this.rideT += dt; this.riding = 0.15; this.heat = Math.max(this.heat || 0, 0.7); if (this.rideT > 0.8) { this.rideT = 0; this.#chain(1); } if (this.chain.n) this.chain.t = Math.max(this.chain.t, Chain.WINDOW * 0.9); }
-  launch(name) { this.audio.play('launch'); this.dir.punch(38, 3); this.lead.pop(0.9); const d = this.fall.pot - this.rode0; this.ui.word(name, this.lead.pos.x, 2.4, this.viewS + 6, d > 0 ? 'teal' : '', d > 0 ? d : null); }
+  launch(name) { this.audio.play('launch'); this.dir.lift(38, 3); this.lead.pop(0.9); const d = this.fall.pot - this.rode0; this.ui.word(name, this.lead.pos.x, 2.4, this.viewS + 6, d > 0 ? 'teal' : '', d > 0 ? d : null); }
   /** Inside something that slows you. Returns what it took. */
   drag(px, t, dt) {
     if (this.chain.phased) { t.used = true; this.#smash(t.name, this.lead.pos.x, 0, this.viewS + 8); return 0; }
@@ -135,7 +135,7 @@ export class Game {
     return this.#lose(px, t.name);
   }
   dragged(t) { this.ui.word(t.name, this.lead.pos.x, 2, this.viewS + 8, 'bad', t.lost); }
-  #smash(name, x, y, s) { this.audio.play('smash'); this.dir.shake(0.4); this.dir.punch(40, 3); const d = this.#gain(24, name); this.#chain(1); this.hitstop = 0.05; this.ui.word(name, x, y + 2, s, 'teal', d); }
+  #smash(name, x, y, s) { this.audio.play('smash'); this.dir.lift(40, 3, 0, 0.4); const d = this.#gain(24, name); this.#chain(1); this.hitstop = 0.025; this.ui.word(name, x, y + 2, s, 'teal', d); }
   /** The first time you run into something with a story, that's the run. You get
    *  long enough to see what happened, and then it stops to tell you. */
   #touched(name) { if (!ENCOUNTERS[name] || this.duel || this.meta.d.hits[name] || !this.meta.d.lesson) return; this.meta.d.hits[name] = 1; if (this.playing && !this.halt) this.halt = { name, t: 0.7 }; }

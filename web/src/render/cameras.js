@@ -27,6 +27,8 @@ export class Director {
   }
   shake(a) { this.trauma = Math.min(1, this.trauma + a * (this.calm ? 0.25 : 1)); }
   punch(fov = 0, z = 0, roll = 0) { const c = this.calm ? 0.35 : 1; this.kickFov.kick(fov * c); this.kickZ.kick(z * c); this.kickRoll.kick(roll * c); }
+  /** Speeding up: the same, at half strength. What slows you should hit harder. (Shake shows as its square.) */
+  lift(fov = 0, z = 0, roll = 0, shake = 0) { this.punch(fov / 2, z / 2, roll / 2); if (shake) this.shake(shake * Math.SQRT1_2); }
 
   update(dt, ctx, aspect) {
     this.t += dt; const S = this.now; S.t += dt; S.fn(S.pose, ctx, S.t, dt);
