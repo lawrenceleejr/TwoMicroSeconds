@@ -25,10 +25,11 @@ export const TIERS = [
   { name: 'active galactic nucleus', energy: '10 EeV', muon: 1250, gamma: 9, at: 1500 },
   { name: 'the Oh-My-God particle', energy: '320 EeV', muon: 1800, gamma: 14, at: 2250 },
 ];
-const blank = () => ({ papers: 0, ever: 1, tier: 0, owned: 0, discovered: false, seenIntro: false, lives: [], labs: [], best: 0, muted: false, calm: false, room: true, facts: {}, runs: 0, last: null, met: {}, hits: {}, lesson: 0, music: 0.8, sound: 0.8 });
+export const VOLUME = 0.4;
+const blank = () => ({ papers: 0, ever: 1, tier: 0, owned: 0, discovered: false, seenIntro: false, lives: [], labs: [], best: 0, muted: false, calm: false, room: true, facts: {}, runs: 0, last: null, met: {}, hits: {}, lesson: 0, music: VOLUME, sound: VOLUME, soft: 1 });
 
 export class Meta {
-  constructor(store) { this.store = store; const was = this.#read(); this.d = { ...blank(), ...was, papers: was.papers, ever: was.ever }; this.#sanitize(); }
+  constructor(store) { this.store = store; const was = this.#read(); this.d = { ...blank(), ...was, papers: was.papers, ever: was.ever, soft: was.soft }; this.#sanitize(); }
   #read() { try { return JSON.parse(this.store?.getItem(KEY) || '{}') || {}; } catch { return {}; } }
   #sanitize() {
     const d = this.d, top = TIERS.length - 1, n = (v) => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
@@ -38,7 +39,8 @@ export class Meta {
     d.labs = Array.isArray(d.labs) ? d.labs.filter(Number.isFinite) : [];
     d.facts = d.facts && typeof d.facts === 'object' && !Array.isArray(d.facts) ? d.facts : {}; d.runs = n(d.runs); d.lesson = Math.min(n(d.lesson), 5); d.met = d.met && typeof d.met === 'object' && !Array.isArray(d.met) ? d.met : {}; d.hits = d.hits && typeof d.hits === 'object' && !Array.isArray(d.hits) ? d.hits : {};
     const l = d.last, life = (q) => q && Number.isFinite(q.us) && Number.isFinite(q.lab); if (!(l && Array.isArray(l.log) && l.log.length && l.log.every(life) && life(l.trip) && Number.isFinite(l.peak) && Number.isFinite(l.s))) d.last = null; else if (!Array.isArray(l.tally)) l.tally = [];
-    for (const k of ['music', 'sound']) d[k] = Number.isFinite(d[k]) ? Math.min(1, Math.max(0, d[k])) : 0.8;
+    for (const k of ['music', 'sound']) d[k] = Number.isFinite(d[k]) ? Math.min(1, Math.max(0, d[k])) : VOLUME;
+    if (!d.soft) { if (d.music === 0.8 && d.sound === 0.8) d.music = d.sound = VOLUME; d.soft = 1; } // it used to start twice as loud: turn it down for anyone who never chose
     d.best = Number.isFinite(d.best) ? d.best : 0;
   }
   save() { try { this.store?.setItem(KEY, JSON.stringify(this.d)); } catch { /* private mode: play on */ } }

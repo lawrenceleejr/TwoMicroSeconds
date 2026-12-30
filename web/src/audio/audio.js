@@ -13,7 +13,7 @@ const DULL = [1100, 1700, 2600, 4000, 6500, 11000]; // how bright a note can be
 const LAST = { piano: 2.9, harp: 1.5, glass: 1.7 }; // after this you can't hear it any more
 const R = Math.random, vary = (k) => 1 + (R() - 0.5) * k;
 export class Audio {
-  constructor({ light = false } = {}) { this.light = light; this.max = light ? 44 : 90; this.thin = this.live = 0; this.ctx = null; this.muted = false; this.vol = { music: 0.8, sound: 0.8 }; this.bank = {}; this.jobs = render(this.bank); this.sec = this.lift = 0; this.ch = SONG[0][1][0]; this.mel = 69; this.st = { speed: 0, under: 0, mode: 'fall', layer: 0, chain: 0, worry: 0, still: 1 }; }
+  constructor({ light = false } = {}) { this.light = light; this.max = light ? 44 : 90; this.thin = this.live = 0; this.ctx = null; this.muted = false; this.vol = { music: 0.4, sound: 0.4 }; this.bank = {}; this.jobs = render(this.bank); this.sec = this.lift = 0; this.ch = SONG[0][1][0]; this.mel = 69; this.st = { speed: 0, under: 0, mode: 'fall', layer: 0, chain: 0, worry: 0, still: 1 }; }
   /** Render instruments in the gaps between frames, before anyone presses play. */
   prepare() { const go = () => { const t = performance.now(); try { while (performance.now() - t < (this.early ? 14 : 7)) if (this.jobs.next().done) { if (this.early) this.build(this.early); return; } } catch { return; } setTimeout(go, this.early ? 0 : 9); }; if (typeof AudioBuffer !== 'undefined') setTimeout(go, 300); }
   start() {

@@ -126,6 +126,10 @@ test('starting from scratch erases progress and keeps preferences', () => {
   const box = {}, store = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }, m = new Meta(store); Object.assign(m.d, { papers: 9, owned: 3, met: { hawc: 1 }, facts: { born: 1 }, lives: [1], muted: true, music: 0.3 }); m.reset();
   const d = new Meta(store).d; assert.deepEqual([d.papers, d.owned, d.met, d.facts, d.lives, d.muted, d.music], [0, 0, {}, {}, [], true, 0.3]);
 });
+test('it starts quietly, and leaves a volume you chose alone', () => {
+  const vol = (was) => { const { d } = new Meta({ getItem: () => was && JSON.stringify(was), setItem() {} }); return [d.music, d.sound]; };
+  assert.deepEqual([vol(null), vol({ music: 0.8, sound: 0.8 }), vol({ music: 0.3, sound: 0.8 }), vol({ music: 0.8, sound: 0.8, soft: 1 })], [[0.4, 0.4], [0.4, 0.4], [0.3, 0.8], [0.8, 0.8]]);
+});
 test('speed is a percentage of light speed and never rounds up to it', () => {
   assert.equal(percent(0.936, 4), '93.60'); assert.equal(percent(0.99999, 4), '99.99'); assert.equal(percent(beta(2), 4), '86.60');
 });
