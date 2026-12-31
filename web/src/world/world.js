@@ -8,7 +8,7 @@ import { rng } from '../core/math.js';
 import { STEP } from '../audio/song.js';
 import { BAR, Plan } from './plan.js';
 
-const CAST = { ions: P.Ions, sibling: P.Sibling, satellite: P.Satellite, wind: P.Gust, cave: P.Cave, aurora: P.Aurora, junk: P.Junk, radio: P.Radio, star: P.ShootingStar, noctilucent: P.Noctilucent, jet: P.Jet, booster: P.Booster, dust: P.Dust, ash: P.Ash, hail: P.Hail, lead: P.Lead, meteor: P.Meteor, balloon: P.Balloon, ozone: P.Ozone, cloud: P.Cloud, storm: P.Storm, birds: P.Birds, airplane: P.Airplane, tomb: P.Tomb, oil: P.Oil, tunnel: P.Tunnel, ore: P.Ore, fossil: P.Fossil, sheet: P.Sheet };
+const CAST = { ions: P.Ions, sibling: P.Sibling, satellite: P.Satellite, elve: P.Elve, cave: P.Cave, aurora: P.Aurora, junk: P.Junk, radio: P.Radio, star: P.ShootingStar, noctilucent: P.Noctilucent, jet: P.Jet, booster: P.Booster, dust: P.Dust, ash: P.Ash, hail: P.Hail, lead: P.Lead, meteor: P.Meteor, balloon: P.Balloon, ozone: P.Ozone, cloud: P.Cloud, storm: P.Storm, birds: P.Birds, airplane: P.Airplane, tomb: P.Tomb, oil: P.Oil, tunnel: P.Tunnel, ore: P.Ore, fossil: P.Fossil, sheet: P.Sheet };
 const SOON = { star: 6, meteor: 8.4 }; // these come to you, this many sixteenths before they count
 const AHEAD = { sheet: 230, fossil: 260, ore: 300, lead: 300, tomb: 300, oil: 300, cave: 300, tunnel: 260, cloud: 900 };
 

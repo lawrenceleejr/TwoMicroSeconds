@@ -87,7 +87,7 @@ const rail = (k) => (sky) => (sky.some((e) => e.k === k) ? 1 : 0);
 const many = (n, one, more) => (n === 1 ? one : more.replace('#', n));
 export const TASKS = [
   { id: 'aurora', layer: 0, pays: 2, need: rail('aurora'), text: () => 'ride an aurora from end to end' },
-  { id: 'wind', layer: 0, pays: 2, need: all('wind', 2), text: (n) => many(n, '', 'catch all # gusts of solar wind') },
+  { id: 'elve', layer: 0, pays: 2, need: all('elve', 2), text: (n) => many(n, '', 'go through all # elves') },
   { id: 'radio', layer: 1, pays: 2, need: rail('radio'), text: () => 'ride a radio wave from end to end' },
   { id: 'jet', layer: 1, pays: 3, need: most('jet', 3, 0.7), text: (n) => many(n, '', 'hit # bolts of upward lightning') },
   { id: 'noctilucent', layer: 1, pays: 2, need: all('noctilucent'), text: (n) => many(n, 'go through the night-glowing cloud', 'go through all # night-glowing clouds') },

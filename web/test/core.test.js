@@ -98,7 +98,7 @@ test('the list is three things that are really there, and all of it can be done'
     const sky = compose(seed, 1.3), L = wishes(seed, tier, sky); assert.equal(L.length, 3, `seed ${seed} tier ${tier}`); assert.equal(new Set(L.map((q) => q.layer)).size, 3); assert.deepEqual(L, wishes(seed, tier, sky));
     for (const q of L) { ids.add(q.id); assert.ok(q.n >= 1 && q.pays > 0 && q.text.length > 8 && !/#|undefined/.test(q.text), JSON.stringify(q)); const k = { rain: 'storm' }[q.id] ?? q.id, there = sky.filter((e) => e.k === k).length; if (there) assert.ok(there >= q.n, `${q.text}: only ${there}`); if (q.id === 'string') assert.ok(sky.filter((e) => e.k === 'ions').length > q.n * 2); if (q.layer === 5) assert.ok(tier > 0); }
   } assert.equal(ids.size, TASKS.length, `never asked: ${TASKS.filter((q) => !ids.has(q.id)).map((q) => q.id)}`);
-  let n = 0; const t = new Tasks([{ id: 'wind', n: 2 }, { id: 'jet', n: 1 }], () => n++); t.complete('wind'); t.complete('cave'); assert.equal(n, 0); t.complete('wind'); t.complete('wind'); t.complete('jet'); assert.equal(n, 2); assert.ok(t.perfect); assert.ok(!new Tasks([]).perfect);
+  let n = 0; const t = new Tasks([{ id: 'elve', n: 2 }, { id: 'jet', n: 1 }], () => n++); t.complete('elve'); t.complete('cave'); assert.equal(n, 0); t.complete('elve'); t.complete('elve'); t.complete('jet'); assert.equal(n, 2); assert.ok(t.perfect); assert.ok(!new Tasks([]).perfect);
 });
 test('papers are not mentioned until something has measured you', () => {
   const m = new Meta(null); assert.ok(!m.known); m.earn(1); assert.ok(m.known); const q = new Meta(null); q.d.met.hawc = 1; assert.ok(q.known);
@@ -157,7 +157,7 @@ test('a score is reproducible, ordered, reachable, and holds everything the list
   for (let seed = 1; seed < 60; seed++) {
     const pace = 1 + (seed % 10) / 11, a = compose(seed, pace); assert.deepEqual(a, compose(seed, pace));
     const has = new Set(a.map((e) => e.k)), late = new Set(a.filter((e) => e.s > S.GROUND).map((e) => e.k));
-    for (const k of ['aurora', 'wind', 'radio', 'star', 'noctilucent', 'balloon', 'ozone', 'birds', 'airplane', 'storm', 'tomb', 'cave', 'tunnel']) assert.ok(has.has(k), `seed ${seed} has no ${k}`);
+    for (const k of ['aurora', 'elve', 'radio', 'star', 'noctilucent', 'balloon', 'ozone', 'birds', 'airplane', 'storm', 'tomb', 'cave', 'tunnel']) assert.ok(has.has(k), `seed ${seed} has no ${k}`);
     assert.ok(!late.has('sibling'), 'no strays in the rock');
     a.forEach((e, i) => { assert.ok(i === 0 || e.s >= a[i - 1].s); assert.ok(Number.isFinite(e.x) && e.s < S.LZ); if (!['cloud', 'fossil'].includes(e.k)) assert.ok(Math.abs(e.x) <= 15); });
   }

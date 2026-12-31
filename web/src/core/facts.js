@@ -18,7 +18,7 @@ export const FACTS = {
   decay: 'A muon transforms into an electron and two neutrinos, and they carry on without it.',
   aurora: 'Auroras glow green where electrons from space run into oxygen.',
   satellite: 'A cosmic ray going through a satellite can flip bits in its computer.',
-  wind: 'The Sun is always blowing charged particles at us, at about 400 km a second.',
+  elve: 'When lightning strikes far below, its electric pulse lights up a huge ring in the sky up here, called an elve.',
   radio: 'Cosmic-ray showers give off radio pulses, and there are fields of antennas listening for them.',
   star: 'Most meteors burn up around here, 80 to 100 km above the ground.',
   noctilucent: 'These are the highest clouds on Earth, made of ice about 83 km up.',
@@ -42,7 +42,7 @@ export const FACTS = {
 };
 /** What the game gets wrong on purpose. */
 export const WRONG = [
-  'Real muons never speed up. They only lose energy.',
+  'Real muons almost never speed up. The electric field in a thunderstorm can push one along a little, and the rest is made up.',
   'Muons can’t steer, and they don’t have faces.',
   'Most of them start about 15 km up, not 100.',
   'Satellites fly much higher than this.',
@@ -50,7 +50,7 @@ export const WRONG = [
   'The fall is slowed down near the ground and in the rock, so there’s time to look around.',
 ];
 /** What you touched, and what it is about. */
-export const ABOUT = { satellite: 'satellite', 'solar wind': 'wind', cave: 'cave', oil: 'oil', aurora: 'aurora', radio: 'radio', 'shooting star': 'star', noctilucent: 'noctilucent', 'upward lightning': 'jet', balloon: 'balloon', ozone: 'ozone', airplane: 'airplane', lightning: 'storm', tomb: 'tomb', tunnel: 'tunnel', lead: 'lead' };
+export const ABOUT = { satellite: 'satellite', elve: 'elve', cave: 'cave', oil: 'oil', aurora: 'aurora', radio: 'radio', 'shooting star': 'star', noctilucent: 'noctilucent', 'upward lightning': 'jet', balloon: 'balloon', ozone: 'ozone', airplane: 'airplane', lightning: 'storm', tomb: 'tomb', tunnel: 'tunnel', lead: 'lead' };
 export const tell = (id, ctx) => (typeof FACTS[id] === 'function' ? FACTS[id](ctx) : FACTS[id]);
 /** Seconds needed to read it while steering. */
 export const readTime = (t) => 1.8 + t.split(' ').length * 0.27;

@@ -9,7 +9,7 @@
 You are a muon, minted by a cosmic ray 100 km up. You live about **2.2 µs**.
 Nothing you do changes that: decay is a real exponential draw, and going faster
 doesn't slow your clock, it **shortens the sky**. You can't brake. You can only
-steer, and let auroras, solar wind and lightning throw you further than you had
+steer, and let auroras, elves and lightning throw you further than you had
 any right to go: through the ground, past HAWC, CMS and IceCube, and just
 maybe down to LZ.
 
@@ -41,7 +41,7 @@ flat game become blinks. The race stays on the flat page.
 - **Your speed** is always at the top of the screen as a percentage of the
   speed of light, with your energy, over a trace of the last few seconds and
   whatever just changed it.
-- **One rule:** electricity, light and empty space push you (solar wind, auroras,
+- **One rule:** electricity, light and empty space push you (elves, auroras,
   jets, storms, caves, tunnels). Matter costs you. Balloons and birds are the
   friendly exceptions.
 - **Slower:** satellites, airplanes, junk, tumbling rocket stages, meteors, comet dust, volcanic ash,

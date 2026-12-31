@@ -140,18 +140,21 @@ export class Satellite extends Machine {
   }
 }
 
-/** A gust of solar wind: charged particles, wound up in their own field. The
- *  first thing worth hitting, so it has to look like nothing but push. */
-export class Gust extends Thing {
+/** An elve: lightning goes off far below, its electric pulse hits the bottom of
+ *  the ionosphere, and a ring of light races outward up here at 90 km. You see
+ *  the stroke first, straight down through the middle, and then the ring. */
+export class Elve extends Thing {
   static push = 1; static tagY = 5;
   make() {
-    this.r = 3.6; this.flat = false; this.hit = -1; this.m = this.mat(light({ uniforms: { hit: { value: -1 }, sd: { value: this.spec.seed * 6 } }, vdecl: 'varying float vI;', vertex: 'vI=0.;\n#ifdef USE_INSTANCING\nvI=-instanceMatrix[3].z;\n#endif', fdecl: 'varying float vI; uniform float hit,sd;', fragment: `vec2 p=vUv*2.-1.; float r=length(p), t=atan(p.y,p.x); float k=t*2.+log(r+.04)*4.6-uTime*5.+vI*.5+sd; float arm=pow(.5+.5*sin(k),5.); float fine=pow(.5+.5*sin(k*3.+vn(p*5.+uTime)*4.),3.);
-      a=(arm*.85+fine*.30)*smoothstep(1.,.45,r)*smoothstep(.03,.28,r)+exp(-r*r*34.)*1.1; col=mix(vec3(.18,1.,.78),vec3(1.,.97,.82),clamp(arm*.55+exp(-r*r*9.),0.,1.));
-      if(hit>=0.) a=a*exp(-hit*3.)*(1.+hit*8.)+exp(-pow((r-hit*2.4)*6.,2.))*1.6*exp(-hit*3.);` }));
-    this.im = many(once('gustG', () => new THREE.PlaneGeometry(9.4, 9.4)), this.m, [0, 1, 2, 3].map((i) => ({ p: [0, 0, -i * 1.5], s: 1 - i * 0.17 }))); this.root.add(this.im);
+    this.r = 3.6; this.flat = false; this.hit = -1; this.m = this.mat(light({ uniforms: { hit: { value: -1 }, sd: { value: this.spec.seed } }, vdecl: 'varying float vI;', vertex: 'vI=0.;\n#ifdef USE_INSTANCING\nvI=-instanceMatrix[3].z;\n#endif', fdecl: 'varying float vI; uniform float hit,sd;', fragment: `vec2 p=vUv*2.-1.; float r=length(p), t=atan(p.y,p.x), q=fract(uTime*.62+sd-vI*.035), w=1.-(1.-q)*(1.-q); r*=1.+.035*sin(t*3.+sd*9.)+.02*(vn(p*4.+sd*7.)-.5);
+      float ring=exp(-pow((r-.1-w*.8)/(.035+.05*w),2.)), twin=exp(-pow((r-w*.62)/(.03+.03*w),2.))*.45, wake=smoothstep(.1+w*.8,w*.35,r)*smoothstep(.0,.3,r)*.22, on=smoothstep(0.,.06,q)*pow(1.-q,.8);
+      float stroke=exp(-r*r*(26.+20.*vn(vec2(uTime*30.,sd))))*exp(-q*7.)*step(vI,.1);
+      a=((ring+twin)*1.25+wake)*on*(1.-vI*.13)+stroke*1.5+exp(-pow((r-.92)*16.,2.))*.10; a*=smoothstep(1.,.93,length(p)); col=mix(mix(vec3(1.,.36,.62),vec3(1.,.80,.84),clamp(ring*.9,0.,1.)),vec3(.80,.92,1.),clamp(stroke*2.,0.,1.));
+      if(hit>=0.) a=a*exp(-hit*4.)+exp(-pow((r-hit*2.2)*5.,2.))*1.7*exp(-hit*3.);` }));
+    this.im = many(once('elveG', () => new THREE.PlaneGeometry(13, 13)), this.m, [0, 1, 2].map((i) => ({ p: [0, 0, -i * 1.6], s: 1 - i * 0.12 }))); this.root.add(this.im);
   }
-  idle(dt, g) { const h = this.m.uniforms.hit; if (h.value >= 0) h.value += dt; else if (g.playing && this.z(g) > -260 && Math.random() < dt * 30) { const a = Math.random() * TAU; g.fx.emit({ x: this.x + Math.cos(a) * 4, y: this.y + Math.sin(a) * 4, s: this.s, vx: -Math.sin(a) * 9, vy: Math.cos(a) * 9, vs: -14, color: Math.random() < 0.6 ? TEAL : CREAM, shape: SHAPE.STREAK, size: 0.12, life: 0.5, glow: 2 }); } }
-  touch(g) { this.used = true; this.m.uniforms.hit.value = 0; g.tasks.complete('wind'); g.reward(85, 'solar wind', this, { hit: 0.8 }); g.fx.burst(34, g.lead.pos.x, 0, this.s, { speed: 24, colors: [TEAL, CREAM, '#8fffe6'], shape: SHAPE.STREAK, size: 0.16, life: 0.8, fwd: g.fall.rate * 1.05, glow: 2.2 }); }
+  idle(dt) { const h = this.m.uniforms.hit; if (h.value >= 0) h.value += dt; }
+  touch(g) { this.used = true; this.m.uniforms.hit.value = 0; g.tasks.complete('elve'); g.reward(85, 'elve', this, { hit: 0.8 }); g.fx.burst(34, g.lead.pos.x, 0, this.s, { speed: 24, colors: ['#ff8fb4', CREAM, '#ffd3dc'], shape: SHAPE.STREAK, size: 0.16, life: 0.8, fwd: g.fall.rate * 1.05, glow: 2.2 }); }
 }
 
 /** Shared by auroras and tunnels: something you ride rather than hit. */

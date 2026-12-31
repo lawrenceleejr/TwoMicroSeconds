@@ -10,9 +10,9 @@ import { WALLS, wall } from './plan.js';
 const GAP = 11; // a little under a sixteenth note at the speed you are born with
 /** What the first runs are about: one thing each, and nothing that gets measured. */
 const SCENES = {
-  calm: [[['hit', 'wind']], []],
-  ride: [[['rail', 'aurora', 240], ['rail', 'radio', 210], ['hit', 'wind']], []],
-  dodge: [[['hit', 'wind'], ['hit', 'jet']], [['fall', 'meteor', 3], ['dodge', 'junk'], ['cross', 'booster']]],
+  calm: [[['hit', 'elve']], []],
+  ride: [[['rail', 'aurora', 240], ['rail', 'radio', 210], ['hit', 'elve']], []],
+  dodge: [[['hit', 'elve'], ['hit', 'jet']], [['fall', 'meteor', 3], ['dodge', 'junk'], ['cross', 'booster']]],
   crowd: [[['star'], ['hit', 'noctilucent', { after: 44 }], ['rail', 'aurora', 220]], [['dodge', 'junk']]],
 };
 export function compose(seed, pace = 1, scene) {
@@ -67,7 +67,7 @@ export function compose(seed, pace = 1, scene) {
   if (SCENES[scene]) { const [good, bad] = SCENES[scene], end = S.STRATO - 160, big = [...good]; let i = 0; while (s < end) { const [fn, ...a] = bad.length && i % 3 === 2 ? bad[(i / 3 | 0) % bad.length] : big[(i - (bad.length ? i / 3 | 0 : 0)) % big.length]; phrase[fn](...a); i++; } }
   // thermosphere
   else {
-  layer(S.MESO - 150, [['hit', 'wind'], ['rail', 'aurora', 240], ['hit', 'wind']], [['hit', 'wind'], ['rail', 'aurora', 220]], [['dodge', 'satellite'], ['dodge', 'junk'], ['cross', 'booster']]);
+  layer(S.MESO - 150, [['hit', 'elve'], ['rail', 'aurora', 240], ['hit', 'elve']], [['hit', 'elve'], ['rail', 'aurora', 220]], [['dodge', 'satellite'], ['dodge', 'junk'], ['cross', 'booster']]);
   s = Math.max(s, S.MESO);
   layer(S.STRATO - 160, [['rail', 'radio', 210], ['star'], ['hit', 'noctilucent', { after: 44 }], ['hit', 'jet']], [['hit', 'jet'], ['hit', 'jet'], ['rail', 'radio', 210], ['hit', 'noctilucent', { after: 44 }], ['star']], [['fall', 'meteor', 2], ['zone', 'dust', 110], ['cross', 'booster'], ['dodge', 'satellite']]);
   }
