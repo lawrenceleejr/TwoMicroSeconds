@@ -21,7 +21,7 @@ export const DETECTORS = [
 export const LAYERS = [
   { name: 'thermosphere', s: 0, line: 'born of a cosmic ray' },
   { name: 'mesosphere', s: S.MESO, line: 'where stars come to fall' },
-  { name: 'stratosphere', s: S.STRATO, line: 'shh, the ozone is sleeping' },
+  { name: 'stratosphere', s: S.STRATO, line: 'above the weather' },
   { name: 'troposphere', s: S.TROPO, line: 'weather happens here' },
   { name: 'the ground', s: S.GROUND - 120, line: 'not the finish line' },
   { name: 'underground', s: S.GROUND + 12, line: 'rock means nothing to you' },

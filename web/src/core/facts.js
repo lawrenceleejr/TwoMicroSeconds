@@ -26,7 +26,6 @@ export const FACTS = {
   jet: 'Blue jets shoot out of the tops of thunderstorms and climb as high as 50 km.',
   paper: 'An instrument measured you and somebody wrote it up, and papers can get you a better origin.',
   balloon: 'Victor Hess discovered cosmic rays in 1912 by taking his instruments up in a balloon.',
-  ozone: 'Ozone is oxygen in threes, and it soaks up ultraviolet light from the Sun.',
   airplane: 'There’s about 100 times more cosmic radiation up here than there is at sea level.',
   lightning: 'A bolt of lightning is about five times hotter than the surface of the Sun.',
   field: 'Physicists used muons to measure 1.3 billion volts across a thundercloud, enough to give a muon 1.3 GeV.',

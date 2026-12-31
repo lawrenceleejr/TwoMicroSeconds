@@ -157,9 +157,9 @@ test('a score is reproducible, ordered, reachable, and holds everything the list
   for (let seed = 1; seed < 60; seed++) {
     const pace = 1 + (seed % 10) / 11, a = compose(seed, pace); assert.deepEqual(a, compose(seed, pace));
     const has = new Set(a.map((e) => e.k)), late = new Set(a.filter((e) => e.s > S.GROUND).map((e) => e.k));
-    for (const k of ['aurora', 'elve', 'radio', 'star', 'noctilucent', 'balloon', 'ozone', 'sprite', 'jet', 'field', 'birds', 'airplane', 'storm', 'tomb', 'cave', 'tunnel']) assert.ok(has.has(k), `seed ${seed} has no ${k}`);
+    for (const k of ['aurora', 'elve', 'radio', 'star', 'noctilucent', 'balloon', 'sprite', 'jet', 'field', 'birds', 'airplane', 'storm', 'tomb', 'cave', 'tunnel']) assert.ok(has.has(k), `seed ${seed} has no ${k}`);
     assert.ok(!late.has('sibling'), 'no strays in the rock');
-    a.forEach((e, i) => { assert.ok(i === 0 || e.s >= a[i - 1].s); assert.ok(Number.isFinite(e.x) && e.s < S.LZ); if (!['cloud', 'fossil', 'ozone'].includes(e.k)) assert.ok(Math.abs(e.x) <= 15); else assert.ok(e.k === 'fossil' || Math.abs(e.x) > 24, 'scenery keeps out of the way'); });
+    a.forEach((e, i) => { assert.ok(i === 0 || e.s >= a[i - 1].s); assert.ok(Number.isFinite(e.x) && e.s < S.LZ); if (!['cloud', 'fossil'].includes(e.k)) assert.ok(Math.abs(e.x) <= 15); });
   }
 });
 

@@ -280,7 +280,7 @@ export class Jet extends Flash {
 export class ShootingStar extends Thing {
   make(g) { this.r = 0; this.dir = this.spec.side; this.tx = g.lead.pos.x; this.u = 0; this.flat = false; g.sfx('star'); }
   update(dt, g) {
-    this.t += dt; this.u += dt / 1.7; const k = this.u, px = this.x, py = this.y; this.x = this.tx + this.dir * lerp(-95, 80, k); this.y = lerp(58, 12, k); this.s = g.s + lerp(190, 120, k); this.end = k > 1.1; if (k > 0.3) g.lessons.cue('star');
+    this.t += dt; this.u += dt / 1.7; const k = this.u, px = this.x, py = this.y; this.x = this.tx + this.dir * lerp(-95, 80, k); this.y = lerp(58, 12, k); this.s = g.s + lerp(190, 120, k); this.end = k > 1.1; if (k > 0.3 && !g.lessons.q) g.lessons.cue('star');
     for (let i = 0; i < 5; i++) { const f = Math.random() * dt; g.fx.emit({ x: this.x - ((this.x - px) / dt) * f, y: this.y - ((this.y - py) / dt) * f, s: this.s, vx: (this.x - px) / dt * 0.12, vy: (this.y - py) / dt * 0.12, vs: g.fall.rate * 0.97, color: i % 2 ? '#fff4d6' : '#9fe8ff', size: i ? 0.7 : 2.2, life: i ? 0.6 : 0.08, glow: i ? 1.4 : 5, drag: 1.2 }); }
   }
 }
@@ -327,16 +327,6 @@ export class Balloon extends Thing {
   touch(g) { if (this.used) return; this.used = true; this.fly = { t: 0 }; g.tasks.complete('balloon'); g.sfx('squeal'); g.reward(55, 'balloon', this, { hit: 0.4 }); if (g.publish('balloon')) { g.ui.word('+1 paper', this.x, this.y + 4.2, this.s, 'gold'); g.lessons.cue('paper'); } g.fx.burst(14, this.x, this.y, this.s, { speed: 14, colors: CONFETTI, shape: SHAPE.CHIP, size: 0.3, life: 1.2, fwd: g.fall.rate, glow: 0.9 }); }
 }
 
-/** Scenery: a few molecules of it, tumbling past off to one side. */
-export class Ozone extends Thing {
-  make() {
-    this.r = 0; this.flat = false; const k = once('o3', () => { const k = new Kit(); k.add(ball(0.5, 3), '#5fb8ff').add(ball(0.42, 3), '#e9f7ff', { p: [0.62, -0.36, 0] }).add(ball(0.42, 3), '#e9f7ff', { p: [-0.62, -0.36, 0] }); return k.done(); });
-    this.L = Array.from({ length: 5 }, (_, i) => { const q = (n) => ((this.spec.seed * 97 + i * 13.7) * n) % 1; return { p: [(q(3.1) - 0.5) * 11, (q(5.3) - 0.5) * 9, (q(7.7) - 0.5) * 16], r: [q(2.3) * 6, q(4.1) * 6, q(6.7) * 6], s: 0.9 + q(1.9) * 0.9 }; });
-    this.im = many(k, once('o3M', () => painted({ gloss: 0.9, fragment: 'emit=base*.18;' })), this.L); this.im.frustumCulled = false; this.root.add(this.im); this.o = new THREE.Object3D();
-  }
-  idle(dt, g) { if (this.z(g) > -110) g.lessons.cue('ozone'); this.L.forEach((l, i) => { this.o.position.set(...l.p); this.o.position.y += Math.sin(this.t * 0.7 + i * 2) * 0.6; this.o.rotation.set(l.r[0] + this.t * 0.5, l.r[1] + this.t * 0.35, l.r[2]); this.o.scale.setScalar(l.s); this.o.updateMatrix(); this.im.setMatrixAt(i, this.o.matrix); }); this.im.instanceMatrix.needsUpdate = true; }
-}
-
 // --------------------------------------------------------- troposphere ----
 // Three levels of detail: a puff a few pixels wide doesn't need 4,500 triangles.
 const puffGeo = (d = 4) => once('puffG' + d, () => lump(1, d, 0.10, 2));
@@ -376,7 +366,7 @@ export class Field extends Rail {
     this.tube = new THREE.Mesh(strip(this.len, 60, n * 2, tube(6.2)), this.m); this.tube.frustumCulled = false; this.root.add(this.tube);
     const bar = (w, h) => box(w, h, 0.3), sign = (key, plus, color) => { const L = []; for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + 0.26, u = (plus ? 5 : this.len - 5) + (i % 3) * 3; L.push({ p: [this.px(u) + Math.cos(a) * 7.2, Math.sin(a) * 7.2, -u], s: 1 }); } const im = many(once(key, () => { const k = new Kit(); k.add(bar(1.7, 0.42), color); if (plus) k.add(bar(0.42, 1.7), color); return k.done(); }), once(key + 'M', () => painted({ fragment: 'emit=base*1.1;' })), L); im.frustumCulled = false; this.root.add(im); };
     sign('plusG', true, '#ffb347'); sign('minusG', false, '#7f8cff');
-    const r = g.world.r, L = []; for (let i = 0; i < 30; i++) { const u = (i / 29) * this.len, side = i % 2 ? 1 : -1, y = r.range(-9, 7), k = r.range(4.2, 7.2); L.push({ p: [this.px(u) + side * r.range(13, 19), y, -u], r: [r() * 6, r() * 6, r() * 6], s: [k, k * 0.85, k] }); }
+    const r = g.world.r, L = [], N = 52; for (let i = 0; i < N; i++) { const u = (i / (N - 1)) * this.len, a = i * 2.4 + r.range(-0.3, 0.3), R = r.range(15, 19), k = r.range(5, 7.6); L.push({ p: [this.px(u) + Math.cos(a) * R, Math.sin(a) * R * 0.92, -u], r: [r() * 6, r() * 6, r() * 6], s: [k, k * 0.85, k] }); }
     this.c = this.mat(anvil()); this.im = many(puffGeo(7), this.c, L); this.im.frustumCulled = false; this.root.add(this.im); this.lane(-1.8);
   }
   px(u) { return Math.sin((u / 150) * TAU + this.ph) * 3.4 * smooth(0, 50, u); }

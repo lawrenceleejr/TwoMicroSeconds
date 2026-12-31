@@ -81,7 +81,6 @@ export function compose(seed, pace = 1, scene) {
   into(0, [-12, -8, -4]);
   // Scenery: things you never touch, for parallax and for company.
   for (let c = S.MESO + r.range(120, 420); c < S.STRATO - 260; c += r.range(520, 900)) out.push({ k: 'star', s: c, x: 0, seed: r(), side: r.sign() });
-  for (let c = S.STRATO + 80; c < S.TROPO - 60; c += r.range(90, 190)) { const d = r.sign(); out.push({ k: 'ozone', s: c, x: d * r.range(27, 46), y: r.range(-12, 9), seed: r(), side: d }); }
   for (let c = S.TROPO + 60; c < S.GROUND - 160; c += r.range(26, 62)) { const d = r.sign(), size = r.range(0.9, 2.6); out.push({ k: 'cloud', s: c, x: d * (24 + size * 11 + r() * 60), y: r.range(-22, 8), seed: r(), side: d, size }); }
   // underground
   const clear = (a, b) => (q) => q > a && q < b, CAVE = ['hit', 'cave', { after: 50 }], TUNNEL = ['rail', 'tunnel', 200];
