@@ -54,10 +54,12 @@ export function compose(seed, pace = 1, scene) {
   const layer = (end, must, more, bad) => {
     const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = r.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const first = new Set(), key = (p) => p[1] ?? p[0]; let deck = shuffle([...must]), i = 0, owe = 1, foul = shuffle([...bad]), j = 0; deck = [...deck.filter((p) => !first.has(key(p)) && first.add(key(p))), ...deck.filter((p, q, a) => a.findIndex((o) => key(o) === key(p)) !== q)]; let stray = s >= S.GROUND ? Infinity : s + 900 * pace; // no one waits for you in the rock
+    const room = (p) => (p[0] === 'rail' ? p[2] + 130 * pace : 215 * pace); // about what each will take
     const bare = () => !j && end - s < 520 * pace; // never a layer with nothing in the way
     while (s < end || i < first.size && s < end + 150) { // everything that must be here gets its turn
+      if (s > S.CLOUDS - 110 && s < S.CLOUDS + 10) s = S.CLOUDS + 10; // all white for a moment: nothing to hit in there
       if (s > stray) { const ph = beat('sibling', 2); put('sibling', s, clamp(x + r.sign() * r.range(5, 8), -14, 14), { ph }); s += 30 * pace; stray = s + r.range(1900, 2700) * pace; }
-      if (bare() || owe-- <= 0 && (i >= deck.length || end - s > (deck.length - i) * 215 * pace)) { owe = 1 + r.int(2); const [fn, ...a] = foul[j++ % foul.length]; phrase[fn](...a); continue; }
+      if (bare() || owe-- <= 0 && (i >= deck.length || end - s > deck.slice(i).reduce((n, p) => n + room(p), 0))) { owe = 1 + r.int(2); const [fn, ...a] = foul[j++ % foul.length]; phrase[fn](...a); continue; }
       const [fn, ...a] = i < deck.length ? deck[i++] : r.pick(r() < 0.45 ? must.filter((p) => p[0] !== 'wide') : more); phrase[fn](...a);
     }
   };
@@ -71,11 +73,11 @@ export function compose(seed, pace = 1, scene) {
   layer(S.STRATO - 160, [['rail', 'radio', 210], ['hit', 'sprite'], ['hit', 'noctilucent', { after: 44 }], ['hit', 'sprite']], [['hit', 'sprite'], ['hit', 'sprite'], ['rail', 'radio', 210], ['hit', 'noctilucent', { after: 44 }]], [['fall', 'meteor', 2], ['zone', 'dust', 110], ['cross', 'booster'], ['dodge', 'satellite']]);
   }
   s = Math.max(s, S.STRATO);
-  layer(S.TROPO - 120, [['hit', 'balloon'], ['hit', 'jet'], ['rail', 'radio', 210], ['hit', 'jet', { after: 20 }]], [['hit', 'jet'], ['hit', 'jet', { after: 44 }], ['rail', 'radio', 210]], [['zone', 'ash', 120], ['fall', 'meteor', 2], ['dodge', 'junk']]);
+  layer(S.TROPO - 120, [['hit', 'balloon'], ['hit', 'jet', { after: 44 }], ['hit', 'jet'], ['hit', 'jet', { after: 20 }]], [['hit', 'jet'], ['hit', 'jet', { after: 26 }], ['rail', 'radio', 210]], [['zone', 'ash', 120], ['fall', 'meteor', 2], ['dodge', 'junk']]);
   s = Math.max(s, S.TROPO);
-  layer(S.CLOUDS - 70, [['hit', 'storm', { after: 50 }], ['hit', 'birds']], [['hit', 'storm', { after: 50 }]], [['zone', 'hail', 90]]);
-  s = Math.max(s, S.CLOUDS + 70);
-  layer(S.GROUND - 190, [['hit', 'storm', { after: 50 }], ['wide', 'airplane'], ['rail', 'field', 220], ['hit', 'birds']], [['hit', 'storm', { after: 50 }]], [['wide', 'airplane'], ['zone', 'ash', 110], ['zone', 'hail', 90]]);
+  // All the weather is one layer: at the fastest there's only just room for one of each.
+  const storm = ['hit', 'storm', { after: 50 }];
+  layer(S.GROUND - 190, [storm, ['hit', 'birds'], ['wide', 'airplane'], ['rail', 'field', 220], ['hit', 'birds'], storm], [storm, storm, ['hit', 'birds']], [['zone', 'hail', 90], ['wide', 'airplane'], ['zone', 'ash', 110], ['zone', 'hail', 90]]);
   into(0, [-12, -8, -4]);
   // Scenery: things you never touch, for parallax and for company.
   for (let c = S.MESO + r.range(120, 420); c < S.STRATO - 260; c += r.range(520, 900)) out.push({ k: 'star', s: c, x: 0, seed: r(), side: r.sign() });

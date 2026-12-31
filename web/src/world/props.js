@@ -362,7 +362,7 @@ export class Storm extends Thing {
     detail(this.im, this.z(g)); this.root.quaternion.setFromUnitVectors(Y, U.uUp.value); if (Math.random() < dt * 1.4) this.flick = 0.6; this.flick = damp(this.flick, 0, 7, dt); this.m.uniforms.bolt.value = this.flick * (0.6 + 0.4 * Math.random());
     if (this.rain > 0) { this.rain -= dt; for (let i = 0; i < 4; i++) g.fx.emit({ x: this.x + (Math.random() - 0.5) * 18, y: this.y - 2, s: this.s + (Math.random() - 0.5) * 10, vy: -34, vs: g.fall.rate * 0.4, color: '#a9c4ff', shape: SHAPE.STREAK, size: 0.12, life: 0.8, drag: 0.1, glow: 0.9 }); }
   }
-  touch(g) { if (this.rain > 0 || this.done) return; this.done = this.used = true; this.rain = 3; this.flick = 4; g.tasks.complete('rain'); g.sky.flash = 0.8; g.bolt(this.x, this.y - 1, this.s, 3); g.sfx('thunder'); g.reward(95, 'lightning', this, { hit: 0.7 }); }
+  touch(g) { if (this.rain > 0 || this.done) return; this.done = this.used = true; this.rain = 3; this.flick = 4; g.tasks.complete('rain'); g.sky.flash = 0.8; g.bolt(this.x, this.y - 1, this.s, 3); g.sfx('thunder'); g.reward(80, 'lightning', this, { hit: 0.7 }); }
 }
 
 /** The field inside a thundercloud: plus at the top, minus at the bottom, and a
@@ -372,7 +372,7 @@ export class Field extends Rail {
   make(g) {
     super.make(); this.name = 'thundercloud'; this.kind = 'field'; this.len = this.spec.len || 220; this.w = 4.6; this.pull = 1.6; this.r = 0; this.ph = this.spec.seed * TAU; this.flick = 0; this.volts = g.fall.storm;
     const n = 26, tube = (R) => (u, v) => { const a = v * TAU; return [this.px(u) + Math.cos(a) * R, Math.sin(a) * R, -u]; };
-    this.m = this.mat(light({ uniforms: { hot: { value: 0 } }, fdecl: 'uniform float hot;', fragment: `float c=vUv.y*${n}., id=floor(c), rn=hash(vec2(id,3.)), d=abs(fract(c)-.5); float line=exp(-d*d*90.), run=fract(vUv.x*5.-uTime*(.9+rn*.5)+rn); a=line*(.13+(1.+hot)*.75*smoothstep(.45,1.,run)*smoothstep(1.,.97,run)); a*=smoothstep(0.,.04,vUv.x)*smoothstep(1.,.96,vUv.x); col=mix(vec3(1.,.66,.28),vec3(.42,.50,1.),smoothstep(.1,.9,vUv.x)); col=mix(col,vec3(1.),.35*smoothstep(.8,1.,run));` }));
+    this.m = this.mat(light({ uniforms: { hot: { value: 0 } }, fdecl: 'uniform float hot;', fragment: `float c=vUv.y*${n}., id=floor(c), rn=h11(id+3.), d=abs(fract(c)-.5); float line=exp(-d*d*90.), run=fract(vUv.x*5.-uTime*(.9+rn*.5)+rn); a=line*(.13+(1.+hot)*.75*smoothstep(.45,1.,run)*smoothstep(1.,.97,run)); a*=smoothstep(0.,.04,vUv.x)*smoothstep(1.,.96,vUv.x); col=mix(vec3(1.,.66,.28),vec3(.42,.50,1.),smoothstep(.1,.9,vUv.x)); col=mix(col,vec3(1.),.35*smoothstep(.8,1.,run));` }));
     this.tube = new THREE.Mesh(strip(this.len, 60, n * 2, tube(6.2)), this.m); this.tube.frustumCulled = false; this.root.add(this.tube);
     const bar = (w, h) => box(w, h, 0.3), sign = (key, plus, color) => { const L = []; for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + 0.26, u = (plus ? 5 : this.len - 5) + (i % 3) * 3; L.push({ p: [this.px(u) + Math.cos(a) * 7.2, Math.sin(a) * 7.2, -u], s: 1 }); } const im = many(once(key, () => { const k = new Kit(); k.add(bar(1.7, 0.42), color); if (plus) k.add(bar(0.42, 1.7), color); return k.done(); }), once(key + 'M', () => painted({ fragment: 'emit=base*1.1;' })), L); im.frustumCulled = false; this.root.add(im); };
     sign('plusG', true, '#ffb347'); sign('minusG', false, '#7f8cff');
