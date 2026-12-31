@@ -167,7 +167,7 @@ class Rail extends Thing {
     const c = this.x + this.px(u), d = Math.abs(g.lead.pos.x - c), on = d < this.w * (this.on ? 1.35 : 1);
     if (on) {
       if (!this.on) { this.on = true; g.surfing++; this.enter(g); }
-      this.rode += dt; this.far = (this.far || 0) + g.fall.rate * dt; if (!this.whole && this.far > this.len * 0.86) { this.whole = true; g.tasks.complete(this.kind); } g.magnet(c, this.pull ?? 3.2); g.ride(dt, this.gain ?? 62, this.name, this.kind);
+      this.rode += dt; this.far = (this.far || 0) + g.fall.rate * dt; if (!this.whole && this.far > this.len * 0.86) { this.whole = true; g.tasks.complete(this.kind); } g.magnet(c, this.pull ?? 3.2); g.ride(dt, this.gain ?? 62, this.name, this.volts ? this.volts * g.fall.rate * dt / this.len : 0);
       const n = Math.floor(g.pulse); if (n !== this.note) { this.note = n; g.arp(this.kind, n); } // a note every sixteenth, on the grid
       this.spray(g, dt);
     } else if (this.on) this.off(g);
@@ -246,25 +246,42 @@ export class Noctilucent extends Thing {
   free() { this.g0.dispose(); super.free(); }
 }
 
-export class Jet extends Thing { // real: a gigantic jet, blue lightning that climbs from a storm to space
+/** Lightning that goes up: a picture that always faces you, dim until it fires. */
+class Flash extends Thing {
   static push = 1; static tagY = 0;
-  make() {
-    this.r = 5; this.lit = 0; this.flat = false; this.cd = 0.5 + Math.random();
-    this.m = this.mat(light({ uniforms: { k: { value: 0 }, sd: { value: this.spec.seed * 30 } }, fdecl: 'uniform float k,sd;', fragment: `vec2 p=vUv*2.-1.; float x=p.x, y=-p.y; float head=smoothstep(.62,0.,length(vec2(x*1.1,(y-.42)*1.5))); float cols=pow(vn(vec2(x*13.+sd,y*1.2-uTime*2.)),3.)*3.; float t=0.; for(int i=0;i<7;i++){ float fi=float(i)-3.; float cx=fi*.13+sin(y*5.+fi*2.+sd)*.045*(1.-y)+fi*.05*(.4-y); t+=exp(-pow((x-cx)/(.010+.008*(1.-y)),2.))*smoothstep(-1.,-.1,y)*smoothstep(.62,.3,y); } a=(head*(.45+cols*.5)+t*.95)*smoothstep(1.,.7,abs(x)); col=mix(vec3(.10,.42,1.),vec3(.55,.85,1.),sat(head*1.2)); col=mix(col,vec3(.45,.35,1.),smoothstep(-.2,-1.,y)); a*=k;` }));
-    this.q = new THREE.Mesh(once('spriteG', () => new THREE.PlaneGeometry(26, 34)), this.m); this.q.position.y = 4; this.root.add(this.q);
+  shape(frag, w, h, y) {
+    this.r = 5; this.lit = 0; this.flat = false; this.cd = 0.3 + Math.random() * 0.7;
+    this.m = this.mat(light({ uniforms: { k: { value: 0 }, sd: { value: this.spec.seed * 30 } }, fdecl: 'uniform float k,sd;', fragment: `vec2 p=vUv*2.-1.; float x=p.x, y=p.y; ${frag} a*=k;` }));
+    this.q = new THREE.Mesh(once(`flashG${w}`, () => new THREE.PlaneGeometry(w, h)), this.m); this.q.position.y = y; this.root.add(this.q);
   }
-  idle(dt, g) { this.cd -= dt; if (this.cd < 0) { this.cd = 0.9 + Math.random() * 1.6; this.lit = Math.max(this.lit, 0.55); } this.lit = damp(this.lit, 0.10, this.used ? 1.3 : 3.6, dt); this.m.uniforms.k.value = this.lit * (0.8 + 0.2 * Math.sin(this.t * 60)); this.q.quaternion.copy(g.cam.quaternion); }
-  touch(g) { if (this.used) return; this.used = true; this.lit = 2.6; g.tasks.complete('jet'); g.reward(95, 'upward lightning', this, { hit: 0.5 }); g.sky.flash = 0.5; }
+  idle(dt, g) { this.cd -= dt; if (this.cd < 0) { this.cd = 0.9 + Math.random() * 1.6; this.lit = Math.max(this.lit, 0.8); } this.lit = damp(this.lit, 0.26, this.used ? 1.3 : 3.6, dt); this.m.uniforms.k.value = this.lit * (0.85 + 0.15 * Math.sin(this.t * 60)); this.q.quaternion.copy(g.cam.quaternion); }
+}
+/** A red sprite: the field a big bolt leaves behind tears the thin air up here
+ *  into columns, red and wide at the top, trailing off blue underneath. */
+export class Sprite extends Flash {
+  make() {
+    this.shape(`a=0.; float hot=0.; for(int i=0;i<5;i++){ float f=float(i)-2., h=1.-.17*abs(f)-.10*fract(sd+f*.37), cx=f*.30+.05*sin(sd+f*3.), d=x-cx, t=(y+.95)/(1.55*h);
+        float head=exp(-pow(d/.13,2.)-pow((t-1.)/.16,2.)); float trunk=exp(-pow(d/(.018+.05*smoothstep(.35,1.,t)),2.))*smoothstep(1.12,.95,t)*smoothstep(.25,.7,t); float legs=0.; for(int j=0;j<3;j++){ float q=float(j)-1.; legs+=exp(-pow((d-q*.075*(1.-t)-.02*sin(t*17.+q*2.+sd+f))/.011,2.)); } legs*=smoothstep(-.02,.3,t)*smoothstep(.85,.55,t);
+        float crown=0.; for(int j=0;j<4;j++){ float q=float(j)-1.5; crown+=exp(-pow((d-q*.11*(t-.95)*3.)/.013,2.)); } crown*=smoothstep(.97,1.05,t)*smoothstep(1.28,1.08,t); a+=head*.55+trunk*1.1+legs*.45+crown*.30; hot+=head*.5+trunk*.6; }
+      a+=exp(-dot(vec2(x*1.1,(y-.42)*2.1),vec2(x*1.1,(y-.42)*2.1))*2.6)*.20; a*=smoothstep(1.,.75,abs(x))*smoothstep(1.,.8,abs(y)); col=mix(vec3(.42,.30,1.),vec3(1.,.13,.36),smoothstep(-.55,.25,y)); col=mix(col,vec3(1.,.62,.66),clamp(hot*.55,0.,.8));`, 30, 30, 4);
+  }
+  touch(g) { if (this.used) return; this.used = true; this.lit = 2.6; g.tasks.complete('sprite'); g.reward(80, 'red sprite', this, { hit: 0.5 }); g.sky.flash = 0.4; g.fx.burst(24, g.lead.pos.x, 0, this.s, { speed: 20, colors: ['#ff4f86', '#ff9db5', '#8a6bff'], shape: SHAPE.STREAK, size: 0.15, life: 0.8, fwd: g.fall.rate * 1.05, glow: 2 }); }
+}
+/** A blue jet: a cone of blue that bursts from the top of a storm. */
+export class Jet extends Flash {
+  make() {
+    this.shape(`float t=(y+1.)*.5, w=.05+.62*pow(t,1.35), u=x/w; float rise=vn(vec2(u*5.+sd,t*4.-uTime*5.)), fil=pow(vn(vec2(u*9.+sd*2.,t*1.6-uTime*2.4)),2.5)*2.6; float body=exp(-u*u*1.8)*smoothstep(1.,.45,t)*(.40+.45*rise+fil*.55); float core=exp(-pow(x/(.030+.05*t),2.))*smoothstep(.75,.0,t)*1.3; float edge=exp(-pow((abs(u)-1.)*4.,2.))*smoothstep(.95,.3,t)*.28;
+      a=body+core+edge; a*=smoothstep(0.,.05,t)*smoothstep(1.,.85,abs(x)); col=mix(vec3(.10,.30,1.),vec3(.35,.70,1.),clamp(rise*.7+fil*.3,0.,1.)); col=mix(col,vec3(.86,.95,1.),clamp(core,0.,.9));`, 24, 34, 5);
+  }
+  touch(g) { if (this.used) return; this.used = true; this.lit = 2.6; g.tasks.complete('jet'); g.reward(66, 'blue jet', this, { hit: 0.5 }); g.sky.flash = 0.4; g.fx.burst(24, g.lead.pos.x, 0, this.s, { speed: 18, colors: ['#4f8dff', '#bfe0ff'], shape: SHAPE.STREAK, size: 0.15, life: 0.8, fwd: g.fall.rate * 1.05, glow: 2 }); }
 }
 
+/** Scenery. It crosses the sky ahead of you and is nobody's business. */
 export class ShootingStar extends Thing {
-  make(g) { this.r = 0; this.dir = this.spec.side; this.tx = this.spec.x; this.u = 0; this.done = false; this.flat = false; this.x0 = this.tx - this.dir * 78; const b = this.spec.ph?.beat; this.dur = b == null ? 1.5 : ((b - g.pulse) * STEP) / 0.52; g.sfx('star'); }
-  follow() {}
+  make(g) { this.r = 0; this.dir = this.spec.side; this.tx = g.lead.pos.x; this.u = 0; this.flat = false; g.sfx('star'); }
   update(dt, g) {
-    this.t += dt; this.u += dt / this.dur; const k = this.u; const px = this.x, py = this.y;
-    this.x = lerp(this.x0, this.tx + this.dir * 70, k); this.y = lerp(34, -26, k); const z = lerp(-120, 30, k); this.s = g.s - z; this.end = k > 1.15;
-    for (let i = 0; i < 5; i++) { const f = Math.random() * dt; g.fx.emit({ x: this.x - ((this.x - px) / dt) * f, y: this.y - ((this.y - py) / dt) * f, s: this.s, vx: (this.x - px) / dt * 0.12, vy: (this.y - py) / dt * 0.12, vs: g.fall.rate * 0.97, color: i % 2 ? '#fff4d6' : '#9fe8ff', size: i ? 0.5 : 1.7, life: i ? 0.55 : 0.08, glow: i ? 1.4 : 5, drag: 1.2 }); }
-    if (!this.done && g.playing && k > 0.52) { this.done = true; if (Math.abs(this.x - g.lead.pos.x) < 9) { g.photo('shooting star'); g.reward(40, 'shooting star', this, {}); } }
+    this.t += dt; this.u += dt / 1.7; const k = this.u, px = this.x, py = this.y; this.x = this.tx + this.dir * lerp(-95, 80, k); this.y = lerp(58, 12, k); this.s = g.s + lerp(190, 120, k); this.end = k > 1.1; if (k > 0.3) g.lessons.cue('star');
+    for (let i = 0; i < 5; i++) { const f = Math.random() * dt; g.fx.emit({ x: this.x - ((this.x - px) / dt) * f, y: this.y - ((this.y - py) / dt) * f, s: this.s, vx: (this.x - px) / dt * 0.12, vy: (this.y - py) / dt * 0.12, vs: g.fall.rate * 0.97, color: i % 2 ? '#fff4d6' : '#9fe8ff', size: i ? 0.7 : 2.2, life: i ? 0.6 : 0.08, glow: i ? 1.4 : 5, drag: 1.2 }); }
   }
 }
 
@@ -310,16 +327,14 @@ export class Balloon extends Thing {
   touch(g) { if (this.used) return; this.used = true; this.fly = { t: 0 }; g.tasks.complete('balloon'); g.sfx('squeal'); g.reward(55, 'balloon', this, { hit: 0.4 }); if (g.publish('balloon')) { g.ui.word('+1 paper', this.x, this.y + 4.2, this.s, 'gold'); g.lessons.cue('paper'); } g.fx.burst(14, this.x, this.y, this.s, { speed: 14, colors: CONFETTI, shape: SHAPE.CHIP, size: 0.3, life: 1.2, fwd: g.fall.rate, glow: 0.9 }); }
 }
 
+/** Scenery: a few molecules of it, tumbling past off to one side. */
 export class Ozone extends Thing {
-  static push = 1; static tagY = 7;
   make() {
-    this.r = 3.9; this.flat = false; const k = once('o3', () => { const k = new Kit(); k.add(ball(0.5, 3), '#5fb8ff').add(ball(0.42, 3), '#e9f7ff', { p: [0.62, -0.36, 0] }).add(ball(0.42, 3), '#e9f7ff', { p: [-0.62, -0.36, 0] }); return k.done(); });
-    const L = []; for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; L.push({ p: [Math.cos(a) * 4.6, Math.sin(a) * 4.6, 0], r: [0, 0, a - Math.PI / 2], s: 0.9 }); }
-    this.im = many(k, once('o3M', () => painted({ gloss: 0.9, fragment: 'emit=base*.18;' })), L); this.root.add(this.im);
-    this.film = new THREE.Mesh(once('o3F', () => new THREE.CircleGeometry(4.2, 40)), this.mat(light({ uniforms: { hit: { value: -1 } }, fdecl: 'uniform float hit;', fragment: 'float r=length(vUv-.5)*2.; float s=sin(r*22.-uTime*4.+fbm(vUv*5.)*5.); col=mix(vec3(.3,.5,1.),vec3(.5,1.,.9),s*.5+.5); a=.08+.14*pow(r,3.)+.05*s; if(hit>=0.){ a+=exp(-pow((r-hit*2.6)*5.,2.))*2.*exp(-hit*2.); a*=exp(-hit*1.4);} ' }))); this.root.add(this.film);
+    this.r = 0; this.flat = false; const k = once('o3', () => { const k = new Kit(); k.add(ball(0.5, 3), '#5fb8ff').add(ball(0.42, 3), '#e9f7ff', { p: [0.62, -0.36, 0] }).add(ball(0.42, 3), '#e9f7ff', { p: [-0.62, -0.36, 0] }); return k.done(); });
+    this.L = Array.from({ length: 5 }, (_, i) => { const q = (n) => ((this.spec.seed * 97 + i * 13.7) * n) % 1; return { p: [(q(3.1) - 0.5) * 11, (q(5.3) - 0.5) * 9, (q(7.7) - 0.5) * 16], r: [q(2.3) * 6, q(4.1) * 6, q(6.7) * 6], s: 0.9 + q(1.9) * 0.9 }; });
+    this.im = many(k, once('o3M', () => painted({ gloss: 0.9, fragment: 'emit=base*.18;' })), this.L); this.im.frustumCulled = false; this.root.add(this.im); this.o = new THREE.Object3D();
   }
-  idle(dt) { this.im.rotation.z += dt * (this.used ? 3.5 : 0.45); const h = this.film.material.uniforms.hit; if (h.value >= 0) h.value += dt; }
-  touch(g) { this.used = true; this.film.material.uniforms.hit.value = 0; g.tasks.complete('ozone'); g.reward(60, 'ozone', this, { hit: 0.3, chain: 2 }); g.fx.burst(16, g.lead.pos.x, 0, this.s, { speed: 16, colors: ['#5fb8ff', TEAL], size: 0.32, life: 0.9, fwd: g.fall.rate * 0.9 }); }
+  idle(dt, g) { if (this.z(g) > -110) g.lessons.cue('ozone'); this.L.forEach((l, i) => { this.o.position.set(...l.p); this.o.position.y += Math.sin(this.t * 0.7 + i * 2) * 0.6; this.o.rotation.set(l.r[0] + this.t * 0.5, l.r[1] + this.t * 0.35, l.r[2]); this.o.scale.setScalar(l.s); this.o.updateMatrix(); this.im.setMatrixAt(i, this.o.matrix); }); this.im.instanceMatrix.needsUpdate = true; }
 }
 
 // --------------------------------------------------------- troposphere ----
@@ -335,11 +350,12 @@ export class Cloud extends Thing { // decorative cumulus, kept clear of the lane
   idle(dt, g) { this.root.quaternion.setFromUnitVectors(Y, U.uUp.value); detail(this.im, this.z(g), this.spec.size); }
 }
 const Y = new THREE.Vector3(0, 1, 0);
+const anvil = () => ink({ color: '#8b7f9f', near: 9, uniforms: { bolt: { value: 0 } }, fdecl: 'uniform float bolt;', vertex: 'float dd=vn(position.xy*2.3+position.z*3.)*.22+vn(position.yz*5.+position.x*4.+7.)*.10; p+=n*dd; n=normalize(n+.35*(vec3(vn(position.yz*4.+1.),vn(position.zx*4.+2.),vn(position.xy*4.+3.))-.5));', fragment: 'if(sat(dot(n,v))*2.1<ign(gl_FragCoord.xy+3.)*.9) discard; float bl=smoothstep(.3,-.7,dot(n,uUp)); base=mix(base,vec3(.06,.04,.12),bl*.8); emit=vec3(.75,.65,1.3)*bolt*(.25+bl)*(.4+vn(vW.xy*.6+uTime*9.)); ' });
 export class Storm extends Thing {
   static push = 1; static tagY = 8;
   make(g) {
     this.r = 7.5; this.flat = false; this.flick = 0; this.y = 1;
-    this.m = this.mat(ink({ color: '#8b7f9f', near: 9, uniforms: { bolt: { value: 0 } }, fdecl: 'uniform float bolt;', vertex: 'float dd=vn(position.xy*2.3+position.z*3.)*.22+vn(position.yz*5.+position.x*4.+7.)*.10; p+=n*dd; n=normalize(n+.35*(vec3(vn(position.yz*4.+1.),vn(position.zx*4.+2.),vn(position.xy*4.+3.))-.5));', fragment: 'if(sat(dot(n,v))*2.1<ign(gl_FragCoord.xy+3.)*.9) discard; float bl=smoothstep(.3,-.7,dot(n,uUp)); base=mix(base,vec3(.06,.04,.12),bl*.8); emit=vec3(.75,.65,1.3)*bolt*(.25+bl)*(.4+vn(vW.xy*.6+uTime*9.)); ' }));
+    this.m = this.mat(anvil());
     this.im = many(puffGeo(), this.m, puffs(g.world.r, 14, 9, 6, 6)); this.root.add(this.im); this.rain = 0;
   }
   idle(dt, g) {
@@ -347,6 +363,27 @@ export class Storm extends Thing {
     if (this.rain > 0) { this.rain -= dt; for (let i = 0; i < 4; i++) g.fx.emit({ x: this.x + (Math.random() - 0.5) * 18, y: this.y - 2, s: this.s + (Math.random() - 0.5) * 10, vy: -34, vs: g.fall.rate * 0.4, color: '#a9c4ff', shape: SHAPE.STREAK, size: 0.12, life: 0.8, drag: 0.1, glow: 0.9 }); }
   }
   touch(g) { if (this.rain > 0 || this.done) return; this.done = this.used = true; this.rain = 3; this.flick = 4; g.tasks.complete('rain'); g.sky.flash = 0.8; g.bolt(this.x, this.y - 1, this.s, 3); g.sfx('thunder'); g.reward(95, 'lightning', this, { hit: 0.7 }); }
+}
+
+/** The field inside a thundercloud: plus at the top, minus at the bottom, and a
+ *  billion volts between them. This is the one push that muons really get, and
+ *  the one that has been measured with them. */
+export class Field extends Rail {
+  make(g) {
+    super.make(); this.name = 'thundercloud'; this.kind = 'field'; this.len = this.spec.len || 220; this.w = 4.6; this.pull = 1.6; this.r = 0; this.ph = this.spec.seed * TAU; this.flick = 0; this.volts = g.fall.storm;
+    const n = 26, tube = (R) => (u, v) => { const a = v * TAU; return [this.px(u) + Math.cos(a) * R, Math.sin(a) * R, -u]; };
+    this.m = this.mat(light({ uniforms: { hot: { value: 0 } }, fdecl: 'uniform float hot;', fragment: `float c=vUv.y*${n}., id=floor(c), rn=hash(vec2(id,3.)), d=abs(fract(c)-.5); float line=exp(-d*d*90.), run=fract(vUv.x*5.-uTime*(.9+rn*.5)+rn); a=line*(.13+(1.+hot)*.75*smoothstep(.45,1.,run)*smoothstep(1.,.97,run)); a*=smoothstep(0.,.04,vUv.x)*smoothstep(1.,.96,vUv.x); col=mix(vec3(1.,.66,.28),vec3(.42,.50,1.),smoothstep(.1,.9,vUv.x)); col=mix(col,vec3(1.),.35*smoothstep(.8,1.,run));` }));
+    this.tube = new THREE.Mesh(strip(this.len, 60, n * 2, tube(6.2)), this.m); this.tube.frustumCulled = false; this.root.add(this.tube);
+    const bar = (w, h) => box(w, h, 0.3), sign = (key, plus, color) => { const L = []; for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + 0.26, u = (plus ? 5 : this.len - 5) + (i % 3) * 3; L.push({ p: [this.px(u) + Math.cos(a) * 7.2, Math.sin(a) * 7.2, -u], s: 1 }); } const im = many(once(key, () => { const k = new Kit(); k.add(bar(1.7, 0.42), color); if (plus) k.add(bar(0.42, 1.7), color); return k.done(); }), once(key + 'M', () => painted({ fragment: 'emit=base*1.1;' })), L); im.frustumCulled = false; this.root.add(im); };
+    sign('plusG', true, '#ffb347'); sign('minusG', false, '#7f8cff');
+    const r = g.world.r, L = []; for (let i = 0; i < 30; i++) { const u = (i / 29) * this.len, side = i % 2 ? 1 : -1, y = r.range(-9, 7), k = r.range(4.2, 7.2); L.push({ p: [this.px(u) + side * r.range(13, 19), y, -u], r: [r() * 6, r() * 6, r() * 6], s: [k, k * 0.85, k] }); }
+    this.c = this.mat(anvil()); this.im = many(puffGeo(7), this.c, L); this.im.frustumCulled = false; this.root.add(this.im); this.lane(-1.8);
+  }
+  px(u) { return Math.sin((u / 150) * TAU + this.ph) * 3.4 * smooth(0, 50, u); }
+  idle(dt, g) { super.idle(dt, g); const h = this.m.uniforms.hot; h.value = damp(h.value, this.on ? 1 : 0, 6, dt); if (Math.random() < dt * (this.on ? 3 : 1.2)) this.flick = this.on ? 1 : 0.6; this.flick = damp(this.flick, 0, 7, dt); this.c.uniforms.bolt.value = this.flick * (0.6 + 0.4 * Math.random()); }
+  enter(g) { g.surfStart('field'); g.sfx('thunder'); }
+  spray(g) { if (Math.random() < 0.7) g.fx.emit({ x: g.lead.pos.x + (Math.random() - 0.5) * 5, y: (Math.random() - 0.5) * 5, s: g.s + 6, vs: g.fall.rate * 0.4, color: Math.random() < 0.5 ? '#ffc98a' : '#a9b4ff', shape: SHAPE.STREAK, size: 0.12, life: 0.5, glow: 1.6 }); }
+  free(g) { this.tube.geometry.dispose(); super.free(g); }
 }
 
 export class Birds extends Thing {

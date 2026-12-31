@@ -42,7 +42,7 @@ flat game become blinks. The race stays on the flat page.
   speed of light, with your energy, over a trace of the last few seconds and
   whatever just changed it.
 - **One rule:** electricity, light and empty space push you (elves, auroras,
-  jets, storms, caves, tunnels). Matter costs you. Balloons and birds are the
+  sprites, blue jets, storms, caves, tunnels). Matter costs you. Balloons and birds are the
   friendly exceptions.
 - **Slower:** satellites, airplanes, junk, tumbling rocket stages, meteors, comet dust, volcanic ash,
   hail, dense ore, oil, lead walls (find the gap), and rock itself.

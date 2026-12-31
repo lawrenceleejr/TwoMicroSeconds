@@ -12,8 +12,8 @@ const GAP = 11; // a little under a sixteenth note at the speed you are born wit
 const SCENES = {
   calm: [[['hit', 'elve']], []],
   ride: [[['rail', 'aurora', 240], ['rail', 'radio', 210], ['hit', 'elve']], []],
-  dodge: [[['hit', 'elve'], ['hit', 'jet']], [['fall', 'meteor', 3], ['dodge', 'junk'], ['cross', 'booster']]],
-  crowd: [[['star'], ['hit', 'noctilucent', { after: 44 }], ['rail', 'aurora', 220]], [['dodge', 'junk']]],
+  dodge: [[['hit', 'elve'], ['hit', 'sprite']], [['fall', 'meteor', 3], ['dodge', 'junk'], ['cross', 'booster']]],
+  crowd: [[['hit', 'sprite'], ['hit', 'noctilucent', { after: 44 }], ['rail', 'aurora', 220]], [['dodge', 'junk']]],
 };
 export function compose(seed, pace = 1, scene) {
   const r = rng(seed), out = [], G = GAP * pace; let s = 170, x = 0;
@@ -49,7 +49,6 @@ export function compose(seed, pace = 1, scene) {
     wide: (k) => { const zx = x, side = x > 0 ? -1 : 1, nx = x + 12 * side, ph = beat(k, 8); dots(ph, [-8, -6, -4], x, { dx: nx - x }); dots(ph, [-2, 0, 2], nx); put(k, s, zx, { side, ph }); x = nx; s += 2.5 * G + 34 * pace; },
     rail: (k, len, o) => { const ph = lead(k, step(6), 8); ph.len = len; put(k, s, x, { len, ph, ...o }); s += len + 26 * pace; },
     fall: (k, n) => { for (let i = 0; i < n; i++) { const ph = beat(k, 5); put(k, s, 0, { aim: i ? r.range(-7, 7) : r.range(-2, 2), ph }); } s += 60 * pace; },
-    star: () => { const ph = beat('star', 3); put('star', s, 0, { ph }); s += 60 * pace; },
   };
   // Every one or two gifts, something in the way. `bad` is dealt like a deck.
   const layer = (end, must, more, bad) => {
@@ -69,16 +68,18 @@ export function compose(seed, pace = 1, scene) {
   else {
   layer(S.MESO - 150, [['hit', 'elve'], ['rail', 'aurora', 240], ['hit', 'elve']], [['hit', 'elve'], ['rail', 'aurora', 220]], [['dodge', 'satellite'], ['dodge', 'junk'], ['cross', 'booster']]);
   s = Math.max(s, S.MESO);
-  layer(S.STRATO - 160, [['rail', 'radio', 210], ['star'], ['hit', 'noctilucent', { after: 44 }], ['hit', 'jet']], [['hit', 'jet'], ['hit', 'jet'], ['rail', 'radio', 210], ['hit', 'noctilucent', { after: 44 }], ['star']], [['fall', 'meteor', 2], ['zone', 'dust', 110], ['cross', 'booster'], ['dodge', 'satellite']]);
+  layer(S.STRATO - 160, [['rail', 'radio', 210], ['hit', 'sprite'], ['hit', 'noctilucent', { after: 44 }], ['hit', 'sprite']], [['hit', 'sprite'], ['hit', 'sprite'], ['rail', 'radio', 210], ['hit', 'noctilucent', { after: 44 }]], [['fall', 'meteor', 2], ['zone', 'dust', 110], ['cross', 'booster'], ['dodge', 'satellite']]);
   }
   s = Math.max(s, S.STRATO);
-  layer(S.TROPO - 120, [['hit', 'balloon'], ['hit', 'ozone', { after: 44 }], ['hit', 'jet'], ['hit', 'ozone', { after: 20 }]], [['hit', 'jet'], ['hit', 'jet'], ['hit', 'ozone', { after: 26 }], ['rail', 'aurora', 200], ['rail', 'radio', 210]], [['zone', 'ash', 120], ['fall', 'meteor', 2], ['dodge', 'junk']]);
+  layer(S.TROPO - 120, [['hit', 'balloon'], ['hit', 'jet'], ['rail', 'radio', 210], ['hit', 'jet', { after: 20 }]], [['hit', 'jet'], ['hit', 'jet', { after: 44 }], ['rail', 'radio', 210]], [['zone', 'ash', 120], ['fall', 'meteor', 2], ['dodge', 'junk']]);
   s = Math.max(s, S.TROPO);
   layer(S.CLOUDS - 70, [['hit', 'storm', { after: 50 }], ['hit', 'birds']], [['hit', 'storm', { after: 50 }]], [['zone', 'hail', 90]]);
   s = Math.max(s, S.CLOUDS + 70);
-  layer(S.GROUND - 190, [['hit', 'storm', { after: 50 }], ['wide', 'airplane'], ['hit', 'birds']], [['hit', 'storm', { after: 50 }]], [['wide', 'airplane'], ['zone', 'ash', 110], ['zone', 'hail', 90]]);
+  layer(S.GROUND - 190, [['hit', 'storm', { after: 50 }], ['wide', 'airplane'], ['rail', 'field', 220], ['hit', 'birds']], [['hit', 'storm', { after: 50 }]], [['wide', 'airplane'], ['zone', 'ash', 110], ['zone', 'hail', 90]]);
   into(0, [-12, -8, -4]);
-  // Scenery: clouds you never touch, for parallax.
+  // Scenery: things you never touch, for parallax and for company.
+  for (let c = S.MESO + r.range(120, 420); c < S.STRATO - 260; c += r.range(520, 900)) out.push({ k: 'star', s: c, x: 0, seed: r(), side: r.sign() });
+  for (let c = S.STRATO + 80; c < S.TROPO - 60; c += r.range(90, 190)) { const d = r.sign(); out.push({ k: 'ozone', s: c, x: d * r.range(27, 46), y: r.range(-12, 9), seed: r(), side: d }); }
   for (let c = S.TROPO + 60; c < S.GROUND - 160; c += r.range(26, 62)) { const d = r.sign(), size = r.range(0.9, 2.6); out.push({ k: 'cloud', s: c, x: d * (24 + size * 11 + r() * 60), y: r.range(-22, 8), seed: r(), side: d, size }); }
   // underground
   const clear = (a, b) => (q) => q > a && q < b, CAVE = ['hit', 'cave', { after: 50 }], TUNNEL = ['rail', 'tunnel', 200];

@@ -8,9 +8,9 @@ import { rng } from '../core/math.js';
 import { STEP } from '../audio/song.js';
 import { BAR, Plan } from './plan.js';
 
-const CAST = { ions: P.Ions, sibling: P.Sibling, satellite: P.Satellite, elve: P.Elve, cave: P.Cave, aurora: P.Aurora, junk: P.Junk, radio: P.Radio, star: P.ShootingStar, noctilucent: P.Noctilucent, jet: P.Jet, booster: P.Booster, dust: P.Dust, ash: P.Ash, hail: P.Hail, lead: P.Lead, meteor: P.Meteor, balloon: P.Balloon, ozone: P.Ozone, cloud: P.Cloud, storm: P.Storm, birds: P.Birds, airplane: P.Airplane, tomb: P.Tomb, oil: P.Oil, tunnel: P.Tunnel, ore: P.Ore, fossil: P.Fossil, sheet: P.Sheet };
-const SOON = { star: 6, meteor: 8.4 }; // these come to you, this many sixteenths before they count
-const AHEAD = { sheet: 230, fossil: 260, ore: 300, lead: 300, tomb: 300, oil: 300, cave: 300, tunnel: 260, cloud: 900 };
+const CAST = { ions: P.Ions, sibling: P.Sibling, satellite: P.Satellite, elve: P.Elve, cave: P.Cave, aurora: P.Aurora, junk: P.Junk, radio: P.Radio, star: P.ShootingStar, noctilucent: P.Noctilucent, sprite: P.Sprite, jet: P.Jet, field: P.Field, booster: P.Booster, dust: P.Dust, ash: P.Ash, hail: P.Hail, lead: P.Lead, meteor: P.Meteor, balloon: P.Balloon, ozone: P.Ozone, cloud: P.Cloud, storm: P.Storm, birds: P.Birds, airplane: P.Airplane, tomb: P.Tomb, oil: P.Oil, tunnel: P.Tunnel, ore: P.Ore, fossil: P.Fossil, sheet: P.Sheet };
+const SOON = { meteor: 8.4 }; // these come to you, this many sixteenths before they count
+const AHEAD = { sheet: 230, fossil: 260, ore: 300, lead: 300, tomb: 300, oil: 300, cave: 300, tunnel: 260, cloud: 900, star: 160, ozone: 420 };
 
 export class World {
   constructor() {
@@ -39,7 +39,7 @@ export class World {
       const e = this.list.find((q, j) => j >= this.i && near(q)); if (!e) break; e.up = true; n++;
       while (this.i < this.list.length && this.list[this.i].up) this.i++;
       if (at(e) < g.s - 5 && !SOON[e.k]) continue; if (e.ph) e.ph.up = true;
-      if (e.k === 'meteor') e.x = g.lead.pos.x + g.vx * 0.5 + e.aim; if (e.k === 'star') e.x = g.lead.pos.x;
+      if (e.k === 'meteor') e.x = g.lead.pos.x + g.vx * 0.5 + e.aim;
       this.spawn(e, g);
     }
     for (const t of this.live) { const { ph, d = 0, b = 0, cue } = t.spec; if (ph && ph.beat !== null && !t.knock && !t.used) t.follow(ph, d + b * ph.gap + (cue ? t.r * 0.8 : 0)); t.update(dt, g); }

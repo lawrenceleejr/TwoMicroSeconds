@@ -107,7 +107,7 @@ export class Game {
   #chain(n) { const was = this.chain.phased; this.chain.add(n); if (!was && this.chain.phased) { this.ui.say('debris can’t touch you', '', 'teal'); this.audio.play('launch'); this.dir.lift(30, 2); this.lead.pop(1); } }
   /** Every change of speed goes through these two, so the display never
    *  misses one. They return the change in energy. */
-  #gain(px, why) { const a = this.fall.energy; this.fall.boost(px); const d = this.fall.energy - a; if (px > 12) this.thin.kick(-Math.min(px, 90) * 0.0375 * this.thin.x * (this.dir.calm ? 0.35 : 1)); this.ui.sped(d, why); return d; }
+  #gain(px, why, gev) { const a = this.fall.energy; if (gev) this.fall.charge(gev); else this.fall.boost(px); const d = this.fall.energy - a; if (px > 12) this.thin.kick(-Math.min(px, 90) * 0.0375 * this.thin.x * (this.dir.calm ? 0.35 : 1)); this.ui.sped(d, why); return d; }
   #lose(px, why) { const a = this.fall.energy; this.fall.slow(px); const d = this.fall.energy - a; if (px > 12) this.thin.kick(Math.min(px, 90) * 0.06 * (this.dir.calm ? 0.35 : 1)); this.ui.sped(d, why, true); return d; }
   reward(px, name, t, { glitch = 0, hit = 0, chain = 1 } = {}) {
     this.#touched(name);
@@ -125,7 +125,7 @@ export class Game {
   threaded(x, s, { pick }) { this.tasks.complete('string'); this.#chain(1); const d = this.#gain(18 * this.chain.mult, 'ions'); if (!pick) this.audio.play('note', { pan: this.#pan(x) }); this.lead.pop(0.5); this.ui.word('ions', x, 1.8, s, 'teal', d); this.dir.lift(18, 1.5); }
   magnet(x, pull) { this.pull = { x, k: pull }; }
   surfStart(kind) { this.rode0 = this.fall.pot; this.lessons.cue(kind); this.audio.play('launch'); this.dir.lift(24, 2); this.#chain(1); }
-  ride(dt, gain, name) { this.#gain(gain * dt * this.chain.mult, name); this.rideT += dt; this.riding = 0.15; this.heat = Math.max(this.heat || 0, 0.7); if (this.rideT > 0.8) { this.rideT = 0; this.#chain(1); } if (this.chain.n) this.chain.t = Math.max(this.chain.t, Chain.WINDOW * 0.9); }
+  ride(dt, gain, name, gev) { this.#gain(gain * dt * this.chain.mult, name, gev); this.rideT += dt; this.riding = 0.15; this.heat = Math.max(this.heat || 0, 0.7); if (this.rideT > 0.8) { this.rideT = 0; this.#chain(1); } if (this.chain.n) this.chain.t = Math.max(this.chain.t, Chain.WINDOW * 0.9); }
   launch(name) { this.audio.play('launch'); this.dir.lift(38, 3); this.lead.pop(0.9); const d = this.fall.pot - this.rode0; this.ui.word(name, this.lead.pos.x, 2.4, this.viewS + 6, d > 0 ? 'teal' : '', d > 0 ? d : null); }
   /** Inside something that slows you. Returns what it took. */
   drag(px, t, dt) {

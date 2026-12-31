@@ -75,6 +75,11 @@ export class Fall {
   get reach() { return reach(this.pot); }
   /** The closer you are to the cap, the less another push is worth. */
   boost(px) { this.speed = Math.min(this.speed + px * BOOST * this.push * (1 - this.speed / SPEED.CAP), SPEED.CAP); }
+  /** Real energy, in GeV, rather than a push. */
+  charge(gev) { const v = this.speed, a = this.pot; this.speed = v + 1; const k = this.pot - a; this.speed = Math.min(v + (gev * this.push) / k, SPEED.CAP); }
+  /** What a thundercloud gives you: 1.3 GeV, as measured, unless you were born
+   *  so fast that you wouldn't notice. */
+  get storm() { return Math.max(1.3, 0.2 * this.energy0 * this.share); }
   slow(px) { this.speed = Math.max(this.speed - px, SPEED.FLOOR); }
   /** Moves you, and returns how much time that took on Earth, in µs. */
   step(dt) {
