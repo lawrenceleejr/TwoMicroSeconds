@@ -242,7 +242,7 @@ export class Noctilucent extends Thing {
     const p = new THREE.PlaneGeometry(54, 40, 40, 28); p.rotateX(-Math.PI / 2); this.g0 = p; this.p = new THREE.Mesh(p, this.m); this.p.position.y = -5.5; this.p.rotation.set(0.30, 0, this.spec.side * 0.14); this.root.add(this.p);
   }
   idle(dt) { if (this.lit >= 0) { this.lit += dt; this.m.uniforms.hit.value = this.lit; } }
-  touch(g) { if (this.lit >= 0) return; this.used = true; this.lit = 0; g.tasks.complete('noctilucent'); g.reward(48, 'noctilucent', this, { hit: 0.3 }); g.fx.burst(30, this.x, -2, this.s, { speed: 22, colors: ['#8fe6ff', '#d8fbff'], size: 0.3, life: 1.2, fwd: g.fall.rate * 0.9, spread: 1.3 }); }
+  touch(g) { if (this.lit >= 0) return; this.used = true; this.lit = 0; g.tasks.complete('noctilucent'); g.reward(48, 'noctilucent clouds', this, { hit: 0.3 }); g.fx.burst(30, this.x, -2, this.s, { speed: 22, colors: ['#8fe6ff', '#d8fbff'], size: 0.3, life: 1.2, fwd: g.fall.rate * 0.9, spread: 1.3 }); }
   free() { this.g0.dispose(); super.free(); }
 }
 

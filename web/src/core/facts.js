@@ -52,7 +52,7 @@ export const WRONG = [
   'The fall is slowed down near the ground and in the rock, so there’s time to look around.',
 ];
 /** What you touched, and what it is about. */
-export const ABOUT = { satellite: 'satellite', elve: 'elve', cave: 'cave', oil: 'oil', aurora: 'aurora', radio: 'radio', noctilucent: 'noctilucent', 'red sprite': 'sprite', 'blue jet': 'jet', balloon: 'balloon', airplane: 'airplane', lightning: 'lightning', tomb: 'tomb', tunnel: 'tunnel', lead: 'lead' };
+export const ABOUT = { satellite: 'satellite', elve: 'elve', cave: 'cave', oil: 'oil', aurora: 'aurora', radio: 'radio', 'noctilucent clouds': 'noctilucent', 'red sprite': 'sprite', 'blue jet': 'jet', balloon: 'balloon', airplane: 'airplane', lightning: 'lightning', tomb: 'tomb', tunnel: 'tunnel', lead: 'lead' };
 export const tell = (id, ctx) => (typeof FACTS[id] === 'function' ? FACTS[id](ctx) : FACTS[id]);
 /** Seconds needed to read it while steering. */
 export const readTime = (t) => 1.8 + t.split(' ').length * 0.27;
