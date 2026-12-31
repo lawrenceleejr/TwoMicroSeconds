@@ -271,7 +271,7 @@ export class Game {
   // ------------------------------------------------------------ one frame ----
   /** Advance by `raw` seconds. No wall clock in here, so tests can drive it. */
   update(raw) {
-    this.time += raw; const st = this.state; const was = this.pulse || 0; this.pulse = was + raw / STEP; const ph = this.audio.phase(); this.mute = ph === this.ph ? (this.mute || 0) + raw : 0; this.ph = ph; // one beat, kept by the game and pulled gently onto the band, unless the band has stopped dead
+    this.time += raw; const st = this.state; const was = this.pulse || 0; this.pulse = was + raw / STEP; const ph = this.audio.phase(); this.mute = Math.abs(ph - this.ph) < 1e-3 ? (this.mute || 0) + raw : 0; this.ph = ph; // one beat, kept by the game and pulled gently onto the band, unless the band has stopped dead
     if (ph !== null && this.mute < 0.3) { const e = ((((ph - this.pulse + BAR / 2) % BAR) + BAR) % BAR) - BAR / 2; if (Math.abs(e) > 1.5) { this.pulse += e; this.world.plan?.reset(); } else this.pulse += clamp(e * 0.12, -0.02, 0.02); }
     if (this.owe && Math.floor(this.pulse / BAR) > Math.floor(was / BAR) && !this.world.due(this)) { this.owe = false; if (st === 'fall') this.audio.advance(this.lift); } this.speedF = clamp(inv(48, 340, this.fall.rate), 0, 1) * (st === 'title' ? 0 : 1); let k = 1; if (this.slow) { this.slow.t -= raw; k = this.slow.k; if (this.slow.t <= 0) { const q = this.slow; this.slow = null; q.then?.(); k = this.slow ? this.slow.k : 1; } }
     if (st === 'decay') k = lerp(0.3, 0.75, sat(this.t / 2)); this.hitstop -= raw; const ts = this.scale.step(raw, k) * (this.hitstop > 0 ? 0.05 : 1), dt = raw * clamp(ts, 0.01, 1); this.dt = dt; U.uTime.value = this.time;
