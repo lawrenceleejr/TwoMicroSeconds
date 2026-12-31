@@ -7,6 +7,7 @@ import { BAR, FIGURE, HOME, HOMETUNE, RANK, SONG, STEP, degree } from './song.js
 
 import { ALL, GAIN, LEAD, LENGTH, Tape } from './tape.js';
 
+const OUT = 0.35; // the last word on how loud all of it is, whatever the sliders say
 const TRIM = { music: 0.27, sound: 0.44 }; // headroom, so loud things can be loud
 const HISS = { rise: 0.3, fall: 0.4, wings: 0.6 }; // breath and air, well under the notes
 const DULL = [1100, 1700, 2600, 4000, 6500, 11000]; // how bright a note can be
@@ -44,7 +45,7 @@ export class Audio {
     while (!this.jobs.next().done); const B = this.bank; this.ctx = c; this.early = null; if (this.light && !B.single) { B.single = true; for (const k of ['harp', 'glass']) for (const q of B[k]) q[1] = single(q[1]); } this.lanes = new Map(); this.set = new Map(); this.watch = null; this.live = 0; this.hushed = false; 
     const G = (v, ...to) => { const g = c.createGain(); g.gain.value = v; to.forEach((n) => g.connect(n)); return g; }, F = (type, f, q = 0.7, gain = 0) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = gain; return b; };
     // Desk: glue, warmth, ceiling.
-    const lim = c.createDynamicsCompressor(); Object.entries({ threshold: -4, knee: 2, ratio: 20, attack: 0.002, release: 0.12 }).forEach(([k, v]) => { lim[k].value = v; }); this.master = G(this.muted ? 0 : 1, c.destination); lim.connect(this.master); this.ear = c.createAnalyser(); this.ear.fftSize = 256; lim.connect(this.ear);
+    const lim = c.createDynamicsCompressor(); Object.entries({ threshold: -4, knee: 2, ratio: 20, attack: 0.002, release: 0.12 }).forEach(([k, v]) => { lim[k].value = v; }); this.master = G(this.muted ? 0 : OUT, c.destination); lim.connect(this.master); this.ear = c.createAnalyser(); this.ear.fftSize = 256; lim.connect(this.ear);
     const sat = c.createWaveShaper(), n = 2049, cv = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; cv[i] = Math.tanh(x * 1.35) / Math.tanh(1.35); } sat.curve = cv; sat.oversample = this.light ? 'none' : '2x'; sat.connect(lim);
     const glue = c.createDynamicsCompressor(); Object.entries({ threshold: -20, knee: 14, ratio: 2.2, attack: 0.018, release: 0.26 }).forEach(([k, v]) => { glue[k].value = v; }); const airy = F('highshelf', 6000, 0.7, 4), low = F('highpass', this.light ? 62 : 28); /* small speakers only rattle down there */ glue.connect(low).connect(airy).connect(sat); // Rock. Everything goes through it, 24 dB an octave; in the air it is wide open.
     this.rock = [F('lowpass', 20000, -5.3), F('lowpass', 20000, 2.3)]; this.rock[0].connect(this.rock[1]); this.loud = G(1, glue); this.rock[1].connect(this.loud); const mix = this.baking ? G(GAIN, c.destination) : G(1.15, this.rock[0]);
@@ -86,7 +87,7 @@ export class Audio {
    *  part of the desk work several times harder. */
   #turn(p, v, k) { const was = this.set.get(p); if (was !== undefined && Math.abs(v - was) <= 0.012 * Math.abs(was) + 1e-4) return; this.set.set(p, v); this.#to(p, v, k); }
   #to(p, v, k = 0.12) { p.setTargetAtTime(v, this.ctx.currentTime, k); }
-  mute(v) { this.muted = v; if (this.ctx) this.#to(this.master.gain, v ? 0 : 1, 0.05); }
+  mute(v) { this.muted = v; if (this.ctx) this.#to(this.master.gain, v ? 0 : OUT, 0.05); }
   volume(music, sound) { this.vol = { music, sound }; if (!this.ctx) return; for (const g of [this.mv, this.mSend]) this.#to(g.gain, music * TRIM.music, 0.04); for (const g of [this.sv, this.sSend]) this.#to(g.gain, sound * TRIM.sound, 0.04); }
   /** Nothing but the room. For the dark at the end. */
   hush(on) { if (!!this.hushed === on || !this.ctx) return; this.hushed = on; for (const g of [this.mv, this.mSend]) this.#to(g.gain, on ? 0 : this.vol.music * TRIM.music, on ? 0.35 : 0.2); }
