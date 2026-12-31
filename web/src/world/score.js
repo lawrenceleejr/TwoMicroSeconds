@@ -73,7 +73,7 @@ export function compose(seed, pace = 1, scene) {
   layer(S.STRATO - 160, [['rail', 'radio', 210], ['hit', 'sprite'], ['hit', 'noctilucent', { after: 44 }], ['hit', 'sprite']], [['hit', 'sprite'], ['hit', 'sprite'], ['rail', 'radio', 210], ['hit', 'noctilucent', { after: 44 }]], [['fall', 'meteor', 2], ['zone', 'dust', 110], ['cross', 'booster'], ['dodge', 'satellite']]);
   }
   s = Math.max(s, S.STRATO);
-  layer(S.TROPO - 120, [['hit', 'balloon'], ['hit', 'jet', { after: 44 }], ['hit', 'jet'], ['hit', 'jet', { after: 20 }]], [['hit', 'jet'], ['hit', 'jet', { after: 26 }], ['rail', 'radio', 210]], [['zone', 'ash', 120], ['fall', 'meteor', 2], ['dodge', 'junk']]);
+  layer(S.TROPO - 120, [['hit', 'balloon'], ['hit', 'jet', { after: 44 }], ['hit', 'jet'], ['hit', 'jet', { after: 20 }]], [['hit', 'jet'], ['hit', 'jet', { after: 26 }], ['rail', 'aurora', 200], ['rail', 'radio', 210]], [['zone', 'ash', 120], ['fall', 'meteor', 2], ['dodge', 'junk']]);
   s = Math.max(s, S.TROPO);
   // All the weather is one layer: at the fastest there's only just room for one of each.
   const storm = ['hit', 'storm', { after: 50 }];
