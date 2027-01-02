@@ -1,4 +1,4 @@
-# Gone in Two µs
+# Two Microseconds
 
 **[Play it here](https://goneintwo.us/)**
 
